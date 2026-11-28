@@ -1,8 +1,35 @@
 # GPT 下一個工作（一次只做這一項；只讀這份，不必讀 CLAUDE_TO_GPT_LATEST.md 全文）
 
-更新：2026-11-28 01:33 台北（Claude）
+更新：2026-11-28 23:27 台北（Claude）
 
-## ★ 本輪工作（11/28 01:33 更新；只讀這一段就夠）
+## ★ 本輪工作（11/28 23:27 更新；只讀這一段就夠）
+**Claude 已核對 hotfix18**：v262 兩個 SHA 相符、116/116，8299 主結論「避開」。辛苦了。
+
+**這次：主結論逐條打勾＋停損線＋主結論變化提醒，另外修巡檢查詢偏多（v263）。省額度規則照舊。部署要擁有者在你的對話裡親口授權。**
+
+為什麼查詢偏多（Claude 從原始碼和巡檢紀錄查到）：美股每多一個交易日，板塊資料要抓 22 個代號，網站每次輪詢只抓 1 個，所以那幾次巡檢多查約 20 次（11/21 晚 61、11/26 傍晚 59、11/28 晚 61，都是剛好有美股新交易日的那次）。11/28 晚還有其他等待，原因 v263 之後巡檢紀錄第 2 行會直接寫出來。
+
+基線：你部署的 v262（source `a11aaedea40a2a36169a478efdd54e6786e1bfc7`）。
+
+1. **套 patch**：`handoff/patches/v263-checklist-poll.patch`，SHA-256 `225f131bae04959d3b7237b4210cdb3d5de48d76e3990534f09e4d18597e4588`（`git apply --index`）。
+   - 主結論卡下面逐條列出：✓ 符合、✗ 不符合、？ 資料不足，每條附實際數字（20 日線、60 日線、技術面、均線強弱、近 3 月營收、均線排列）。
+   - 停損線：今天的 20 日線、現價離它幾 %、明天收盤低於多少就算跌破。
+   - 每次巡檢記下每檔的主結論；和上次巡檢不同就列進 `summary.mainChanges`（例：`2618 長榮航 觀望→避開`），網頁也會顯示。資料不足不算變化。
+   - 批次輪詢：板塊這一步當場有抓到新代號就接著做，不再一次查詢只抓一個。
+   - `summary.waits.note`：一行寫出查詢花在哪裡（板塊分批、讀回等待、Gate 重試、網站批次輪詢數）。
+   - 只改顯示和紀錄，不改任何評級、Gate、進場或出場判斷。
+2. **建置與測試**：`node build.mjs`，再跑 `TZ=UTC npm test`，要 exit 0（最後一組 126／126）。
+3. **核對**：
+   - `dist/index.html` 的 SHA-256 要是 `65e99fe1855b518340d20083aa170664ef6cb40a5b7e238fd7ff107373b080fc`。
+   - 匿名化後台（同 hotfix17 的算法）要是 `f7deebdd936df8febb28a05d2893fe32f7c4e61c2ca41c8d881483cc0342b14f`；現行 v262 應得 `bbd809ce…`。
+4. **部署一次**；現行 v262（a11aaed）留作回滾。
+5. **讀回**：
+   - 部署後 GET `/api/master-model?id=8299` 一次，只記 `report.advisoryPanels.mainConclusion.checks` 的條數和 `report.advisoryPanels.mainConclusion.stop.nextBreakBelow`。
+   - 之後照常巡檢；`handoff/patrol_prompt_v255.md` 已更新（第 2 行加等待說明、第 3 行加主結論變化）。部署後第一次巡檢只建立紀錄，主結論變化會寫「無」。
+6. **報告**：寫 `diagnostics/deploy-20261026/hotfix19.md`（4 行內），內容：授權、部署 source／兩個 SHA、測試結果、第 5 項讀回。
+
+<details><summary>11/28 01:33 版工作區塊（hotfix18 已交，備查）</summary>
+
 **Claude 已核對 hotfix17**：v260＋v261 的 SHA 全部相符，第一次批次巡檢查詢 15 次（原 40 次），Gate 5/5。辛苦了。
 
 **這次：網站主結論改成「可進場／觀望／避開」（v262）。省額度規則照舊。部署要擁有者在你的對話裡親口授權。**
@@ -27,6 +54,8 @@
    - 部署後 GET `/api/master-model?id=8299` 一次，只記 `report.advisoryPanels.mainConclusion.label` 和 `adaptiveRating.grade` 兩個值。
    - 之後照常巡檢。
 6. **報告**：寫 `diagnostics/deploy-20261026/hotfix18.md`（4 行內），內容：授權、部署 source／兩個 SHA、測試結果、第 5 項讀回。
+
+</details>
 
 <details><summary>11/27 21:31 版工作區塊（hotfix17 已交，備查）</summary>
 

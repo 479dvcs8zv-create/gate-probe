@@ -14,6 +14,7 @@
 5. 紀錄：只提交一次，寫到 `wcr0936531039-png/macro-relay-service` 的 `diagnostics/latest.md`。在最上面加 3 行，舊內容保留在下面：
    - `# 最新：MM/DD HH:MM 早巡檢｜晚巡檢 完成｜未完成｜Gate <summary.gateAuditCount>/<summary.gateAuditTotal>`
      （兩個數字都取自**最後一次 status?compact=1 回應**的 summary；history 的資料列本來就沒有 gateAuditTotal，不要從 history 讀。）
-   - `runId <runId>｜completedAt <completedAt>｜查詢 <次數> 次｜relayImport <summary.relayImport.status>（<各組 id=狀態>）`
-   - `異常：<problems 逐項列出；沒有就寫「無」>`
+   - `runId <runId>｜completedAt <completedAt>｜查詢 <次數> 次｜relayImport <summary.relayImport.status>（<各組 id=狀態>）｜等待 <summary.waits.note>`
+   - `異常：<problems 逐項列出；沒有就寫「無」>｜主結論變化：<summary.mainChanges 用「、」連接；空的就寫「無」>`
+   （`summary.waits`、`summary.mainChanges` 是 v263 才有；網站還沒部署 v263 時照抄「未提供」。兩個都直接照抄，不要自己算或改寫。）
    未完成（超過次數或連續錯誤）時，第 3 行照實寫停在哪一步（checkpoint）和錯誤原文的前 100 字。

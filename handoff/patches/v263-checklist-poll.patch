@@ -1,0 +1,581 @@
+diff --git a/OPERATIONS.md b/OPERATIONS.md
+index 9f95742..2269129 100644
+--- a/OPERATIONS.md
++++ b/OPERATIONS.md
+@@ -6,7 +6,7 @@ For a cloud run, use Sites `get_site` for `appgprj_6ab2cc2055ac8191a2244d934f738
+ 
+ 1. Read `/api/market-scanner` first. Run the retrieved Python collector with `--output <scratch-directory> --sessions 60` when fewer than 60 sessions are saved; otherwise use `--sessions 1` to append or replace the latest official session. It downloads official FRED CSV observations, their matching latest observation and next release date from FRED's official series pages, the TWSE holiday calendar/FMTQIK trading dates and same-day MI_MARGN, MI_MARGN_TREND and BFIJ3U raw statistics, the current TWSE/TPEx issuer roster, and date-matched TWSE MI_INDEX / TPEx OTC quotes. The latest date comes from the actual MI_INDEX after-trading report, because STOCK_DAY_ALL can lag after market close. `--macro-only` refreshes the FRED observations and market statistics without recollecting stock history. FRED provider failures are isolated by series; read `macro-collection-status.json` and report remaining failures. FinMind public metadata supplies industry labels only. Retain raw sources and collection status for review. Do not mix TPEx OTC quotes with fixed-price after-hours quotes, or replace a rejected historical date with the latest day. Current classifications do not establish a historical survivorship-corrected universe.
+ 2. Launch `stty -echo` then `node <retrieved-importer.mjs> <scratch-directory>` in a PTY. At the hidden-stdin prompt supply a single JSON line with the current `token` and the deployed `origin` from `get_site`. Do not include credentials in arguments, files, logs or task text. The importer posts the universe, observations and dated snapshots, then reads saved status. Abort on a rejected write; do not claim a successful update based only on collection. Existing company evidence remains saved; import newly verified filings separately when available.
+-3. POST `/api/automation/refresh-all`, poll `/api/automation/status` at 10-second intervals until the matching run has `completedAt`, and read `/api/automation/history`. Routine patrols add `?compact=1` to the POST and to every status poll (v255): the same checkpoint step runs, but the reply carries only `runId`, `status`, `checkpoint`, `completedAt`, `summary` (the history row plus `gateAuditTotal` and `stockBatch`) and `problems` (coverage rows that are not ok／automatic／automatic_limited／not_used／history_ready). Without the parameter the full payload is returned unchanged. Routine patrols may also add `&batch=1` to the status polls (v260): one poll then keeps running the next checkpoint steps until the run completes, a step is waiting (checkpoint unchanged: background refresh, sector batches, Gate retry), 8 steps are done, or 8 seconds have passed; the lease is renewed before each extra step and a failure after the first step returns the last saved state with `batch.stop` explaining why. The reply adds `batch:{steps,ms,stop}`. Without `batch=1` each poll runs exactly one step as before. GET `/api/macro`, `/api/macro-expanded` and `/api/master-model?id=8299` to verify source observation dates, usable coverage, scanner session count and eligible history. An initial cached response may start a background refresh; read again after completion.
++3. POST `/api/automation/refresh-all`, poll `/api/automation/status` at 10-second intervals until the matching run has `completedAt`, and read `/api/automation/history`. Routine patrols add `?compact=1` to the POST and to every status poll (v255): the same checkpoint step runs, but the reply carries only `runId`, `status`, `checkpoint`, `completedAt`, `summary` (the history row plus `gateAuditTotal` and `stockBatch`) and `problems` (coverage rows that are not ok／automatic／automatic_limited／not_used／history_ready). Without the parameter the full payload is returned unchanged. Routine patrols may also add `&batch=1` to the status polls (v260): one poll then keeps running the next checkpoint steps until the run completes, a step is waiting (checkpoint unchanged: background refresh, sector batches, Gate retry), 8 steps are done, or 8 seconds have passed; the lease is renewed before each extra step and a failure after the first step returns the last saved state with `batch.stop` explaining why. The reply adds `batch:{steps,ms,stop}`. Without `batch=1` each poll runs exactly one step as before. Since v263 a US-sector step that fetched one more Tiingo symbol on the spot (pending symbol count went down) counts as progress, so the poll keeps going instead of stopping as waiting; the compact `summary` adds `waits` (`usSectors` sector-batch attempts, `finalize` readback waits with `finalizeBy`, `gateRetries`, `batchPolls` = polls that ran steps, and a ready-made `note`) and `mainChanges` (stocks whose main conclusion differs from the previous patrol, e.g. `2618 長榮航 觀望→避開`; insufficient data is not recorded as a change). The latest main conclusion per stock is kept in `site-main-conclusion:v1` and returned by `/api/master-model` as `mainConclusionHistory` (display only). GET `/api/macro`, `/api/macro-expanded` and `/api/master-model?id=8299` to verify source observation dates, usable coverage, scanner session count and eligible history. An initial cached response may start a background refresh; read again after completion.
+ 4. Preserve the existing macro score rules, raw financial warnings, candidate-only research and Gate criteria. Verify company filings separately before importing additional evidence through `companies`; published actual EPS is not an advance forecast or pre-announcement consensus. Eight distinct verified periods and direct-peer estimates remain required by the relevant Gates. Report unavailable sources and incomplete checks explicitly.
+ 
+ The Worker attempts the same official quote basis during refresh when the imported roster is fresh. The external collector is the fallback for Worker egress failures. Holiday/no-trade observations, suspended securities and newly listed stocks remain excluded or ineligible rather than filled with invented values. No Gemini or model-generated values are involved.
+diff --git a/dist/index.html b/dist/index.html
+index 56c5536..7552c1a 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -171,6 +171,9 @@
+     <section class="overall-report" id="qualifiedReport" hidden aria-live="polite">
+       <div class="overall-report-head"><h4 id="qualifiedTitle">退避風險評級</h4><span id="qualifiedStatus" class="badge watch">使用已核驗資料與替代規則</span></div>
+       <p id="qualifiedGrade" style="font-size:1.4rem;font-weight:700"></p>
++      <!-- MAIN_CONCLUSION_CHECKLIST_HTML_START -->
++      <div id="qualifiedChecklist" class="tiny" hidden></div>
++      <!-- MAIN_CONCLUSION_CHECKLIST_HTML_END -->
+       <p id="qualifiedPolicyNotice" class="tiny"></p>
+       <p id="qualifiedBasis"></p>
+       <p id="qualifiedConclusion"></p><p id="qualifiedConsensus"></p>
+@@ -960,6 +963,7 @@ function renderAdvisoryDecision(host,decision){
+ // v262（擁有者 2026-11-28；第 49 輪）：主結論放在評級卡最上面；估值評級改成一行參考。
+ function renderMainConclusion(model){
+  const p=model?.report?.advisoryPanels,mc=p?.mainConclusion,report=document.getElementById('qualifiedReport');
++ const checklist=document.getElementById('qualifiedChecklist');if(checklist){checklist.replaceChildren();checklist.hidden=true;}   // v263：換股或沒有主結論時，不留上一檔的清單
+  if(!mc||!report||model.symbol&&p.symbol&&p.symbol!==model.symbol)return;
+  report.hidden=false;
+  const set=(id,text)=>{const node=document.getElementById(id);if(node)node.textContent=text;};
+@@ -967,12 +971,42 @@ function renderMainConclusion(model){
+  set('qualifiedTitle','主結論｜回測有效的訊號');
+  set('qualifiedStatus',mc.label);
+  set('qualifiedGrade',`${mc.label}｜${mc.reason}`);
++ renderMainConclusionChecklist(mc,model.mainConclusionHistory);
+  set('qualifiedPolicyNotice',`${mc.warning?`！ ${mc.warning}。`:''}估值參考：${rating?.available?`退避評級 ${rating.grade??'未評'}｜${rating.label}`:'未產出'}（${mc.valuationNote}）。`);
+  set('qualifiedBasis',`${mc.rule}。${mc.backtest}。`);
+  const conclusion=document.getElementById('qualifiedConclusion');if(conclusion&&conclusion.textContent&&!conclusion.textContent.startsWith('估值參考的理由：'))conclusion.textContent=`估值參考的理由：${conclusion.textContent}`;
+  const status=document.getElementById('overallReportStatus');if(status){status.textContent=`主結論 ${mc.label}`;status.className='badge watch';}
+  const overall=document.getElementById('overallGate');if(overall)overall.textContent=`主結論：${mc.label}（${mc.reason}）。估值評級只當參考。`;
+ }
++// v263（擁有者 2026-11-28「好」）：主結論逐條打勾（✓ 符合、✗ 不符合、？ 資料不足）、停損線（20 日線）、最近一次巡檢的主結論變化。只顯示。
++function renderMainConclusionChecklist(mc,history){
++ const box=document.getElementById('qualifiedChecklist');if(!box)return;
++ box.replaceChildren();const checks=Array.isArray(mc?.checks)?mc.checks:[];
++ const mark=x=>x===true?'✓':x===false?'✗':'？',money=x=>Number.isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'缺值';
++ const groups=[['veto','否決紅線'],['trend','先看會不會避開（兩條都 ✗＝避開；只有 20 日線 ✗＝觀望）'],['entry','進場條件（4 條都 ✓、而且收盤在 20 日線上，才可進場）']];
++ for(const [group,title] of groups){
++  const rows=checks.filter(c=>c?.group===group);if(!rows.length)continue;
++  const head=document.createElement('b');head.textContent=title;box.append(head);
++  const list=document.createElement('ul');list.style.margin='4px 0 8px';list.style.paddingLeft='0';
++  for(const c of rows){const li=document.createElement('li');li.style.listStyle='none';li.textContent=`${mark(c.pass)} ${c.label}：${c.value||'缺值'}`;list.append(li);}
++  box.append(list);
++ }
++ const s=mc?.stop;
++ if(s&&Number.isFinite(s.ma20)){
++  const p=document.createElement('p');
++  p.textContent=`停損線（20 日線）：今天 ${money(s.ma20)}，現價${s.below?'在線下':'在線上'} ${Math.abs(s.distancePct).toFixed(1)}%。${Number.isFinite(s.nextBreakBelow)?`明天收盤低於 ${money(s.nextBreakBelow)} 就算跌破${s.below?'（目前已在線下）':''}。`:''}${s.rule}；${s.note}。`;
++  box.append(p);
++ }
++ const at=x=>{const t=Date.parse(x||'');return Number.isFinite(t)?new Date(t+8*3600000).toISOString().slice(5,16).replace('T',' ').replace('-','/'):'時間缺失';};
++ if(history&&history.label){
++  const p=document.createElement('p');
++  if(history.status===mc?.status&&history.change?.from?.label)p.textContent=`巡檢紀錄：${at(history.change.at)} 起是「${history.label}」（之前是「${history.change.from.label}」）。`;
++  else if(history.status!==mc?.status)p.textContent=`巡檢紀錄：上次巡檢（${at(history.at)}）是「${history.label}」，現在重算是「${mc?.label||'缺值'}」；下次巡檢會更新。`;
++  else p.textContent=`巡檢紀錄：${at(history.at)} 巡檢也是「${history.label}」，目前沒有變化紀錄。`;
++  box.append(p);
++ }
++ box.hidden=!checks.length&&!s&&!history;
++}
+ /* ADVISORY_PANEL_DISPLAY_END */
+ // v252（擁有者 2026-11-03 07:20「好」）：股災本益比參考價——後台算好，這裡只顯示；只作左側交易參考，不影響評級。
+ function renderCrashReference(model){
+diff --git a/package.json b/package.json
+index b4003e0..2663442 100644
+--- a/package.json
++++ b/package.json
+@@ -23,7 +23,7 @@
+     "test:c2": "node --test tests/valuation-divergence.test.mjs",
+     "test:owner-20261025": "node --test tests/three-questions.test.mjs tests/convertible-bonds.test.mjs tests/dollar-axis.test.mjs && node tests/ndc-export-orders.test.mjs",
+     "test:owner-bundle2": "node --test tests/owner-bundle2.test.mjs",
+-    "test:v235-hotfix": "node --test tests/v235-hotfix.test.mjs tests/v236-keepalive.test.mjs tests/v236-sources.test.mjs tests/v236-watchlist.test.mjs tests/v236-time-rules.test.mjs tests/v237-cb-relay.test.mjs tests/v237-fixes.test.mjs tests/v237-rules.test.mjs tests/v238-exit.test.mjs tests/v238-dollar.test.mjs tests/v239-fixes.test.mjs tests/v239-collector-utc.test.mjs tests/v240-shares.test.mjs tests/v240-dollar-macro.test.mjs tests/v241-compute-once.test.mjs tests/v243-stock-dedup.test.mjs tests/v244-patrol-summary.test.mjs tests/v245-finalize-wait.test.mjs tests/v246-dollar-channel.test.mjs tests/v247-gate-fold.test.mjs tests/v248-sources.test.mjs tests/reliability-20261030.test.mjs tests/v249-fixes.test.mjs tests/v250-relay-import.test.mjs tests/v251-analyst-not-used.test.mjs tests/v252-crash-reference.test.mjs tests/v254-imported-credit.test.mjs tests/v255-compact-status.test.mjs tests/v256-u6rate.test.mjs tests/v257-compact-quiet.test.mjs tests/v258-calendar-year.test.mjs tests/v259-recent-source-feed.test.mjs tests/v260-batch-poll.test.mjs tests/v261-display-panels.test.mjs tests/v262-main-conclusion.test.mjs"
++    "test:v235-hotfix": "node --test tests/v235-hotfix.test.mjs tests/v236-keepalive.test.mjs tests/v236-sources.test.mjs tests/v236-watchlist.test.mjs tests/v236-time-rules.test.mjs tests/v237-cb-relay.test.mjs tests/v237-fixes.test.mjs tests/v237-rules.test.mjs tests/v238-exit.test.mjs tests/v238-dollar.test.mjs tests/v239-fixes.test.mjs tests/v239-collector-utc.test.mjs tests/v240-shares.test.mjs tests/v240-dollar-macro.test.mjs tests/v241-compute-once.test.mjs tests/v243-stock-dedup.test.mjs tests/v244-patrol-summary.test.mjs tests/v245-finalize-wait.test.mjs tests/v246-dollar-channel.test.mjs tests/v247-gate-fold.test.mjs tests/v248-sources.test.mjs tests/reliability-20261030.test.mjs tests/v249-fixes.test.mjs tests/v250-relay-import.test.mjs tests/v251-analyst-not-used.test.mjs tests/v252-crash-reference.test.mjs tests/v254-imported-credit.test.mjs tests/v255-compact-status.test.mjs tests/v256-u6rate.test.mjs tests/v257-compact-quiet.test.mjs tests/v258-calendar-year.test.mjs tests/v259-recent-source-feed.test.mjs tests/v260-batch-poll.test.mjs tests/v261-display-panels.test.mjs tests/v262-main-conclusion.test.mjs tests/v263-checklist-poll.test.mjs"
+   },
+   "devDependencies": {
+     "drizzle-kit": "0.31.10",
+diff --git a/tests/cross-market-live.test.mjs b/tests/cross-market-live.test.mjs
+index 6b8bc25..1717859 100644
+--- a/tests/cross-market-live.test.mjs
++++ b/tests/cross-market-live.test.mjs
+@@ -30,6 +30,8 @@ originalLayout=originalLayout.replace(/<style>\/\* STOCK_DEDUP_CSS_START \*\/[\s
+ originalLayout=originalLayout.replace(/<style>\/\* DOLLAR_INDEX_CSS_START \*\/[\s\S]*?\/\* DOLLAR_INDEX_CSS_END \*\/<\/style>\n/,'').replace(/    <!-- DOLLAR_INDEX_HTML_START -->\n[\s\S]*?    <!-- DOLLAR_INDEX_HTML_END -->\n/,'');
+ // 擁有者 2026-11-03 07:20「好」：估值區多一行股災本益比參考價（有標記）；排除後其餘版面仍鎖定。
+ originalLayout=originalLayout.replace(/    <!-- CRASH_REFERENCE_HTML_START -->\n[\s\S]*?    <!-- CRASH_REFERENCE_HTML_END -->\n/,'');
++// 擁有者 2026-11-28 23:08「好」（v263）：主結論卡多一塊逐條打勾清單（有標記）；排除後其餘版面仍鎖定。
++originalLayout=originalLayout.replace(/      <!-- MAIN_CONCLUSION_CHECKLIST_HTML_START -->\n[\s\S]*?      <!-- MAIN_CONCLUSION_CHECKLIST_HTML_END -->\n/,'');
+ const originalForms=JSON.parse(readFileSync(new URL('./fixtures/gate-forms-v224.json',import.meta.url),'utf8'));
+ for(const [id,original] of Object.entries(originalForms)){
+  const current=originalLayout.split(/(?<=\n)/).find(line=>line.includes(`id="${id}"`));
+diff --git a/tests/v255-compact-status.test.mjs b/tests/v255-compact-status.test.mjs
+index 280918a..517a8be 100644
+--- a/tests/v255-compact-status.test.mjs
++++ b/tests/v255-compact-status.test.mjs
+@@ -97,7 +97,7 @@ test('compact=1：每次輪詢都很小、照樣推進到完成，摘要和 hist
+   assert.ok(!last.problems.some(p=>/:(automatic|not_used|ok)$/.test(p)),'正常列不列');
+   assert.equal(last.fullMarketScanner,undefined);assert.equal(last.modules,undefined);
+   const history=(await (await call('/api/automation/history')).json()).runs[0];
+-  const {gateAuditTotal,stockBatch,...summary}=last.summary;
++  const {gateAuditTotal,stockBatch,waits,mainChanges,...summary}=last.summary;
+   assert.deepEqual(summary,history,'摘要和 history 同一套欄位、同樣的值');
+   // 不帶參數：回應和以前一樣是整包
+   const full=await (await call('/api/automation/status')).json();
+diff --git a/tests/v260-batch-poll.test.mjs b/tests/v260-batch-poll.test.mjs
+index 8462721..5b53ccf 100644
+--- a/tests/v260-batch-poll.test.mjs
++++ b/tests/v260-batch-poll.test.mjs
+@@ -112,7 +112,7 @@ test('batch=1：同一個 run 跑完，查詢次數至少少一半，結果和
+   }
+   assert.equal(batched.batches.at(-1).stop,'completed');
+   const history=(await (await call('/api/automation/history')).json()).runs[0];
+-  const {gateAuditTotal,stockBatch,...summary}=batched.last.summary;
++  const {gateAuditTotal,stockBatch,waits,mainChanges,...summary}=batched.last.summary;
+   assert.deepEqual(summary,history,'摘要和 history 一致');
+ });
+ 
+diff --git a/tests/v263-checklist-poll.test.mjs b/tests/v263-checklist-poll.test.mjs
+new file mode 100644
+index 0000000..aeb67a8
+--- /dev/null
++++ b/tests/v263-checklist-poll.test.mjs
+@@ -0,0 +1,218 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import vm from 'node:vm';
++import { readFileSync } from 'node:fs';
++import { pathToFileURL } from 'node:url';
++import { mainConclusion } from '../worker/panel-calculations.mjs';
++import { expectedLatestSession } from '../worker/us-sector-session.mjs';
++import { refreshLeaseStatement } from './helpers/refresh-lease.mjs';
++
++// v263（擁有者 2026-11-28 23:08「好」）：主結論逐條打勾＋停損線＋主結論變化提醒；美股板塊分批抓取在批次輪詢裡當場接著做，並寫出查詢花在哪裡。
++
++const businessDaysEnding=(end,count)=>{const out=[];const d=new Date(end+'T00:00:00Z');while(out.length<count){if(d.getUTCDay()%6)out.unshift(d.toISOString().slice(0,10));d.setUTCDate(d.getUTCDate()-1);}return out;};
++const stockOf=(closes,end='2026-10-06')=>{const dates=businessDaysEnding(end,closes.length);return {stock:{priceHistory:dates.map((date,i)=>({date,close:closes[i]})),exRightsEvents:[]},asOf:end};};
++const enterEc={status:'enter',technical:{result:'pass',maScore:4,daysBelowMa60:0},revenue:{avg3YoyPct:15.2,latestPeriod:'2026-09',fresh:true},alignment:{status:'ok',level:'強'}};
++
++test('逐條打勾：可進場時 6 條都 ✓，數字照實附上',()=>{
++  const {stock,asOf}=stockOf(Array.from({length:70},(_,i)=>100+i));
++  const r=mainConclusion(stock,enterEc,{asOf});
++  assert.equal(r.status,'enter');
++  assert.deepEqual(r.checks.map(c=>c.id),['aboveMa20','aboveMa60','technical','maScore','revenue','alignment']);
++  assert.ok(r.checks.every(c=>c.pass===true));
++  assert.match(r.checks[0].value,/收盤 169\.00／20 日線 159\.50（\+6\.0%）/);
++  assert.match(r.checks[4].value,/\+15\.2%（到 2026-09）/);
++  assert.equal(r.scoreContribution,0);
++});
++
++test('逐條打勾：避開時兩條趨勢都 ✗；資料不足標 ？（null），不當成通過',()=>{
++  const {stock,asOf}=stockOf(Array.from({length:70},(_,i)=>200-i));
++  const r=mainConclusion(stock,{status:'insufficient',technical:{result:null,maScore:null},revenue:{avg3YoyPct:null},alignment:{status:'insufficient'}},{asOf});
++  assert.equal(r.status,'avoid');
++  assert.equal(r.checks[0].pass,false);assert.equal(r.checks[1].pass,false);
++  assert.ok(r.checks.slice(2).every(c=>c.pass===null&&c.value==='資料不足'));
++  const stale=mainConclusion(stock,{...enterEc,revenue:{avg3YoyPct:20,latestPeriod:'2026-05',fresh:false}},{asOf});
++  assert.equal(stale.checks[4].pass,null,'營收太舊不判斷');assert.match(stale.checks[4].value,/超過 75 天/);
++});
++
++test('停損線：明天收盤低於「最近 19 天平均」就是跌破 20 日線（算到小數也對）',()=>{
++  const closes=Array.from({length:70},(_,i)=>100+i+(i%3)*0.37),{stock,asOf}=stockOf(closes);
++  const r=mainConclusion(stock,enterEc,{asOf}),s=r.stop;
++  const last19=closes.slice(-19),x=last19.reduce((a,b)=>a+b,0)/19;
++  assert.ok(Math.abs(s.nextBreakBelow-x)<1e-9);
++  const ma20Tomorrow=c=>[...last19,c].reduce((a,b)=>a+b,0)/20;
++  assert.ok(Math.abs(ma20Tomorrow(x)-x)<1e-9,'剛好等於門檻：收盤＝明天的 20 日線，不算跌破');
++  assert.ok(x-0.01<ma20Tomorrow(x-0.01),'低一點就跌破');assert.ok(x+0.01>ma20Tomorrow(x+0.01),'高一點就沒跌破');
++  assert.equal(s.below,false);assert.ok(s.distancePct>0);assert.match(s.rule,/第 34 輪/);
++  const down=mainConclusion(stockOf(Array.from({length:70},(_,i)=>200-i)).stock,enterEc,{asOf}).stop;
++  assert.equal(down.below,true);assert.ok(down.distancePct<0);
++});
++
++class Element{constructor(id){this.id=id;this.children=[];this.style={};this.attributes={};this.hidden=false;this.className='';}append(...x){this.children.push(...x);}replaceChildren(...x){this.children=x;this.text='';}set textContent(v){this.text=String(v);this.children=[];}get textContent(){return (this.text||'')+this.children.map(x=>x.textContent||String(x)).join('\n');}setAttribute(k,v){this.attributes[k]=v;}}
++function page(){const nodes=new Map(),document={getElementById:id=>{if(!nodes.has(id))nodes.set(id,new Element(id));return nodes.get(id);},createElement:()=>new Element()};
++  const context=vm.createContext({document,console});vm.runInContext(readFileSync(new URL('../worker/panel-display.js',import.meta.url),'utf8'),context);return {context,node:id=>document.getElementById(id)};}
++
++test('網頁：主結論下面逐條列出 ✓／✗／？、停損線和巡檢變化；換股時清掉上一檔',()=>{
++  const {stock,asOf}=stockOf(Array.from({length:70},(_,i)=>200-i));
++  const mc=mainConclusion(stock,{...enterEc,technical:{result:'pass',maScore:null,daysBelowMa60:3}},{asOf});
++  const {context,node}=page();
++  context.model={symbol:'2618',report:{advisoryPanels:{symbol:'2618',mainConclusion:mc}},
++    mainConclusionHistory:{status:'avoid',label:'避開',at:'2026-11-28T14:55:00Z',change:{from:{status:'watch',label:'觀望'},at:'2026-11-28T14:55:00Z'}}};
++  vm.runInContext('renderMainConclusion(model)',context);
++  const text=node('qualifiedChecklist').textContent;
++  for(const s of ['✗ 收盤在 20 日線上','✗ 收盤在 60 日線上','✓ 技術面過關','？ 均線強弱 ≥ +3：資料不足','進場條件（4 條都 ✓','停損線（20 日線）：今天','現價在線下','明天收盤低於','巡檢紀錄：11/28 22:55 起是「避開」（之前是「觀望」）'])assert.ok(text.includes(s),s);
++  assert.equal(node('qualifiedChecklist').hidden,false);
++  assert.equal(node('qualifiedStatus').textContent,'避開');
++  context.other={symbol:'2330',report:{advisoryPanels:{symbol:'2330'}}};
++  vm.runInContext('renderMainConclusion(other)',context);
++  assert.equal(node('qualifiedChecklist').textContent,'');assert.equal(node('qualifiedChecklist').hidden,true);
++  const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
++  assert.ok(html.includes('<!-- MAIN_CONCLUSION_CHECKLIST_HTML_START -->\n      <div id="qualifiedChecklist" class="tiny" hidden></div>'));
++  assert.ok(html.includes('function renderMainConclusionChecklist(mc,history)'),'建置後網頁帶有同一份顯示程式');
++});
++
++const source=readFileSync(new URL('../dist/server/index.js',import.meta.url),'utf8');
++const api=await import('data:text/javascript;base64,'+Buffer.from(source+'\nexport {siteBatchTiingoAdvanced,siteRefreshWaits,siteMainChanges,recordSiteMainConclusion};').toString('base64'));
++
++test('批次輪詢：只有板塊這一步當場少了待抓代號才接著做，其餘照舊算等待',()=>{
++  const run=(stage,status,pending)=>({checkpoint:{stage,index:5},modules:{usSectors:{status,pendingSymbols:pending}}});
++  assert.equal(api.siteBatchTiingoAdvanced(run('modules','pending',21),undefined),true,'這個 run 第一次抓');
++  assert.equal(api.siteBatchTiingoAdvanced(run('modules','pending',20),21),true);
++  assert.equal(api.siteBatchTiingoAdvanced(run('modules','pending',21),21),false,'沒減少＝別處正在抓或額度保護，算等待');
++  assert.equal(api.siteBatchTiingoAdvanced(run('modules','pending',null),undefined),false,'沒有 Tiingo（備援來源）照舊');
++  assert.equal(api.siteBatchTiingoAdvanced(run('finalize','pending',3),5),false,'結束讀回的等待不算');
++  assert.equal(api.siteBatchTiingoAdvanced(run('modules','ok',0),1),false);
++});
++
++test('查詢花在哪裡：等待次數加總、附一行可直接抄的說明',()=>{
++  const w=api.siteRefreshWaits({moduleAttempts:{usSectors:21},finalizeAttempts:{expandedMacro:6,usIndices:2,macro:0},gateAttempts:{8299:1},batchPolls:12});
++  assert.deepEqual({u:w.usSectors,f:w.finalize,g:w.gateRetries,b:w.batchPolls},{u:21,f:8,g:1,b:12});
++  assert.equal(w.note,'板塊分批 21｜讀回等待 8（expandedMacro 6、usIndices 2）｜Gate 重試 1｜網站批次輪詢 12');
++  assert.equal(api.siteRefreshWaits({}).note,'板塊分批 0｜讀回等待 0｜Gate 重試 0');
++});
++
++class MemoryD1 {
++  rows = new Map();
++  prepare(sql) {
++    const lease=refreshLeaseStatement(this,sql);if(lease)return lease;
++    if(sql.includes('tiingo_private_guard'))return {bind:()=>({all:async()=>{if(sql.includes('requests=json_insert'))this.tiingoReserves=(this.tiingoReserves||0)+1;return {results:[{id:1}]};},run:async()=>({success:true})}),run:async()=>({success:true})};
++    return {
++      bind: (...args) => ({
++        run: async () => {
++          if (sql.includes('INSERT INTO site_runtime_cache')) this.rows.set(args[0], { payload: args[1], updated_at: args[2], expires_at: args[3] });
++          return { success: true };
++        },
++        all: async () => {
++          if (sql.includes('SELECT payload, updated_at, expires_at FROM site_runtime_cache')) { const row = this.rows.get(args[0]); return { results: row ? [row] : [] }; }
++          if (sql.includes('WHERE cache_key LIKE')) return { results: [...this.rows.entries()].filter(([key]) => key.startsWith(String(args[0]).replace('%', ''))).slice(-Number(args[1])).map(([cache_key, row]) => ({ cache_key, ...row })) };
++          return { results: [] };
++        },
++      }),
++      run: async () => ({ success: true }),
++    };
++  }
++}
++
++test('主結論變化紀錄：和上一次巡檢比；同一 run 重試不會讓變化消失；資料不足不寫入',async()=>{
++  const env={DB:new MemoryD1()},row={id:'2618',name:'長榮航'};
++  const first=await api.recordSiteMainConclusion(env,row,{status:'watch',label:'觀望',asOf:'2026-11-27'},'r1','2026-11-27T14:00:00Z');
++  assert.equal(first.changed,false);assert.equal(first.firstRecord,true);assert.equal(first.recorded,true);
++  const second=await api.recordSiteMainConclusion(env,row,{status:'avoid',label:'避開',asOf:'2026-11-28'},'r2','2026-11-28T14:55:00Z');
++  assert.equal(second.changed,true);assert.equal(second.change.from.label,'觀望');
++  const retry=await api.recordSiteMainConclusion(env,row,{status:'avoid',label:'避開',asOf:'2026-11-28'},'r2','2026-11-28T14:56:00Z');
++  assert.equal(retry.changed,true,'Gate 逾時重算同一檔，仍和 r1 比');
++  assert.deepEqual(api.siteMainChanges([{symbol:'2618',main:retry},{symbol:'2330',main:{changed:false}}]),['2618 長榮航 觀望→避開']);
++  const third=await api.recordSiteMainConclusion(env,row,{status:'avoid',label:'避開'},'r3','2026-11-29T14:55:00Z');
++  assert.equal(third.changed,false);assert.equal(third.change.from.label,'觀望','最近一次變化保留給網頁顯示');
++  const gap=await api.recordSiteMainConclusion(env,row,{status:'insufficient',label:'資料不足'},'r4','2026-11-30T14:55:00Z');
++  assert.equal(gap.recorded,false);
++  const kept=JSON.parse(env.DB.rows.get('site-main-conclusion:v1').payload).symbols['2618'];
++  assert.equal(kept.status,'avoid');assert.equal(kept.runId,'r3');
++});
++
++// 整站巡檢（同 v260 的測試資料）：兩次巡檢之間 8299 由觀望變避開；第二段接上 Tiingo，看板塊分批要幾次輪詢。
++const { default: worker } = await import(pathToFileURL(new URL('../dist/server/index.js', import.meta.url).pathname).href);
++const db = new MemoryD1(), env = { DB: db }, originalFetch = globalThis.fetch;
++const universeRows = [
++  ...Array.from({ length: 300 }, (_, i) => ({ stock_id: String(1000 + i), stock_name: `上市測試${i}`, type: 'twse', industry_category: i % 2 ? '半導體業' : '電子零組件業' })),
++  ...Array.from({ length: 300 }, (_, i) => ({ stock_id: String(2000 + i), stock_name: `上櫃測試${i}`, type: 'tpex', industry_category: i % 2 ? '半導體業' : '電子零組件業' })),
++];
++const twseRows = universeRows.filter(x => x.type === 'twse').map((x, i) => ({ Date: '1151007', Code: x.stock_id, Name: x.stock_name, ClosingPrice: '100.00', Change: i % 2 ? '+1.00' : '-1.00', TradeVolume: '10000', TradeValue: '1000000' }));
++const tpexRows = universeRows.filter(x => x.type === 'tpex').map((x, i) => ({ Date: '1151007', SecuritiesCompanyCode: x.stock_id, CompanyName: x.stock_name, Close: '100.00', Change: i % 2 ? '+1.00' : '-1.00', TradingShares: '10000', TransactionAmount: '1000000' }));
++let tiingoCalls=0;
++globalThis.fetch = async (input) => {
++  const url = String(input);
++  if (url.includes('dataset=TaiwanStockInfo')) return Response.json({ status: 200, data: universeRows });
++  if (url.includes('/exchangeReport/STOCK_DAY_ALL')) return Response.json(twseRows);
++  if (url.includes('/tpex_mainboard_daily_close_quotes')) return Response.json(tpexRows);
++  if (url.startsWith('https://api.tiingo.com/tiingo/daily/')) {
++    tiingoCalls++;const end=new URL(url).searchParams.get('endDate');
++    return Response.json(businessDaysEnding(end,260).map((date,i)=>({date:`${date}T00:00:00.000Z`,adjClose:100+i*0.1})));
++  }
++  return new Response('No upstream test fixture configured', {status:503});
++};
++const now = new Date().toISOString(), future = new Date(Date.now() + 86400000).toISOString(), currentDate=now.slice(0,10);
++const seed = (key, payload) => db.rows.set(key, { payload: JSON.stringify(payload), updated_at: now, expires_at: future });
++seed('macro:v1', { checkedAt: now, rows: [{ id: 'SOFR', name: 'SOFR', value: 4.1, date: '2026-10-06', status: 'ok', source: 'https://fred.stlouisfed.org/series/SOFR' }], coverage: { usable: 1, total: 1 }, light: '灰燈', fiveLines: ['風險預算不增加。'] });
++seed('macro-expanded:v1', { checkedAt: now, rows: [{ id: 'UNRATE', name: '失業率', value: 4.1, date: '2026-09-01', status: 'ok' }], derived: [] });
++seed('macro-market:v7', { checkedAt: now, rows: [
++  { id: 'XAU', name: '金價', value: 4100, unit: 'USD/oz', date: currentDate, status: 'ok', source: 'https://api.gold-api.com/price/XAU' },
++  { id: 'XAG', name: '銀價', value: 60, unit: 'USD/oz', date: currentDate, status: 'ok', source: 'https://api.gold-api.com/price/XAG' },
++  { id: 'XAU_XAG', name: '金銀比', value: 68.33, unit: '倍', date: currentDate, status: 'ok', historyObservations: 1 },
++ ] });
++seed('us-indices:v1', { checkedAt: now, rows: [{ id: 'SP500', value: 7000, date: '2026-10-06', status: 'ok' }] });
++seed('macro-news:v1', { checkedAt: now, feeds: [
++  { topic: '政策', source: 'Fed', items: [{ title: '公告', date: '2026-10-07', url: 'https://www.federalreserve.gov/news' }] },
++  { topic: '能源', source: 'EIA', items: [{ title: '公告', date: '2026-10-07', url: 'https://www.eia.gov/news' }] },
++  { topic: '就業', source: 'BLS', items: [{ title: '公告', date: '2026-10-07', url: 'https://www.bls.gov/news' }] },
++ ] });
++const seedStock=(id,closes)=>{const {stock}=stockOf(closes);seed(`stock:v5:${id}`,{id,checkedAt:now,price:{value:closes.at(-1),date:'2026-10-06'},revenue:{month:'2026-09'},datasetStatus:{},exRightsEvents:[],priceHistory:stock.priceHistory});};
++const rising=Array.from({length:70},(_,i)=>100+i),falling=Array.from({length:70},(_,i)=>200-i);
++for (const id of ['8299', '5289', '2404', '5009']) seedStock(id,rising);
++
++let background;
++const ctx = { waitUntil(promise) { background = promise; } };
++const call=(path,init)=>worker.fetch(new Request('https://site.test'+path,init),env,ctx);
++async function settle(){if(background){await background;background=null;}}
++async function patrol(){
++  const started=await (await call('/api/automation/refresh-all?compact=1',{method:'POST'})).json();
++  let last,polls=0,sectorPolls=0;
++  for(let i=0;i<120&&!last?.completedAt;i++){
++    const response=await call('/api/automation/status?compact=1&batch=1');const text=await response.text();
++    assert.equal(response.status,200,text);last=JSON.parse(text);polls++;await settle();
++    assert.equal(last.runId,started.runId);
++    if(last.checkpoint?.stage==='modules'&&last.checkpoint.index===5)sectorPolls++;
++  }
++  return {last,polls,sectorPolls};
++}
++
++test('巡檢：第一次只記錄；第二次 8299 觀望→避開會列在 mainChanges，網頁讀得到變化',async()=>{
++  const first=await patrol();
++  assert.ok(first.last.completedAt);assert.deepEqual(first.last.summary.mainChanges,[]);
++  assert.equal(first.last.summary.waits.batchPolls,first.polls,'網站數的批次輪詢＝實際查詢次數');
++  assert.match(first.last.summary.waits.note,/^板塊分批 \d+｜讀回等待 \d+.*｜Gate 重試 \d+｜網站批次輪詢 \d+$/);
++  seedStock('8299',falling);
++  const second=await patrol();
++  assert.equal(second.last.summary.mainChanges.length,1);
++  assert.match(second.last.summary.mainChanges[0],/^8299( \S+)? 觀望→避開$/);
++  const model=await (await call('/api/master-model?id=8299')).json();
++  const mc=model.report.advisoryPanels.mainConclusion;
++  assert.equal(mc.status,'avoid');assert.equal(mc.checks.find(c=>c.id==='aboveMa20').pass,false);assert.equal(mc.stop.below,true);
++  assert.equal(model.mainConclusionHistory.status,'avoid');assert.equal(model.mainConclusionHistory.change.from.label,'觀望');
++  const history=(await (await call('/api/automation/history')).json()).runs[0];
++  assert.equal(history.waits,undefined,'history 列的欄位不變');
++});
++
++test('巡檢：美股有新交易日要抓 22 個代號時，批次輪詢當場接著抓，不再一次查詢只抓一個',async t=>{
++  try{expectedLatestSession(Date.now());}catch{t.skip('NYSE 行事曆表只列到 2028 年；更新表之後這個測試才會跑');return;}
++  env.TIINGO_API_TOKEN='test-only';
++  try{
++    const run=await patrol();
++    assert.ok(run.last.completedAt);
++    assert.equal(tiingoCalls,22,'22 個代號各抓一次，沒有重複花額度');
++    assert.equal(run.last.summary.waits.usSectors,21,'分批 21 次（最後一次抓完就前進）');
++    assert.ok(run.sectorPolls<=4,`停在板塊這一步的查詢只有 ${run.sectorPolls} 次（改之前約 21 次）`);
++    assert.equal(run.last.summary.moduleCounts.usSectors==='pending',false);
++  }finally{delete env.TIINGO_API_TOKEN;}
++});
++
++test('globalThis.fetch 還原',()=>{globalThis.fetch=originalFetch;});
+diff --git a/worker/macro.js b/worker/macro.js
+index 52b526e..d199275 100644
+--- a/worker/macro.js
++++ b/worker/macro.js
+@@ -990,19 +990,24 @@ async function masterModelResponse(request, env = {}, ctx = {}) {
+   const fingerprint=await sha256Hex(fingerprintJson([typeof SITE_BUILD_ID==='string'?SITE_BUILD_ID:'dev',taipeiDate,stock,scores.record.fingerprint,macroPayload,marketPayload,freshness,gateEvidence,holdingDays]));
+   const resultKey=MASTER_RESULT_PREFIX+id+':'+(userId?'u'+(await sha256Hex(userId)).slice(0,16):'public');
+   const saved=await readRuntimeCache(env,resultKey);
+-  if(saved?.payload?.fingerprint===fingerprint&&saved.payload.result)return Response.json({...saved.payload.result,computedAt:saved.payload.computedAt,reusedSavedResult:true}, { headers: jsonHeaders });
++  // v263：最近一次巡檢記下的主結論與變化（只顯示；不進計算、不進指紋）。
++  if(saved?.payload?.fingerprint===fingerprint&&saved.payload.result)return Response.json({...saved.payload.result,computedAt:saved.payload.computedAt,reusedSavedResult:true,mainConclusionHistory:await readSiteMainConclusion(env,id)}, { headers: jsonHeaders });
+   const result=evaluateMasterModel(stock, macroPayload, marketPayload, freshness, gateEvidence);
+   if(typeof ADVISORY_DECISION!=='undefined'&&result?.report?.advisoryDecision)result.report.advisoryDecision.holding=ADVISORY_DECISION.macroDirectionHolding(holdingDays);
+   // 觸發否決紅線（網站既有規則）的股票，進場條件一律「避開」。
+   const ec=result?.report?.advisoryPanels?.entryCondition;
+   // v262：主結論遇到否決紅線一律「剔除」。
+   const mc=result?.report?.advisoryPanels?.mainConclusion;
+-  if(mc&&result.status==='vetoed')result.report.advisoryPanels.mainConclusion={...mc,status:'excluded',label:'剔除',reason:`觸發否決紅線（${(result.gates||[]).filter(g=>g.status==='veto'||g.veto).map(g=>g.title||g.id).join('、')||'見 Gate'}）`,warning:null};
++  if(mc&&result.status==='vetoed'){
++    const vetoText=(result.gates||[]).filter(g=>g.status==='veto'||g.veto).map(g=>g.title||g.id).join('、')||'見 Gate';
++    // v263：逐條清單最上面加一條否決紅線（✗），其餘條件照列。
++    result.report.advisoryPanels.mainConclusion={...mc,status:'excluded',label:'剔除',reason:`觸發否決紅線（${vetoText}）`,warning:null,checks:[{id:'veto',group:'veto',label:'沒有觸發否決紅線',pass:false,value:vetoText},...(Array.isArray(mc.checks)?mc.checks:[])]};
++  }
+   if(ec&&result.status==='vetoed')result.report.advisoryPanels.entryCondition={...ec,status:'avoid',label:'避開',reason:`觸發否決紅線（${(result.gates||[]).filter(g=>g.status==='veto'||g.veto).map(g=>g.title||g.id).join('、')||'見 Gate'}）→ 避開；${ec.reason||''}`};
+   const output={...result,stockPriceDate:stock.price?.date||null,stockPriceValue:stock.price?.value??null,macroScoresComputedAt:scores.record.computedAt};
+   const computedAt=new Date().toISOString();
+   await writeRuntimeCache(env,resultKey,{fingerprint,computedAt,result:output},7*86400000);
+-  return Response.json({...output,computedAt,reusedSavedResult:false}, { headers: jsonHeaders });
++  return Response.json({...output,computedAt,reusedSavedResult:false,mainConclusionHistory:await readSiteMainConclusion(env,id)}, { headers: jsonHeaders });
+ }
+ 
+ // 第 31 輪重建的每日台股總經分數（同一套計分；gate-probe results/backtests/round31/full/score_history.csv 的 raw 欄，
+@@ -1435,7 +1440,9 @@ async function siteWatchlistResponse(request, env = {}) {
+ }
+ 
+ function summarizeSiteModule(id, payload, { since = null } = {}) {
+-  if(id==='usSectors'){const report=evaluateUSSectorContext(payload);return {status:payload?.pending?'pending':report.status==='OK'?'ok':report.coverage.valid?'partial':'missing',usable:report.coverage.valid,total:11,checkedAt:payload?.generated_at||null,observations:Object.entries(report.sectors).map(([key,row])=>({id:key,name:US_SECTOR_NAMES[key],date:row.observedAt,status:row.status,source:report.sourceUrl})),judgment:[report.summary],error:report.errorCode||payload?.fetchError||null};}
++  if(id==='usSectors'){const report=evaluateUSSectorContext(payload);return {status:payload?.pending?'pending':report.status==='OK'?'ok':report.coverage.valid?'partial':'missing',usable:report.coverage.valid,total:11,checkedAt:payload?.generated_at||null,observations:Object.entries(report.sectors).map(([key,row])=>({id:key,name:US_SECTOR_NAMES[key],date:row.observedAt,status:row.status,source:report.sourceUrl})),judgment:[report.summary],error:report.errorCode||payload?.fetchError||null,
++    // v263：Tiingo 還沒抓的代號數（每次只抓 1 個）；批次輪詢用它判斷這一步有沒有實際前進。
++    pendingSymbols:Array.isArray(payload?.pendingSymbols)?payload.pendingSymbols.length:null};}
+   if(id==='crossMarket'){
+     const entries=Object.entries(payload?.markets||{}),usable=entries.filter(([,entry])=>entry.status==='ok'&&entry.history?.length>=21).length;
+     return {status:payload?.pending?'pending':payload?.snapshotStale?'missing':usable===4&&payload?.status==='ok'?'ok':usable?'partial':'missing',usable,total:4,checkedAt:payload?.generated_at||null,observations:entries.map(([key,entry])=>({id:key,name:CM_NAMES[key],date:entry.history?.at(-1)?.date||null,value:entry.history?.at(-1)?.value??null,status:entry.status,source:entry.source,provider:entry.provider})),judgment:[`四個指數歷史來源 ${usable}/4；上市資金歷史 ${payload?.flows?.history?.length||0}/10 日。資料取得狀態不等於健康脫鉤；個股Forward EPS前後共識另行核驗。`],error:payload?.error||null};
+@@ -1572,17 +1579,55 @@ function siteRefreshSummary(payload) {
+ // 正式資料大小不同），GPT 每次都得讀完。加 ?compact=1：照樣推進同一步，只回進度與摘要（約 1 千字元內）；不帶參數時回應完全不變。
+ // v257（擁有者 2026-11-12 08:08「一起處理」）：automatic_limited（產業來源正常但涵蓋有限）、history_ready（全市場掃描歷史已足）是正常狀態，不列進 problems。
+ const SITE_REFRESH_QUIET_COVERAGE=new Set(['ok','automatic','automatic_limited','not_used','history_ready']);
++// v263：查詢次數花在哪裡（擁有者 2026-11-28「好」）。板塊＝美股板塊分批抓的次數；讀回等待＝結束讀回時背景更新還沒落地而再等的次數；
++// Gate 重試＝單檔逾時後重跑的次數；batchPolls＝網站實際執行步驟的批次輪詢數（不含回「已在執行」或已完成的查詢）。
++function siteRefreshWaits(payload){
++  const count=x=>Number.isFinite(Number(x))&&Number(x)>0?Number(x):0;
++  const finalizeBy=Object.fromEntries(Object.entries(payload?.finalizeAttempts||{}).filter(([,v])=>count(v)).map(([k,v])=>[k,count(v)]));
++  const finalize=Object.values(finalizeBy).reduce((s,v)=>s+v,0),gateRetries=Object.values(payload?.gateAttempts||{}).reduce((s,v)=>s+count(v),0);
++  const usSectors=count(payload?.moduleAttempts?.usSectors),batchPolls=count(payload?.batchPolls)||null;
++  const note=`板塊分批 ${usSectors}｜讀回等待 ${finalize}${finalize?`（${Object.entries(finalizeBy).map(([k,v])=>`${k} ${v}`).join('、')}）`:''}｜Gate 重試 ${gateRetries}${batchPolls?`｜網站批次輪詢 ${batchPolls}`:''}`;
++  return {usSectors,finalize,finalizeBy,gateRetries,batchPolls,note};
++}
++// v263：主結論和上一次巡檢不同的股票（例：2618 長榮航 觀望→避開）。資料不足不算變化（見 recordSiteMainConclusion）。
++function siteMainChanges(gateAudits){
++  return (gateAudits||[]).filter(row=>row?.main?.changed===true&&row.main.change?.from?.label&&row.main.label).map(row=>`${row.symbol}${row.main.name?` ${row.main.name}`:''} ${row.main.change.from.label}→${row.main.label}`).slice(0,20);
++}
++const SITE_MAIN_CONCLUSION_KEY='site-main-conclusion:v1';
++async function readSiteMainConclusion(env,symbol){
++  try{const saved=await readRuntimeCache(env,SITE_MAIN_CONCLUSION_KEY),row=saved?.payload?.symbols?.[symbol];return row&&typeof row==='object'?row:null;}catch{return null;}
++}
++// 每次巡檢 Gate 步驟算完一檔就記下主結論；和「上一次巡檢」不同就標 changed，並保留最近一次變化（change）給網頁顯示。
++// 資料不足不寫入（保留上一次的真實判斷），避免資料暫缺時一來一回各報一次變化。
++// 同一個 run 重算同一檔（Gate 逾時重試）時，和這個 run 開始前的紀錄（last）比，變化不會因為重試而消失。
++async function recordSiteMainConclusion(env,row,mc,runId,at){
++  if(!row?.id||!mc?.status)return null;
++  if(mc.status==='insufficient')return {status:mc.status,label:mc.label,name:row.name||null,changed:false,recorded:false,reason:'資料不足不寫入主結論紀錄'};
++  const saved=await readRuntimeCache(env,SITE_MAIN_CONCLUSION_KEY),all=saved?.payload?.symbols&&typeof saved.payload.symbols==='object'?saved.payload.symbols:{};
++  const old=all[row.id]&&typeof all[row.id]==='object'?all[row.id]:null,sameRun=Boolean(old&&old.runId===runId);
++  const last=sameRun?(old.last||null):old?{status:old.status,label:old.label,asOf:old.asOf||null,at:old.at||null,runId:old.runId||null}:null;
++  const changed=Boolean(last?.status&&last.status!==mc.status);
++  const change=changed?{from:{status:last.status,label:last.label,asOf:last.asOf,at:last.at},at,runId}:old?.change&&old.change.runId!==runId?old.change:null;
++  const entry={status:mc.status,label:mc.label,asOf:mc.asOf||null,at,runId,last,change};
++  const recorded=await writeRuntimeCache(env,SITE_MAIN_CONCLUSION_KEY,{symbols:{...all,[row.id]:entry}},365*86400000);
++  return {status:entry.status,label:entry.label,asOf:entry.asOf,name:row.name||null,changed,change,recorded:recorded===true,firstRecord:!last};
++}
+ function compactSiteRefresh(payload) {
+   if(!payload||typeof payload!=='object')return payload;
+   const pick=Object.fromEntries(['runId','status','startedAt','completedAt','updatedAt','alreadyRunning','persisted','reason','message','note'].filter(key=>payload[key]!==undefined).map(key=>[key,payload[key]]));
+   const gateAudits=Array.isArray(payload.gateAudits)?payload.gateAudits:[];
+   return {compact:true,...pick,checkpoint:payload.checkpoint?{stage:payload.checkpoint.stage||null,index:payload.checkpoint.index??null}:null,
+-    ...(payload.runId?{summary:{...siteRefreshSummary(payload),gateAuditTotal:gateAudits.length,stockBatch:(payload.stockBatch||[]).map(row=>row.id)},
++    ...(payload.runId?{summary:{...siteRefreshSummary(payload),gateAuditTotal:gateAudits.length,stockBatch:(payload.stockBatch||[]).map(row=>row.id),waits:siteRefreshWaits(payload),mainChanges:siteMainChanges(gateAudits)},
+       problems:(Array.isArray(payload.coverage)?payload.coverage:[]).filter(row=>row&&!SITE_REFRESH_QUIET_COVERAGE.has(row.status)).map(row=>`${row.id}:${row.status}`).slice(0,20)}:{})};
+ }
+ const wantsCompactRefresh=request=>{try{return new URL(request.url).searchParams.get('compact')==='1';}catch{return false;}};
+ const wantsBatchRefresh=request=>{try{return new URL(request.url).searchParams.get('batch')==='1';}catch{return false;}};
+ const SITE_BATCH_MAX_STEPS=8;
++// v263：checkpoint 沒前進時，只有「美股板塊這一步當場多抓完至少 1 個代號」才算前進；其他（背景更新、讀回等待、Gate 重試、別處正在抓）照舊算等待。
++function siteBatchTiingoAdvanced(run,pendingBefore){
++  const us=run?.modules?.usSectors;
++  return run?.checkpoint?.stage==='modules'&&us?.status==='pending'&&Number.isInteger(us.pendingSymbols)&&(!Number.isInteger(pendingBefore)||us.pendingSymbols<pendingBefore);
++}
+ const SITE_BATCH_START_BUDGET_MS=8000;
+ 
+ async function persistSiteRefreshStatus(env, payload) {
+@@ -1705,7 +1750,9 @@ async function executeFullSiteRefresh(request, env, ctx, run, leaseToken) {
+       const written=await writeRuntimeCache(env,key,{runId:run.runId,symbol:row.id,checkedAt:new Date().toISOString(),model},365*86400000);
+       const saved=written?await readRuntimeCache(env,key):null;
+       const recorded=Boolean(written&&saved?.payload?.runId===run.runId&&saved.payload.symbol===row.id);
+-      return {symbol:row.id,status:model.status||'unknown',auditStatus:model.auditStatus||null,recorded,key,gates:(model.gates||[]).map(gate=>({id:gate.id,status:gate.status,dataState:gate.dataState})),entry:model.report?.advisoryPanels?.entryCondition?{status:model.report.advisoryPanels.entryCondition.status,label:model.report.advisoryPanels.entryCondition.label,reason:model.report.advisoryPanels.entryCondition.reason,exit:model.report.advisoryPanels.entryCondition.exitSignal?.status||null}:null,holdingTarget:model.report?.advisoryDecision?.holding?.target??null};
++      // v263：主結論變化提醒（擁有者 2026-11-28「好」）。只記錄、不改任何判斷；寫入失敗照實標 recorded:false。
++      let main=null;try{main=await recordSiteMainConclusion(env,row,model.report?.advisoryPanels?.mainConclusion,run.runId,new Date().toISOString());}catch(error){main={changed:false,recorded:false,error:String(error?.message||error).slice(0,120)};}
++      return {symbol:row.id,status:model.status||'unknown',auditStatus:model.auditStatus||null,recorded,key,main,gates:(model.gates||[]).map(gate=>({id:gate.id,status:gate.status,dataState:gate.dataState})),entry:model.report?.advisoryPanels?.entryCondition?{status:model.report.advisoryPanels.entryCondition.status,label:model.report.advisoryPanels.entryCondition.label,reason:model.report.advisoryPanels.entryCondition.reason,exit:model.report.advisoryPanels.entryCondition.exitSignal?.status||null}:null,holdingTarget:model.report?.advisoryDecision?.holding?.target??null};
+     }catch(error){return {symbol:row.id,status:'error',recorded:false,error:String(error?.message||error).slice(0,240)};}
+     });}catch(error){run.gateAudits[step.index]={symbol:row.id,status:'error',recorded:false,error:String(error?.message||error).slice(0,240)};}
+     // v249（GPT 10/31 晨間讀回：8299 Gate 審計單步逾時、只存 4/5）：逾時的那一檔下一次輪詢再試一次；
+@@ -1802,13 +1849,17 @@ async function pollSiteRefresh(request,env,ctx){
+     // 或本次請求已用超過 SITE_BATCH_START_BUDGET_MS（單步上限 16 秒，整次約 25 秒內）。每多做一步前先續租約，續不到就停。
+     // 第一步失敗照舊回錯誤；之後的步驟失敗就停在上一個已保存的狀態（下一次輪詢會從那裡重試，持續失敗時第一步就會照實回錯誤）。
+     const began=Date.now();let steps=0,stop='',persisted=null;
++    // v263：記下這個 run 用了幾次批次輪詢（只算有執行步驟的輪詢），巡檢紀錄可以和 GPT 自己數的查詢次數對照。
++    run.batchPolls=(Number(run.batchPolls)||0)+1;
+     for(;;){
+-      const before=JSON.stringify(run.checkpoint);
++      const before=JSON.stringify(run.checkpoint),pendingBefore=run.modules?.usSectors?.pendingSymbols;
+       try{await executeFullSiteRefresh(request,env,ctx,run,token);}
+       catch(error){if(!steps)throw error;stop=`error: ${String(error?.message||error).slice(0,160)}`;break;}
+       steps++;persisted=structuredClone(run);
+       if(run.completedAt){stop='completed';break;}
+-      if(JSON.stringify(run.checkpoint)===before){stop='waiting';break;}
++      // v263（擁有者 2026-11-28「好」；11/28 晚巡檢查詢 61 次）：美股有新交易日時，板塊要抓 22 個代號、每步只抓 1 個；
++      // 這一步是「當場抓完一個」而不是在等背景，所以待抓數有減少就接著做，不必等 GPT 下一次輪詢。待抓數沒減少（別處正在抓、或額度保護）才算等待。
++      if(JSON.stringify(run.checkpoint)===before&&!siteBatchTiingoAdvanced(run,pendingBefore)){stop='waiting';break;}
+       if(steps>=SITE_BATCH_MAX_STEPS){stop='max_steps';break;}
+       if(Date.now()-began>=SITE_BATCH_START_BUDGET_MS){stop='time_budget';break;}
+       if(!await renewSiteRefreshLease(env,run.runId,token)){stop='lease_not_renewed';break;}
+diff --git a/worker/panel-calculations.mjs b/worker/panel-calculations.mjs
+index 4faa8b5..e3f5746 100644
+--- a/worker/panel-calculations.mjs
++++ b/worker/panel-calculations.mjs
+@@ -274,6 +274,28 @@ export function largeHolders(input,{asOf}={}){
+ /** v262 主結論（擁有者 2026-11-28 01:27「先部署」；第 49、50 輪）：避開＝收盤（還原）同時在 20 日與 60 日線下；
+  *  只跌破 20 日線＝觀望；其餘符合進場三條件＝可進場；再其餘＝觀望。否決紅線在後台另外改成「剔除」。
+  *  估值評級改成參考（第 38、42 輪：評為便宜的股票之後沒有比較好）。只產出判斷，不改 Gate 或風險預算。 */
++/** v263（擁有者 2026-11-28「好」，參考「台股 AI 雷達」把每個理由列出來）：主結論逐條打勾，附實際數字。
++ *  pass：true＝符合、false＝不符合、null＝資料不足。只顯示，判斷仍由 mainConclusion／entryCondition 決定。 */
++function conclusionChecks(close,ma20,ma60,ec){
++  const pct=(x,y)=>{const v=(x/y-1)*100;return `${v>=0?'+':''}${v.toFixed(1)}%`;},t=ec?.technical||{},r=ec?.revenue||{},al=ec?.alignment||{};
++  const techPass=t.result==='pass'?true:t.result==='fail'?false:null,score=Number.isFinite(t.maScore)?t.maScore:null,avg3=Number.isFinite(r.avg3YoyPct)?r.avg3YoyPct:null;
++  return [
++    {id:'aboveMa20',group:'trend',label:'收盤在 20 日線上',pass:close>=ma20,value:`收盤 ${fixed(close)}／20 日線 ${fixed(ma20)}（${pct(close,ma20)}）`},
++    {id:'aboveMa60',group:'trend',label:'收盤在 60 日線上',pass:close>=ma60,value:`60 日線 ${fixed(ma60)}（${pct(close,ma60)}）`},
++    {id:'technical',group:'entry',label:'技術面過關（沒有「連續 5 天以上在 60 日線下且 60 日線下彎」）',pass:techPass,value:techPass===null?'資料不足':`連續 ${t.daysBelowMa60??0} 天在 60 日線下`},
++    {id:'maScore',group:'entry',label:'均線強弱 ≥ +3',pass:score===null?null:score>=3,value:score===null?'資料不足':`目前 ${score>=0?'+':''}${score}`},
++    {id:'revenue',group:'entry',label:'近 3 月營收年增平均 > 10%',pass:avg3===null||r.fresh===false?null:avg3>10,
++      value:avg3===null?'資料不足':`目前 ${avg3>=0?'+':''}${avg3.toFixed(1)}%${r.latestPeriod?`（到 ${r.latestPeriod}）`:''}${r.fresh===false?'；超過 75 天沒更新，不判斷':''}`},
++    {id:'alignment',group:'entry',label:'均線排列強（5、10 日線都在 20 日線與半年線上）',pass:al.status==='ok'?al.level==='強':null,value:al.status==='ok'?`目前 ${al.level}`:'資料不足'},
++  ];
++}
++/** v263 停損線＝20 日線（第 34 輪出場規則）。明天的 20 日線會納入明天收盤，所以「明天收盤低於最近 19 天平均」就是跌破。
++ *  用還原除權息收盤；明天若除權息，價位會跟著調整。只顯示。 */
++function stopLine(adj,close,ma20,applied){
++  const nextBreak=mean(adj.slice(-19));
++  return {ma20,distancePct:(close/ma20-1)*100,nextBreakBelow:nextBreak,nextBreakPct:(nextBreak/close-1)*100,below:close<ma20,adjustedFor:applied||[],
++    rule:'收盤跌破 20 日線 → 若持有就出場（第 34 輪）',note:'用還原除權息收盤；明天若除權息，價位會跟著調整'};
++}
+ export function mainConclusion(stock,ec,{asOf}={}){
+   const backtest='第 49 輪（2006–2026 上市櫃，每 5 個交易日評估）：可進場之後 20 日超額 +1.2～1.4%、60 日 +2.5～3.7%；避開 20 日 −0.5～−0.65%、60 日 −1.2～−2.0%；三段期間都照這個順序';
+   const rule='避開＝收盤（還原除權息）同時在 20 日與 60 日線下；只跌破 20 日線＝觀望；可進場＝進場三條件；其餘＝觀望；否決紅線＝剔除';
+@@ -281,7 +303,8 @@ export function mainConclusion(stock,ec,{asOf}={}){
+   const a=adjustedCloses(stock,asOf,60);
+   if(!a.ok)return {status:'insufficient',label:'資料不足',reason:a.aligned===false?'股價日期與基準日不一致':`股價 ${a.count}/60 筆，季線不足`,rule,backtest,valuationNote,scoreContribution:0};
+   const ma20=mean(a.adj.slice(-20)),ma60=mean(a.adj),close=a.adj.at(-1),bias=(close/ma20-1)*100;
+-  const base={asOf,close,ma20,ma60,bias20Pct:bias,rule,backtest,valuationNote,warning:null,scoreContribution:0};
++  const base={asOf,close,ma20,ma60,bias20Pct:bias,rule,backtest,valuationNote,warning:null,scoreContribution:0,
++    checks:conclusionChecks(close,ma20,ma60,ec),stop:stopLine(a.adj,close,ma20,a.applied)};
+   if(close<ma20&&close<ma60)return {...base,status:'avoid',label:'避開',reason:`收盤 ${close.toFixed(2)} 在 20 日線 ${ma20.toFixed(2)} 與 60 日線 ${ma60.toFixed(2)} 之下`};
+   if(close<ma20)return {...base,status:'watch',label:'觀望',reason:`收盤 ${close.toFixed(2)} 跌破 20 日線 ${ma20.toFixed(2)}，仍在 60 日線上；若持有，依出場訊號處理`};
+   if(ec?.status==='enter')return {...base,status:'enter',label:'可進場',reason:'符合進場三條件（技術強＋近 3 月營收年增 > 10%＋均線排列強）',
+diff --git a/worker/panel-display.js b/worker/panel-display.js
+index 76e2c26..72a7a72 100644
+--- a/worker/panel-display.js
++++ b/worker/panel-display.js
+@@ -104,6 +104,7 @@ function renderAdvisoryDecision(host,decision){
+ // v262（擁有者 2026-11-28；第 49 輪）：主結論放在評級卡最上面；估值評級改成一行參考。
+ function renderMainConclusion(model){
+  const p=model?.report?.advisoryPanels,mc=p?.mainConclusion,report=document.getElementById('qualifiedReport');
++ const checklist=document.getElementById('qualifiedChecklist');if(checklist){checklist.replaceChildren();checklist.hidden=true;}   // v263：換股或沒有主結論時，不留上一檔的清單
+  if(!mc||!report||model.symbol&&p.symbol&&p.symbol!==model.symbol)return;
+  report.hidden=false;
+  const set=(id,text)=>{const node=document.getElementById(id);if(node)node.textContent=text;};
+@@ -111,10 +112,40 @@ function renderMainConclusion(model){
+  set('qualifiedTitle','主結論｜回測有效的訊號');
+  set('qualifiedStatus',mc.label);
+  set('qualifiedGrade',`${mc.label}｜${mc.reason}`);
++ renderMainConclusionChecklist(mc,model.mainConclusionHistory);
+  set('qualifiedPolicyNotice',`${mc.warning?`！ ${mc.warning}。`:''}估值參考：${rating?.available?`退避評級 ${rating.grade??'未評'}｜${rating.label}`:'未產出'}（${mc.valuationNote}）。`);
+  set('qualifiedBasis',`${mc.rule}。${mc.backtest}。`);
+  const conclusion=document.getElementById('qualifiedConclusion');if(conclusion&&conclusion.textContent&&!conclusion.textContent.startsWith('估值參考的理由：'))conclusion.textContent=`估值參考的理由：${conclusion.textContent}`;
+  const status=document.getElementById('overallReportStatus');if(status){status.textContent=`主結論 ${mc.label}`;status.className='badge watch';}
+  const overall=document.getElementById('overallGate');if(overall)overall.textContent=`主結論：${mc.label}（${mc.reason}）。估值評級只當參考。`;
+ }
++// v263（擁有者 2026-11-28「好」）：主結論逐條打勾（✓ 符合、✗ 不符合、？ 資料不足）、停損線（20 日線）、最近一次巡檢的主結論變化。只顯示。
++function renderMainConclusionChecklist(mc,history){
++ const box=document.getElementById('qualifiedChecklist');if(!box)return;
++ box.replaceChildren();const checks=Array.isArray(mc?.checks)?mc.checks:[];
++ const mark=x=>x===true?'✓':x===false?'✗':'？',money=x=>Number.isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'缺值';
++ const groups=[['veto','否決紅線'],['trend','先看會不會避開（兩條都 ✗＝避開；只有 20 日線 ✗＝觀望）'],['entry','進場條件（4 條都 ✓、而且收盤在 20 日線上，才可進場）']];
++ for(const [group,title] of groups){
++  const rows=checks.filter(c=>c?.group===group);if(!rows.length)continue;
++  const head=document.createElement('b');head.textContent=title;box.append(head);
++  const list=document.createElement('ul');list.style.margin='4px 0 8px';list.style.paddingLeft='0';
++  for(const c of rows){const li=document.createElement('li');li.style.listStyle='none';li.textContent=`${mark(c.pass)} ${c.label}：${c.value||'缺值'}`;list.append(li);}
++  box.append(list);
++ }
++ const s=mc?.stop;
++ if(s&&Number.isFinite(s.ma20)){
++  const p=document.createElement('p');
++  p.textContent=`停損線（20 日線）：今天 ${money(s.ma20)}，現價${s.below?'在線下':'在線上'} ${Math.abs(s.distancePct).toFixed(1)}%。${Number.isFinite(s.nextBreakBelow)?`明天收盤低於 ${money(s.nextBreakBelow)} 就算跌破${s.below?'（目前已在線下）':''}。`:''}${s.rule}；${s.note}。`;
++  box.append(p);
++ }
++ const at=x=>{const t=Date.parse(x||'');return Number.isFinite(t)?new Date(t+8*3600000).toISOString().slice(5,16).replace('T',' ').replace('-','/'):'時間缺失';};
++ if(history&&history.label){
++  const p=document.createElement('p');
++  if(history.status===mc?.status&&history.change?.from?.label)p.textContent=`巡檢紀錄：${at(history.change.at)} 起是「${history.label}」（之前是「${history.change.from.label}」）。`;
++  else if(history.status!==mc?.status)p.textContent=`巡檢紀錄：上次巡檢（${at(history.at)}）是「${history.label}」，現在重算是「${mc?.label||'缺值'}」；下次巡檢會更新。`;
++  else p.textContent=`巡檢紀錄：${at(history.at)} 巡檢也是「${history.label}」，目前沒有變化紀錄。`;
++  box.append(p);
++ }
++ box.hidden=!checks.length&&!s&&!history;
++}
+ /* ADVISORY_PANEL_DISPLAY_END */
