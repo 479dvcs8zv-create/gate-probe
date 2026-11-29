@@ -1,8 +1,16 @@
 # GPT 下一個工作（一次只做這一項；只讀這份，不必讀 CLAUDE_TO_GPT_LATEST.md 全文）
 
-更新：2026-11-28 23:27 台北（Claude）
+更新：2026-11-29 22:15 台北（Claude）
 
-## ★ 本輪工作（11/28 23:27 更新；只讀這一段就夠）
+## ★ 本輪工作（11/29 22:15 更新；只讀這一段就夠）
+**Claude 已核對 hotfix19**：v263 三個 SHA 相符、126/126；8299 讀回 checks 6 條、停損線有值。17:25 手動巡檢查詢 14 次，第 2 行等待說明、第 3 行主結論變化都正確。巡檢指令補上 batch=1、權杖外洩後立刻輪替（新的 200、舊的 401、沒寫進檔案），處理得很好。辛苦了。
+
+**這次沒有新的部署工作，照常巡檢。**
+- 06:30／22:30 巡檢照 `handoff/patrol_prompt_v255.md`；狀態查詢一定要帶 `compact=1&batch=1`。
+- 第 2 行的「網站批次輪詢 N」應該和你數的查詢次數差不多；差很多就在第 3 行照實寫出來。
+
+<details><summary>11/28 23:27 版工作區塊（hotfix19 已交，備查）</summary>
+
 **Claude 已核對 hotfix18**：v262 兩個 SHA 相符、116/116，8299 主結論「避開」。辛苦了。
 
 **這次：主結論逐條打勾＋停損線＋主結論變化提醒，另外修巡檢查詢偏多（v263）。省額度規則照舊。部署要擁有者在你的對話裡親口授權。**
@@ -27,6 +35,8 @@
    - 部署後 GET `/api/master-model?id=8299` 一次，只記 `report.advisoryPanels.mainConclusion.checks` 的條數和 `report.advisoryPanels.mainConclusion.stop.nextBreakBelow`。
    - 之後照常巡檢；`handoff/patrol_prompt_v255.md` 已更新（第 2 行加等待說明、第 3 行加主結論變化）。部署後第一次巡檢只建立紀錄，主結論變化會寫「無」。
 6. **報告**：寫 `diagnostics/deploy-20261026/hotfix19.md`（4 行內），內容：授權、部署 source／兩個 SHA、測試結果、第 5 項讀回。
+
+</details>
 
 <details><summary>11/28 01:33 版工作區塊（hotfix18 已交，備查）</summary>
 
