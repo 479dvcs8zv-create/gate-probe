@@ -1,0 +1,650 @@
+diff --git a/dist/index.html b/dist/index.html
+index 7552c1a..b28bda7 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -57,6 +57,36 @@
+ /* 個股區整合（擁有者 2026-10-28）：個股資料區的收盤價／月營收／估值摘要三格、Master Model 四象限都是別處已顯示內容的重述，不再顯示。 */
+ .source-panel .source-grid{display:none!important}#fourQuadrants{display:none!important}
+ /* STOCK_DEDUP_CSS_END */</style>
++<style>/* SIMPLE_VIEW_CSS_START */
++/* v264（擁有者 2026-11-29 22:20「畫面整理乾淨…只顯示正確資料，其他經過都收在後台」）：預設精簡顯示；按右上「顯示全部」才看判斷過程、Gate、來源與診斷。只藏顯示，不改任何資料或判斷。 */
++html:not(.full-view) .summary,html:not(.full-view) .top .stamp,
++html:not(.full-view) #siteAutomationMeta,html:not(.full-view) .macro>h4.macro-label,html:not(.full-view) #usIndexMeta,html:not(.full-view) #usIndices,
++html:not(.full-view) #usSectorSection,html:not(.full-view) #marketMeta,html:not(.full-view) #marketIndicators,html:not(.full-view) #dollarIndexCard,
++html:not(.full-view) #macroDerived,html:not(.full-view) #expandedMacroMeta,html:not(.full-view) .macro>details,
++html:not(.full-view) .macro-score-section .score-head p,html:not(.full-view) .macro-score-section>p.score-method,
++html:not(.full-view) #macroScorecards>article:nth-of-type(n+3),html:not(.full-view) #macroScorecards .score-coverage,html:not(.full-view) #macroScorecards .score-note,
++html:not(.full-view) #macroScorecards .score-dimensions,html:not(.full-view) #macroScorecards .score-reasons,html:not(.full-view) #macroScorecards .score-method,
++html:not(.full-view) .pipeline-head p,html:not(.full-view) .pipeline:has(#qualifiedReport:not([hidden])) #masterModelStatus,html:not(.full-view) .pipeline:has(#qualifiedReport:not([hidden])) #overallGate,
++html:not(.full-view) #qualifiedBasis,html:not(.full-view) #qualifiedConclusion,html:not(.full-view) #qualifiedConsensus,html:not(.full-view) #qualifiedLimitDetails,
++html:not(.full-view) #advisoryPanels,html:not(.full-view) #gateList,html:not(.full-view) #sectorChain,html:not(.full-view) .pipeline>p.tiny,html:not(.full-view) #overallReport,
++html:not(.full-view) .pipeline>details,html:not(.full-view) #valuationCalculator,html:not(.full-view) .workspace>aside,html:not(.full-view) #financialAnalysisPanel,
++html:not(.full-view) .source-panel,html:not(.full-view) #clientDiagnostics{display:none!important}
++html:not(.full-view) .workspace{grid-template-columns:1fr}
++html:not(.full-view) [data-missing="1"]{display:none!important}
++html:not(.full-view) #qualifiedChecklist{font-size:.88rem;line-height:1.65}
++.key-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(94px,1fr));gap:8px;margin:12px 0}
++.key-strip div{background:#0f1d2c;border:1px solid #23384d;border-radius:10px;padding:8px 10px}
++.key-strip span{display:block;color:var(--muted);font-size:.72rem;white-space:nowrap}.key-strip b{font-size:1.02rem;white-space:nowrap}
++.key-up{color:#ff6b6b}.key-down{color:#35e5a1}
++.stock-charts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.stock-charts .chart-wide{grid-column:1/-1}
++.chart-card{background:#0d1824;border:1px solid #23384d;border-radius:12px;padding:12px;min-width:0}
++.chart-card h5{margin:0 0 6px;font-size:.9rem}.chart-card svg{width:100%;height:auto;display:block}
++.chart-legend{display:flex;flex-wrap:wrap;gap:10px;font-size:.72rem;color:var(--muted);margin-bottom:6px}
++.chart-legend i{display:inline-block;width:14px;height:3px;margin-right:4px;vertical-align:middle}
++.chart-note{font-size:.76rem;color:var(--muted);margin:6px 0 0}
++@media(max-width:700px){.stock-charts{grid-template-columns:1fr}}
++.view-toggle{margin-left:auto;white-space:nowrap}
++/* SIMPLE_VIEW_CSS_END */</style>
+ <!-- ADVISORY_PANEL_STYLE_END -->
+ </head>
+ <body>
+@@ -720,11 +750,11 @@ function renderDynamicStock(s){
+  // 個股區整合（擁有者 2026-10-28「不要重複顯示」）：收盤價看追蹤清單卡、20 日線看「持有與強弱」、今年 EPS／P/E 區間／情境價看估值區、
+  // ROIC／CFO／FCF 看下方財報品質卡；這裡只留別處沒有的估值輸入與最新月營收。
+  const metricItems=[['月營收｜年增',r?`${(r.value/1e8).toLocaleString('zh-TW',{maximumFractionDigits:2})} 億元｜年增 ${r.yoy==null?'缺去年同期':signed(r.yoy,'%')}`:loading?'背景查詢中':'資料缺失',r?`${r.month} 月｜月增 ${r.mom==null?'缺上月':signed(r.mom,'%')}`:(data?.errors?.revenue||'無有效觀測月')],['歷史 EPS 中位數',data?.valuation?.normalizedEPS==null?'資料缺失':fmt(data.valuation.normalizedEPS,2),data?.valuation?.asOf||'最多近七個完整年度'],['TTM EPS｜公司行動調整',data?.valuation?.ttmEPS==null?'資料不足':fmt(data.valuation.ttmEPS,2),data?.valuation?.asOf||'近四季基本 EPS']];
+- for(const [label,value,date] of metricItems){const box=document.createElement('div');box.className='metric';const a=document.createElement('span');a.textContent=label;const b=document.createElement('b');b.textContent=value;const c=document.createElement('small');c.textContent=date;box.append(a,b,c);metricBox.append(box)}
++ for(const [label,value,date] of metricItems){const box=document.createElement('div');box.className='metric';if(/資料缺失|資料不足/.test(String(value)))box.dataset.missing='1';const a=document.createElement('span');a.textContent=label;const b=document.createElement('b');b.textContent=value;const c=document.createElement('small');c.textContent=date;box.append(a,b,c);metricBox.append(box)}
+  // 原本這裡另算「收盤高於／低於 20／60 日均線」（未還原除權息），與後台的出場訊號（還原後 20 日線）重複且可能不同；已拿掉，只看「持有與強弱」。
+  const quality=document.getElementById('quality');quality.replaceChildren();
+  const qualityCard=(title,value,period,meaning,formula,severity)=>{
+-  const card=document.createElement('article');card.className='quality-card '+severity;
++  const card=document.createElement('article');card.className='quality-card '+severity;if(/資料缺失|資料不足|未回傳|缺值|不適用/.test(String(value)))card.dataset.missing='1';   // v264：精簡顯示只留有數字的卡
+   const head=document.createElement('div');head.className='quality-head';const label=document.createElement('strong');label.textContent=title;const badge=document.createElement('span');badge.className='badge '+(severity==='quality-negative'?'weak':severity==='quality-warning'?'watch':'neutral');badge.textContent=value;head.append(label,badge);
+   const note=document.createElement('p');note.textContent=meaning+'｜觀測期：'+period;
+   const details=document.createElement('details');details.dataset.viewKey=`quality:${title}`;const summary=document.createElement('summary');summary.textContent='查看計算口徑與原始數字';const raw=document.createElement('p');raw.textContent=formula;details.append(summary,raw);card.append(head,note,details);quality.append(card)
+@@ -964,14 +994,16 @@ function renderAdvisoryDecision(host,decision){
+ function renderMainConclusion(model){
+  const p=model?.report?.advisoryPanels,mc=p?.mainConclusion,report=document.getElementById('qualifiedReport');
+  const checklist=document.getElementById('qualifiedChecklist');if(checklist){checklist.replaceChildren();checklist.hidden=true;}   // v263：換股或沒有主結論時，不留上一檔的清單
++ for(const id of ['stockKeyStrip','stockCharts']){const el=document.getElementById(id);if(el?.replaceChildren){el.replaceChildren();el.hidden=true;}}   // v264：圖表也一樣
+  if(!mc||!report||model.symbol&&p.symbol&&p.symbol!==model.symbol)return;
++ renderStockVisuals(model,mc,p);
+  report.hidden=false;
+  const set=(id,text)=>{const node=document.getElementById(id);if(node)node.textContent=text;};
+  const rating=model.adaptiveRating;
+  set('qualifiedTitle','主結論｜回測有效的訊號');
+  set('qualifiedStatus',mc.label);
+  set('qualifiedGrade',`${mc.label}｜${mc.reason}`);
+- renderMainConclusionChecklist(mc,model.mainConclusionHistory);
++ renderMainConclusionChecklist(mc,model.mainConclusionHistory,model.report?.advisoryDecision?.holding);
+  set('qualifiedPolicyNotice',`${mc.warning?`！ ${mc.warning}。`:''}估值參考：${rating?.available?`退避評級 ${rating.grade??'未評'}｜${rating.label}`:'未產出'}（${mc.valuationNote}）。`);
+  set('qualifiedBasis',`${mc.rule}。${mc.backtest}。`);
+  const conclusion=document.getElementById('qualifiedConclusion');if(conclusion&&conclusion.textContent&&!conclusion.textContent.startsWith('估值參考的理由：'))conclusion.textContent=`估值參考的理由：${conclusion.textContent}`;
+@@ -979,7 +1011,7 @@ function renderMainConclusion(model){
+  const overall=document.getElementById('overallGate');if(overall)overall.textContent=`主結論：${mc.label}（${mc.reason}）。估值評級只當參考。`;
+ }
+ // v263（擁有者 2026-11-28「好」）：主結論逐條打勾（✓ 符合、✗ 不符合、？ 資料不足）、停損線（20 日線）、最近一次巡檢的主結論變化。只顯示。
+-function renderMainConclusionChecklist(mc,history){
++function renderMainConclusionChecklist(mc,history,holding){
+  const box=document.getElementById('qualifiedChecklist');if(!box)return;
+  box.replaceChildren();const checks=Array.isArray(mc?.checks)?mc.checks:[];
+  const mark=x=>x===true?'✓':x===false?'✗':'？',money=x=>Number.isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'缺值';
+@@ -1005,7 +1037,155 @@ function renderMainConclusionChecklist(mc,history){
+   else p.textContent=`巡檢紀錄：${at(history.at)} 巡檢也是「${history.label}」，目前沒有變化紀錄。`;
+   box.append(p);
+  }
+- box.hidden=!checks.length&&!s&&!history;
++ // v264：精簡顯示把「補充觀測」收起來了，大盤持股建議（擁有者 2026-10-26 核准的 D10）改在這裡留一行。
++ if(holding&&Number.isFinite(holding.target)){const p=document.createElement('p');p.textContent=`大盤持股建議：${holding.target}%（${holding.reason||holding.ruleText||'依總經方向'}）。`;box.append(p);}
++ box.hidden=!checks.length&&!s&&!history&&!holding;
++}
++// v264（擁有者 2026-12-01 07:32「生成預覽圖」；參考別人的儀表板，只學呈現、不學沒回測的分數）：
++// 主結論上面一排關鍵數字，下面三張圖：股價與 20／60 日線＋停損線（和主結論同一份還原數字）、月營收與年增率、單季毛利率。只顯示。
++const SVG_NS='http://www.w3.org/2000/svg';
++function svgNode(tag,attrs={},text){const el=document.createElementNS(SVG_NS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));if(text!=null)el.textContent=text;return el;}
++function visualSlot(id,className,before){
++ let el=document.getElementById(id);if(el?.parentNode)return el;
++ const anchor=document.getElementById('qualifiedReport');if(!anchor?.parentNode||typeof anchor.parentNode.insertBefore!=='function')return null;
++ el=document.createElement('section');el.id=id;el.className=className;anchor.parentNode.insertBefore(el,before?anchor:anchor.nextSibling);return el;
++}
++const chartMoney=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'缺值';
++function chartCard(host,title,legend,wide){
++ const card=document.createElement('div');card.className='chart-card'+(wide?' chart-wide':'');
++ const h=document.createElement('h5');h.textContent=title;card.append(h);
++ if(legend?.length){const row=document.createElement('div');row.className='chart-legend';for(const [label,color,dash] of legend){const item=document.createElement('span');const mark=document.createElement('i');mark.style.background=dash?'transparent':color;if(dash)mark.style.borderTop=`2px dashed ${color}`;item.append(mark,label);row.append(item);}card.append(row);}
++ host.append(card);return card;
++}
++// 圖的寬度跟著卡片實際寬度（手機上字才不會縮到看不見）；量不到時用預設寬度。
++function chartWidth(card,max){const w=Number(card?.clientWidth)-24;return Math.round(Math.min(max,Math.max(300,Number.isFinite(w)&&w>0?w:max)));}
++function niceRange(values,pad=0.04){const v=values.filter(Number.isFinite);if(!v.length)return null;let lo=Math.min(...v),hi=Math.max(...v);if(lo===hi){lo-=1;hi+=1;}const span=hi-lo;return [lo-span*pad,hi+span*pad];}
++function drawPriceChart(card,chart,stop){
++ const W=chartWidth(card,800),keep=W<520?60:120,from=Math.max(0,chart.dates.length-keep),pick=k=>(chart[k]||[]).slice(from);
++ const dates=pick('dates'),open=pick('open'),high=pick('high'),low=pick('low'),close=pick('close'),ma20=pick('ma20'),ma60=pick('ma60'),vol=pick('volumeLots'),n=dates.length;
++ const hasVol=vol.some(Number.isFinite),VH=hasVol?56:0,H=(W<520?230:260)+VH,L=58,R=12,T=10,B=26,PH=H-T-B-VH-(hasVol?8:0);
++ const range=niceRange([...close,...ma20,...ma60,...high.filter(Number.isFinite),...low.filter(Number.isFinite),...(Number.isFinite(stop)?[stop]:[])]);if(!range||n<2)return;
++ const step=(W-L-R)/n,x=i=>L+step*(i+0.5),y=v=>T+PH*(1-(v-range[0])/(range[1]-range[0]));
++ const svg=svgNode('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':`K 線與均線，最近 ${n} 個交易日`});
++ for(let k=0;k<=3;k++){const v=range[0]+(range[1]-range[0])*k/3;svg.append(svgNode('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:'#1f3346','stroke-width':1}),svgNode('text',{x:L-6,y:y(v)+4,'text-anchor':'end','font-size':11,fill:'#8aa0b4'},chartMoney(v,v>=100?0:2)));}
++ for(const i of [0,Math.floor((n-1)/2),n-1])svg.append(svgNode('text',{x:x(i),y:H-8,'text-anchor':i===0?'start':i===n-1?'end':'middle','font-size':11,fill:'#8aa0b4'},dates[i].slice(5).replace('-','/')));
++ // 台股習慣：收盤 ≥ 開盤畫紅（漲）、收盤 < 開盤畫綠（跌）；沒有開高低的那天只畫一條灰色收盤短線。
++ const bw=Math.max(1.2,step*0.62);
++ for(let i=0;i<n;i++){
++  if([open[i],high[i],low[i]].every(Number.isFinite)){const up=close[i]>=open[i],color=up?'#ff5c5c':'#2fd18b',top=y(Math.max(open[i],close[i])),bottom=y(Math.min(open[i],close[i]));
++   svg.append(svgNode('line',{x1:x(i),x2:x(i),y1:y(high[i]),y2:y(low[i]),stroke:color,'stroke-width':1}),svgNode('rect',{x:x(i)-bw/2,y:top,width:bw,height:Math.max(1,bottom-top),fill:color}));}
++  else svg.append(svgNode('line',{x1:x(i)-bw/2,x2:x(i)+bw/2,y1:y(close[i]),y2:y(close[i]),stroke:'#c8d6e2','stroke-width':2}));
++ }
++ const line=(vals,color,width)=>svg.append(svgNode('polyline',{points:vals.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' '),fill:'none',stroke:color,'stroke-width':width,'stroke-linejoin':'round'}));
++ line(ma60,'#63a8ff',1.6);line(ma20,'#f5b942',1.6);
++ if(Number.isFinite(stop)){svg.append(svgNode('line',{x1:L,x2:W-R,y1:y(stop),y2:y(stop),stroke:'#ff6b6b','stroke-width':1.4,'stroke-dasharray':'6 5'}),svgNode('text',{x:L+6,y:y(stop)-5,'font-size':11,fill:'#ff8b8b'},`停損 ${chartMoney(stop)}`));}
++ if(hasVol){
++  const vmax=Math.max(...vol.filter(Number.isFinite)),base=T+PH+8+VH;
++  svg.append(svgNode('text',{x:L-6,y:base-VH+10,'text-anchor':'end','font-size':10,fill:'#8aa0b4'},`${Math.round(vmax).toLocaleString('en-US')}張`));
++  for(let i=0;i<n;i++)if(Number.isFinite(vol[i])&&vmax>0){const h=VH*vol[i]/vmax,up=Number.isFinite(open[i])?close[i]>=open[i]:i>0&&close[i]>=close[i-1];svg.append(svgNode('rect',{x:x(i)-bw/2,y:base-h,width:bw,height:h,fill:up?'#7a2e35':'#1f6b4b'}));}
++ }
++ card.append(svg);
++}
++function drawInstitutionalChart(card,rows){
++ const W=chartWidth(card,800),H=W<520?210:200,L=52,R=10,T=12,B=26,n=rows.length;if(n<2)return;
++ const vals=rows.map(r=>r.lots),m=Math.max(1,...vals.map(Math.abs)),bw=(W-L-R)/n,x=i=>L+bw*i,y=v=>T+(H-T-B)*(0.5-v/(2*m*1.08));
++ const svg=svgNode('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':`三大法人買賣超，最近 ${n} 個交易日`});
++ svg.append(svgNode('line',{x1:L,x2:W-R,y1:y(0),y2:y(0),stroke:'#5b6b7a','stroke-width':1}));
++ for(const v of [m,-m])svg.append(svgNode('text',{x:L-6,y:y(v)+4,'text-anchor':'end','font-size':10,fill:'#8aa0b4'},`${v>0?'+':'−'}${Math.round(Math.abs(v)).toLocaleString('en-US')}`));
++ rows.forEach((r,i)=>{const top=Math.min(y(0),y(r.lots)),h=Math.abs(y(r.lots)-y(0));svg.append(svgNode('rect',{x:x(i)+bw*0.18,y:top,width:bw*0.64,height:Math.max(0.5,h),fill:r.lots>=0?'#ff5c5c':'#2fd18b'}));});
++ for(const i of [0,n-1])svg.append(svgNode('text',{x:x(i)+bw/2,y:H-8,'text-anchor':i===0?'start':'end','font-size':10,fill:'#8aa0b4'},rows[i].date.slice(5).replace('-','/')));
++ card.append(svg);
++}
++function drawRevenueChart(card,rows){
++ const W=chartWidth(card,460),H=230,L=44,R=40,T=12,B=26,n=rows.length;if(n<2)return;
++ const maxRev=Math.max(...rows.map(r=>r.value))*1.1,yoys=rows.map(r=>r.yoy).filter(Number.isFinite),yr=niceRange([0,...yoys],0.1)||[-10,10];
++ const bw=(W-L-R)/n,x=i=>L+bw*i,yRev=v=>T+(H-T-B)*(1-v/maxRev),yYoy=v=>T+(H-T-B)*(1-(v-yr[0])/(yr[1]-yr[0]));
++ const svg=svgNode('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':`月營收與年增率，最近 ${n} 個月`});
++ svg.append(svgNode('text',{x:L-6,y:yRev(maxRev/1.1)+4,'text-anchor':'end','font-size':10,fill:'#8aa0b4'},`${chartMoney(maxRev/1.1/1e8,0)}億`),svgNode('text',{x:L-6,y:H-B+4,'text-anchor':'end','font-size':10,fill:'#8aa0b4'},'0'));
++ svg.append(svgNode('line',{x1:L,x2:W-R,y1:yYoy(0),y2:yYoy(0),stroke:'#5b6b7a','stroke-width':1,'stroke-dasharray':'3 4'}),svgNode('text',{x:W-R+4,y:yYoy(0)+4,'font-size':10,fill:'#8aa0b4'},'0%'));
++ for(const v of [yr[0],yr[1]])if(Math.abs(yYoy(v)-yYoy(0))>=14)svg.append(svgNode('text',{x:W-R+4,y:yYoy(v)+4,'font-size':10,fill:'#c9a24a'},`${v>=0?'+':''}${Math.round(v)}%`));
++ rows.forEach((r,i)=>svg.append(svgNode('rect',{x:x(i)+bw*0.15,y:yRev(r.value),width:bw*0.7,height:Math.max(0,H-B-yRev(r.value)),fill:i===n-1?'#63a8ff':'#335d8c',rx:1.5})));
++ const pts=rows.map((r,i)=>Number.isFinite(r.yoy)?`${(x(i)+bw/2).toFixed(1)},${yYoy(r.yoy).toFixed(1)}`:null).filter(Boolean);
++ if(pts.length>1)svg.append(svgNode('polyline',{points:pts.join(' '),fill:'none',stroke:'#f5b942','stroke-width':1.8}));
++ rows.forEach((r,i)=>{if(i%6===(n-1)%6)svg.append(svgNode('text',{x:x(i)+bw/2,y:H-8,'text-anchor':'middle','font-size':10,fill:'#8aa0b4'},r.period.slice(2).replace('-','/')));});
++ card.append(svg);
++}
++function drawMarginChart(card,rows,good){
++ const W=chartWidth(card,460),H=230,L=36,R=10,T=18,B=26,n=rows.length;if(n<2)return;
++ const range=niceRange(rows.map(r=>r.margin),0.25),bw=(W-L-R)/n,x=i=>L+bw*i,y=v=>T+(H-T-B)*(1-(v-range[0])/(range[1]-range[0]));
++ const svg=svgNode('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':`單季毛利率，最近 ${n} 季`});
++ rows.forEach((r,i)=>{const top=y(r.margin);svg.append(svgNode('rect',{x:x(i)+bw*0.18,y:top,width:bw*0.64,height:Math.max(0,H-B-top),fill:i===n-1?(good?'#35e5a1':'#63a8ff'):'#335d8c',rx:1.5}),svgNode('text',{x:x(i)+bw/2,y:top-4,'text-anchor':'middle','font-size':10,fill:'#c8d6e2'},r.margin.toFixed(1)),svgNode('text',{x:x(i)+bw/2,y:H-8,'text-anchor':'middle','font-size':10,fill:'#8aa0b4'},r.label));});
++ card.append(svg);
++}
++function monthlyRevenueRows(stock){
++ const map=new Map();for(const r of stock?.panelInputs?.revenueHistory||[]){const y=Number(r.revenue_year),m=Number(r.revenue_month),v=Number(r.revenue);if(Number.isInteger(y)&&m>=1&&m<=12&&Number.isFinite(v)&&v>=0)map.set(y*12+m-1,v);}
++ const keys=[...map.keys()].sort((a,b)=>a-b).slice(-24);
++ return keys.map(k=>({period:`${Math.floor(k/12)}-${String(k%12+1).padStart(2,'0')}`,value:map.get(k),yoy:map.get(k-12)>0?(map.get(k)/map.get(k-12)-1)*100:null}));
++}
++function marginRows(stock){
++ return (stock?.financialQuality?.grossMarginHistory||[]).filter(r=>Number.isFinite(r?.margin)&&/^\d{4}-\d{2}-\d{2}$/.test(r?.date||'')).slice(-9)
++  .map(r=>({margin:r.margin,label:`${r.date.slice(2,4)}Q${Math.ceil(Number(r.date.slice(5,7))/3)}`}));
++}
++function renderStockVisuals(model,mc,panels){
++ if(typeof document.createElementNS!=='function')return;
++ const stock=typeof liveStockData!=='undefined'?liveStockData?.[model?.symbol]:null;if(!stock||stock.id!==model.symbol)return;
++ const strip=visualSlot('stockKeyStrip','key-strip',true),charts=visualSlot('stockCharts','stock-charts',false);if(!strip||!charts)return;
++ // 關鍵數字：收盤日要和行情歷史最後一天相同才算漲跌；除權息當天用參考價（前一日收盤扣股利）算，不用前一日收盤直接相減。
++ const hist=(stock.priceHistory||[]).filter(r=>Number.isFinite(r?.close)),last=hist.at(-1),prev=hist.at(-2),price=stock.price;
++ const items=[];
++ if(price&&Number.isFinite(price.value))items.push([`收盤${price.date?`（${price.date.slice(5).replace('-','/')}）`:''}`,chartMoney(price.value),null]);
++ if(last&&prev&&price&&last.date===price.date&&last.close===price.value){
++  const ev=(stock.exRightsEvents||[]).find(e=>e.cashDate===last.date||e.stockDate===last.date);
++  let ref=prev.close;if(ev){if(ev.cashDate===last.date&&ev.cash>0)ref-=ev.cash;if(ev.stockDate===last.date&&ev.stockBonus>0)ref/=1+ev.stockBonus/10;}
++  const ch=last.close-ref,pct=ch/ref*100,cls=ch>0?'key-up':ch<0?'key-down':'';
++  items.push([ev?'漲跌（除權息參考價）':'漲跌',`${ch>0?'+':''}${chartMoney(ch)}`,cls],['漲跌幅',`${pct>0?'+':''}${pct.toFixed(2)}%`,cls]);
++  if([last.open,last.high,last.low].every(Number.isFinite))items.push(['開盤',chartMoney(last.open),null],['最高',chartMoney(last.high),null],['最低',chartMoney(last.low),null]);
++  if(Number.isFinite(last.Trading_Volume))items.push(['成交量',`${Math.round(last.Trading_Volume/1000).toLocaleString('en-US')} 張`,null]);
++  if(Number.isFinite(last.Trading_money))items.push(['成交金額',`${chartMoney(last.Trading_money/1e8,1)} 億`,null]);
++ }
++ if(Number.isFinite(mc.ma20))items.push(['20 日線',chartMoney(mc.ma20),null]);
++ if(Number.isFinite(mc.ma60))items.push(['60 日線',chartMoney(mc.ma60),null]);
++ for(const [label,value,cls] of items){const box=document.createElement('div');const a=document.createElement('span');a.textContent=label;const b=document.createElement('b');b.textContent=value;if(cls)b.className=cls;box.append(a,b);strip.append(box);}
++ strip.hidden=!items.length;charts.hidden=false;   // 先顯示再畫，圖才量得到寬度
++ if(mc.chart?.dates?.length>1){
++  const shown=Math.min(mc.chart.dates.length,chartWidth(charts,800)<520?60:120),missing=(mc.chart.open||[]).slice(-shown).filter(v=>v==null).length;
++  const card=chartCard(charts,`K 線與均線｜最近 ${shown} 個交易日${mc.chart.adjusted?'（還原除權息）':''}`,[['漲（紅）','#ff5c5c'],['跌（綠）','#2fd18b'],['20 日線','#f5b942'],['60 日線','#63a8ff'],['停損線（明天跌破價）','#ff6b6b',true]],true);
++  drawPriceChart(card,mc.chart,mc.stop?.nextBreakBelow);
++  if(missing){const note=document.createElement('p');note.className='chart-note';note.textContent=`有 ${missing} 天只拿到收盤價（官方行情補的最新資料），畫成灰色短線。`;card.append(note);}
++ }
++ // 三大法人：FinMind 每日買賣超（股 ÷ 1000＝張）；只畫有資料的日子，近 5／20 日合計另寫在下面。
++ const inst=(stock.marketActivity?.institutionalHistory||[]).filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r?.date||'')&&Number.isFinite(r.net)).slice(-20).map(r=>({date:r.date,lots:r.net/1000,foreign:r.foreign/1000,trust:r.trust/1000,dealer:r.dealer/1000}));
++ if(inst.length>=2){const card=chartCard(charts,`三大法人買賣超（張）｜最近 ${inst.length} 個交易日`,[['買超','#ff5c5c'],['賣超','#2fd18b']],true);drawInstitutionalChart(card,inst);
++  const sum=(k,d)=>inst.slice(-d).reduce((t,r)=>t+(Number.isFinite(r[k])?r[k]:0),0),fmtLots=v=>{const r=Math.round(v);return r===0?'0':`${r>0?'+':'−'}${Math.abs(r).toLocaleString('en-US')}`;};
++  const note=document.createElement('p');note.className='chart-note';note.textContent=`近 5 日：外資 ${fmtLots(sum('foreign',5))}、投信 ${fmtLots(sum('trust',5))}、自營 ${fmtLots(sum('dealer',5))} 張${inst.length>=20?`｜近 20 日：外資 ${fmtLots(sum('foreign',20))}、投信 ${fmtLots(sum('trust',20))}、自營 ${fmtLots(sum('dealer',20))} 張`:''}`;card.append(note);}
++ const rev=monthlyRevenueRows(stock);
++ if(rev.length>=2){const latest=rev.at(-1),card=chartCard(charts,'月營收與年增率',[['營收（億）','#335d8c'],['年增率','#f5b942']]);drawRevenueChart(card,rev);
++  const note=document.createElement('p');note.className='chart-note';note.textContent=`最新 ${latest.period}：${chartMoney(latest.value/1e8,1)} 億${Number.isFinite(latest.yoy)?`，年增 ${latest.yoy>=0?'+':''}${latest.yoy.toFixed(1)}%`:''}`;card.append(note);}
++ const gm=marginRows(stock),trend=panels?.grossMarginTrend;
++ if(gm.length>=2){const good=trend?.status==='ok'&&trend.qoqUp&&trend.yoyUp,card=chartCard(charts,'單季毛利率（%）');drawMarginChart(card,gm,good);
++  const note=document.createElement('p');note.className='chart-note';note.textContent=trend?.status==='ok'?`最新 ${gm.at(-1).label}：${trend.label}${good?'（第 47 輪：之後 60 日平均多 +2.4～2.6 個百分點）':''}`:`最新 ${gm.at(-1).label}：${gm.at(-1).margin.toFixed(1)}%`;card.append(note);}
++ charts.hidden=!charts.children?.length;
++}
++// v264（擁有者 2026-11-29 22:20）：預設只看重點；右上按鈕切換「顯示全部（含判斷過程）」。選擇記在這台瀏覽器（失敗就用預設），不影響任何資料。
++const VIEW_MODE_KEY='tw-master-view';
++function applyViewMode(full){
++ const root=document.documentElement;if(!root?.classList)return;
++ root.classList.toggle('full-view',full===true);
++ const button=document.getElementById('viewToggle');if(button){button.textContent=full?'只看重點':'顯示全部';button.title=full?'回到精簡顯示':'顯示判斷過程、Gate、來源與診斷';button.setAttribute('aria-pressed',full?'true':'false');}
++}
++function initViewMode(){
++ const header=typeof document.querySelector==='function'?document.querySelector('header.top'):null;
++ if(!header||!document.documentElement?.classList)return;
++ let full=false;try{full=localStorage.getItem(VIEW_MODE_KEY)==='full';}catch{}
++ if(!document.getElementById('viewToggle')||document.getElementById('viewToggle').tagName!=='BUTTON'){
++  const button=document.createElement('button');button.type='button';button.id='viewToggle';button.className='refresh view-toggle';
++  button.addEventListener('click',()=>{const next=!document.documentElement.classList.contains('full-view');try{localStorage.setItem(VIEW_MODE_KEY,next?'full':'simple');}catch{}applyViewMode(next);});
++  header.append(button);
++ }
++ applyViewMode(full);
++}
++if(typeof document!=='undefined'&&document.documentElement?.classList&&typeof document.querySelector==='function'){
++ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initViewMode);else initViewMode();
+ }
+ /* ADVISORY_PANEL_DISPLAY_END */
+ // v252（擁有者 2026-11-03 07:20「好」）：股災本益比參考價——後台算好，這裡只顯示；只作左側交易參考，不影響評級。
+diff --git a/package.json b/package.json
+index 2663442..6fef5da 100644
+--- a/package.json
++++ b/package.json
+@@ -23,7 +23,7 @@
+     "test:c2": "node --test tests/valuation-divergence.test.mjs",
+     "test:owner-20261025": "node --test tests/three-questions.test.mjs tests/convertible-bonds.test.mjs tests/dollar-axis.test.mjs && node tests/ndc-export-orders.test.mjs",
+     "test:owner-bundle2": "node --test tests/owner-bundle2.test.mjs",
+-    "test:v235-hotfix": "node --test tests/v235-hotfix.test.mjs tests/v236-keepalive.test.mjs tests/v236-sources.test.mjs tests/v236-watchlist.test.mjs tests/v236-time-rules.test.mjs tests/v237-cb-relay.test.mjs tests/v237-fixes.test.mjs tests/v237-rules.test.mjs tests/v238-exit.test.mjs tests/v238-dollar.test.mjs tests/v239-fixes.test.mjs tests/v239-collector-utc.test.mjs tests/v240-shares.test.mjs tests/v240-dollar-macro.test.mjs tests/v241-compute-once.test.mjs tests/v243-stock-dedup.test.mjs tests/v244-patrol-summary.test.mjs tests/v245-finalize-wait.test.mjs tests/v246-dollar-channel.test.mjs tests/v247-gate-fold.test.mjs tests/v248-sources.test.mjs tests/reliability-20261030.test.mjs tests/v249-fixes.test.mjs tests/v250-relay-import.test.mjs tests/v251-analyst-not-used.test.mjs tests/v252-crash-reference.test.mjs tests/v254-imported-credit.test.mjs tests/v255-compact-status.test.mjs tests/v256-u6rate.test.mjs tests/v257-compact-quiet.test.mjs tests/v258-calendar-year.test.mjs tests/v259-recent-source-feed.test.mjs tests/v260-batch-poll.test.mjs tests/v261-display-panels.test.mjs tests/v262-main-conclusion.test.mjs tests/v263-checklist-poll.test.mjs"
++    "test:v235-hotfix": "node --test tests/v235-hotfix.test.mjs tests/v236-keepalive.test.mjs tests/v236-sources.test.mjs tests/v236-watchlist.test.mjs tests/v236-time-rules.test.mjs tests/v237-cb-relay.test.mjs tests/v237-fixes.test.mjs tests/v237-rules.test.mjs tests/v238-exit.test.mjs tests/v238-dollar.test.mjs tests/v239-fixes.test.mjs tests/v239-collector-utc.test.mjs tests/v240-shares.test.mjs tests/v240-dollar-macro.test.mjs tests/v241-compute-once.test.mjs tests/v243-stock-dedup.test.mjs tests/v244-patrol-summary.test.mjs tests/v245-finalize-wait.test.mjs tests/v246-dollar-channel.test.mjs tests/v247-gate-fold.test.mjs tests/v248-sources.test.mjs tests/reliability-20261030.test.mjs tests/v249-fixes.test.mjs tests/v250-relay-import.test.mjs tests/v251-analyst-not-used.test.mjs tests/v252-crash-reference.test.mjs tests/v254-imported-credit.test.mjs tests/v255-compact-status.test.mjs tests/v256-u6rate.test.mjs tests/v257-compact-quiet.test.mjs tests/v258-calendar-year.test.mjs tests/v259-recent-source-feed.test.mjs tests/v260-batch-poll.test.mjs tests/v261-display-panels.test.mjs tests/v262-main-conclusion.test.mjs tests/v263-checklist-poll.test.mjs tests/v264-simple-view.test.mjs"
+   },
+   "devDependencies": {
+     "drizzle-kit": "0.31.10",
+diff --git a/tests/cross-market-live.test.mjs b/tests/cross-market-live.test.mjs
+index 1717859..1603eb8 100644
+--- a/tests/cross-market-live.test.mjs
++++ b/tests/cross-market-live.test.mjs
+@@ -27,6 +27,8 @@ originalLayout=originalLayout.replace(/<!-- ADVISORY_PANEL_STYLE_START -->\n[\s\
+ // 擁有者 2026-10-28 03:39「個股那邊要做整合…不要重複顯示」：個股區排序（搜尋→追蹤清單→Master Model→估值→財報品質→財報解讀→資料來源）是刻意改版，
+ // 隱藏重複的樣式另有標記排除；個股區新順序的版面指紋記在 layout-v212.json 的 stockSectionV243（原始 v212 指紋保留作對照）。
+ originalLayout=originalLayout.replace(/<style>\/\* STOCK_DEDUP_CSS_START \*\/[\s\S]*?\/\* STOCK_DEDUP_CSS_END \*\/<\/style>\n/,'');
++// 擁有者 2026-11-29 22:20（v264）：預設精簡顯示的樣式（有標記）只藏顯示；排除後其餘版面仍鎖定。
++originalLayout=originalLayout.replace(/<style>\/\* SIMPLE_VIEW_CSS_START \*\/[\s\S]*?\/\* SIMPLE_VIEW_CSS_END \*\/<\/style>\n/,'');
+ originalLayout=originalLayout.replace(/<style>\/\* DOLLAR_INDEX_CSS_START \*\/[\s\S]*?\/\* DOLLAR_INDEX_CSS_END \*\/<\/style>\n/,'').replace(/    <!-- DOLLAR_INDEX_HTML_START -->\n[\s\S]*?    <!-- DOLLAR_INDEX_HTML_END -->\n/,'');
+ // 擁有者 2026-11-03 07:20「好」：估值區多一行股災本益比參考價（有標記）；排除後其餘版面仍鎖定。
+ originalLayout=originalLayout.replace(/    <!-- CRASH_REFERENCE_HTML_START -->\n[\s\S]*?    <!-- CRASH_REFERENCE_HTML_END -->\n/,'');
+diff --git a/tests/v263-checklist-poll.test.mjs b/tests/v263-checklist-poll.test.mjs
+index aeb67a8..67f7b0d 100644
+--- a/tests/v263-checklist-poll.test.mjs
++++ b/tests/v263-checklist-poll.test.mjs
+@@ -67,7 +67,7 @@ test('網頁：主結論下面逐條列出 ✓／✗／？、停損線和巡檢
+   assert.equal(node('qualifiedChecklist').textContent,'');assert.equal(node('qualifiedChecklist').hidden,true);
+   const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
+   assert.ok(html.includes('<!-- MAIN_CONCLUSION_CHECKLIST_HTML_START -->\n      <div id="qualifiedChecklist" class="tiny" hidden></div>'));
+-  assert.ok(html.includes('function renderMainConclusionChecklist(mc,history)'),'建置後網頁帶有同一份顯示程式');
++  assert.match(html,/function renderMainConclusionChecklist\(mc,history[,)]/,'建置後網頁帶有同一份顯示程式（v264 多了大盤持股參數）');
+ });
+ 
+ const source=readFileSync(new URL('../dist/server/index.js',import.meta.url),'utf8');
+diff --git a/tests/v264-simple-view.test.mjs b/tests/v264-simple-view.test.mjs
+new file mode 100644
+index 0000000..aedf120
+--- /dev/null
++++ b/tests/v264-simple-view.test.mjs
+@@ -0,0 +1,129 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import vm from 'node:vm';
++import { readFileSync } from 'node:fs';
++
++// v264（擁有者 2026-11-29 22:20「畫面整理乾淨…只顯示正確資料，其他經過都收在後台」）：預設精簡顯示，右上按鈕切換全部。
++// 只藏顯示：任何資料、計算、評級、Gate、進場出場判斷都不變。
++
++const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
++const css=html.match(/<style>\/\* SIMPLE_VIEW_CSS_START \*\/([\s\S]*?)\/\* SIMPLE_VIEW_CSS_END \*\/<\/style>/)?.[1]||'';
++
++test('精簡樣式只在 html 沒有 full-view 時生效；藏判斷過程、Gate、來源與診斷，留主結論、總經燈號、追蹤清單、財報數字',()=>{
++  assert.ok(css,'有標記的精簡樣式區塊');
++  const hidden=css.slice(0,css.indexOf('{display:none!important}'));
++  for(const sel of ['#gateList','#advisoryPanels','#overallReport','#qualifiedBasis','#qualifiedLimitDetails','#usSectorSection','#marketIndicators','#valuationCalculator','#financialAnalysisPanel','.source-panel','#clientDiagnostics','.macro>details'])
++    assert.ok(hidden.includes(`html:not(.full-view) ${sel}`),sel);
++  for(const keep of ['#qualifiedReport,','#qualifiedChecklist,','#qualifiedGrade','#macroFive','#macroScorecards,','#stockGrid','#metrics,','#quality,'])
++    assert.ok(!hidden.includes(`html:not(.full-view) ${keep}`),`不藏 ${keep}`);
++  assert.ok(css.includes('#macroScorecards>article:nth-of-type(n+3)'),'只留台股、美股兩張分數卡');
++  assert.ok(css.includes('[data-missing="1"]{display:none!important}'),'沒有數字的卡片在精簡顯示不出現');
++  assert.ok(!/(^|[},\s])(body|main|\.wrap)\s*\{/.test(css),'不動整體版面');
++});
++
++test('財報卡：資料缺失／不足的卡標 data-missing，有數字的不標',()=>{
++  assert.ok(html.includes("box.className='metric';if(/資料缺失|資料不足/.test(String(value)))box.dataset.missing='1';"));
++  assert.ok(html.includes("card.className='quality-card '+severity;if(/資料缺失|資料不足|未回傳|缺值|不適用/.test(String(value)))card.dataset.missing='1';"));
++});
++
++class Element{constructor(tag='div',id=''){this.tagName=tag.toUpperCase();this.id=id;this.children=[];this.style={};this.attributes={};this.dataset={};this.hidden=false;this.className='';this.listeners={};}
++  append(...x){this.children.push(...x);for(const c of x)if(c.id)this.owner?.set(c.id,c);}replaceChildren(...x){this.children=x;this.text='';}
++  set textContent(v){this.text=String(v);this.children=[];}get textContent(){return (this.text||'')+this.children.map(x=>x.textContent||'').join('\n');}
++  setAttribute(k,v){this.attributes[k]=String(v);}addEventListener(k,f){(this.listeners[k]??=[]).push(f);}click(){for(const f of this.listeners.click||[])f({target:this});}}
++function page(stored){
++  const nodes=new Map(),classes=new Set(),storage=new Map(stored?[['tw-master-view',stored]]:[]);
++  const header=new Element('header');header.owner=nodes;
++  const document={readyState:'complete',documentElement:{classList:{contains:c=>classes.has(c),toggle:(c,on)=>{on?classes.add(c):classes.delete(c);}}},
++    querySelector:s=>s==='header.top'?header:null,getElementById:id=>{if(!nodes.has(id))nodes.set(id,new Element('div',id));return nodes.get(id);},
++    createElement:t=>new Element(t),addEventListener(){}};
++  const localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v))};
++  const context=vm.createContext({document,localStorage,console});
++  vm.runInContext(readFileSync(new URL('../worker/panel-display.js',import.meta.url),'utf8'),context);
++  return {classes,storage,header,context,node:id=>document.getElementById(id)};
++}
++
++test('切換按鈕：預設精簡；按一下顯示全部並記住；再按回精簡',()=>{
++  const p=page();
++  const button=p.header.children.find(x=>x.id==='viewToggle');
++  assert.ok(button,'按鈕放在頁首');assert.equal(button.tagName,'BUTTON');
++  assert.equal(p.classes.has('full-view'),false);assert.equal(button.textContent,'顯示全部');assert.equal(button.attributes['aria-pressed'],'false');
++  button.click();
++  assert.equal(p.classes.has('full-view'),true);assert.equal(button.textContent,'只看重點');assert.equal(p.storage.get('tw-master-view'),'full');
++  button.click();
++  assert.equal(p.classes.has('full-view'),false);assert.equal(p.storage.get('tw-master-view'),'simple');
++  const again=page('full');assert.equal(again.classes.has('full-view'),true,'上次選全部，重新開啟仍是全部');
++});
++
++test('瀏覽器存取被擋（私密視窗等）時照樣用精簡顯示，不出錯',()=>{
++  const nodes=new Map(),classes=new Set(),header=new Element('header');header.owner=nodes;
++  const document={readyState:'complete',documentElement:{classList:{contains:c=>classes.has(c),toggle:(c,on)=>{on?classes.add(c):classes.delete(c);}}},querySelector:()=>header,
++    getElementById:id=>{if(!nodes.has(id))nodes.set(id,new Element('div',id));return nodes.get(id);},createElement:t=>new Element(t),addEventListener(){}};
++  const localStorage={getItem(){throw Error('blocked');},setItem(){throw Error('blocked');}};
++  const context=vm.createContext({document,localStorage,console});
++  vm.runInContext(readFileSync(new URL('../worker/panel-display.js',import.meta.url),'utf8'),context);
++  const button=header.children.find(x=>x.id==='viewToggle');assert.equal(classes.has('full-view'),false);
++  button.click();assert.equal(classes.has('full-view'),true,'存不了也能切換');
++});
++
++test('精簡顯示把補充觀測收起來，大盤持股建議改在主結論卡留一行',()=>{
++  const p=page();
++  p.context.model={symbol:'8299',report:{advisoryPanels:{symbol:'8299',mainConclusion:{status:'watch',label:'觀望',reason:'收盤在 20 日線上，但未符合進場三條件',checks:[{id:'aboveMa20',group:'trend',label:'收盤在 20 日線上',pass:true,value:'收盤 100.00'}],rule:'r',backtest:'b',valuationNote:'v'}},
++    advisoryDecision:{holding:{status:'ok',target:65,reason:'20 日平均 64.5，60 個交易日前 60.1，變化 +4.4 分 → 維持 65%'}}}};
++  vm.runInContext('renderMainConclusion(model)',p.context);
++  assert.match(p.node('qualifiedChecklist').textContent,/大盤持股建議：65%（20 日平均 64\.5.*維持 65%）。/);
++});
++
++// v264 第二部分（擁有者 2026-12-01 07:32「生成預覽圖」）：主結論上面一排關鍵數字、下面三張圖。只顯示。
++import { mainConclusion } from '../worker/panel-calculations.mjs';
++const businessDaysEnding=(end,count)=>{const out=[];const d=new Date(end+'T00:00:00Z');while(out.length<count){if(d.getUTCDay()%6)out.unshift(d.toISOString().slice(0,10));d.setUTCDate(d.getUTCDate()-1);}return out;};
++
++test('股價圖資料和主結論同一份還原數字：最後一點的 20／60 日線就是主結論的值；不足 60 筆不畫',()=>{
++  const dates=businessDaysEnding('2026-11-27',200),closes=dates.map((_,i)=>100+i*0.5+(i%4));
++  const stock={priceHistory:dates.map((date,i)=>({date,close:closes[i]})),exRightsEvents:[{cashDate:dates[150],cash:3}]};
++  const mc=mainConclusion(stock,{status:'insufficient'},{asOf:'2026-11-27'});
++  assert.equal(mc.chart.dates.length,120);assert.equal(mc.chart.dates.at(-1),'2026-11-27');assert.equal(mc.chart.adjusted,true);
++  assert.ok(Math.abs(mc.chart.ma20.at(-1)-mc.ma20)<0.006);assert.ok(Math.abs(mc.chart.ma60.at(-1)-mc.ma60)<0.006);
++  assert.equal(mc.chart.close.at(-1),closes.at(-1),'最新收盤不受還原影響');
++  assert.ok(mc.chart.close[0]<closes[80],'除息日之前的價格有還原（往下調）');
++  const short=mainConclusion({priceHistory:stock.priceHistory.slice(-60),exRightsEvents:[]},{status:'insufficient'},{asOf:'2026-11-27'});
++  assert.equal(short.chart.dates.length,1,'剛好 60 筆只有一個點（前端少於 2 點不畫）');
++});
++
++class SvgElement extends Element{constructor(tag,id){super(tag,id);this.parentNode=null;}
++  append(...x){for(const c of x){if(c&&typeof c==='object')c.parentNode=this;}this.children.push(...x);}
++  insertBefore(node,ref){node.parentNode=this;const i=ref?this.children.indexOf(ref):-1;if(i<0)this.children.push(node);else this.children.splice(i,0,node);}}
++test('網頁：關鍵數字（除權息日用參考價算漲跌）＋股價、月營收、毛利率三張圖',()=>{
++  const nodes=new Map(),root=new SvgElement('main');
++  const make=(tag,id)=>{const el=new SvgElement(tag,id);return el;};
++  const report=make('section','qualifiedReport');root.append(report);nodes.set('qualifiedReport',report);
++  const document={getElementById:id=>{if(id==='qualifiedReport')return report;if(!nodes.has(id)){if(['stockKeyStrip','stockCharts'].includes(id))return null;nodes.set(id,make('div',id));}return nodes.get(id);},
++    createElement:t=>make(t),createElementNS:(_,t)=>make(t)};
++  const context=vm.createContext({document,console});
++  vm.runInContext(readFileSync(new URL('../worker/panel-display.js',import.meta.url),'utf8'),context);
++  const dates=businessDaysEnding('2026-11-27',200),closes=dates.map((_,i)=>100+i*0.2);
++  const priceHistory=dates.map((date,i)=>({date,open:closes[i]-0.3,high:closes[i]+1,low:closes[i]-1,close:closes[i],Trading_Volume:2500000,Trading_money:closes[i]*2500000}));
++  delete priceHistory.at(-1).open;delete priceHistory.at(-1).high;delete priceHistory.at(-1).low;   // 官方行情補的最新一天只有收盤
++  priceHistory.at(-1).close=priceHistory.at(-2).close-3+0.5;   // 除息 3 元當天，參考價 = 前收 − 3；實際漲 0.5
++  const stock={id:'2330',price:{value:priceHistory.at(-1).close,date:'2026-11-27'},priceHistory,exRightsEvents:[{cashDate:'2026-11-27',cash:3}],
++    panelInputs:{revenueHistory:Array.from({length:30},(_,k)=>({revenue_year:2024+Math.floor((4+k)/12),revenue_month:(4+k)%12+1,revenue:1e9*(1+k*0.03)}))},
++    marketActivity:{institutionalHistory:dates.slice(-25).map((date,i)=>({date,net:(i%2?1:-1)*3e6,foreign:(i%2?1:-1)*2e6,trust:(i%2?1:-1)*5e5,dealer:(i%2?1:-1)*5e5}))},
++    financialQuality:{grossMarginHistory:Array.from({length:9},(_,i)=>({key:i,date:['2024-09-30','2024-12-31','2025-03-31','2025-06-30','2025-09-30','2025-12-31','2026-03-31','2026-06-30','2026-09-30'][i],margin:40+i}))}};
++  const mc=mainConclusion(stock,{status:'insufficient'},{asOf:'2026-11-27'});
++  context.liveStockData={'2330':stock};
++  context.model={symbol:'2330',report:{advisoryPanels:{symbol:'2330',mainConclusion:mc,grossMarginTrend:{status:'ok',qoqUp:true,yoyUp:true,label:'季增且年增'}}}};
++  vm.runInContext('renderMainConclusion(model)',context);
++  const strip=root.children.find(x=>x.id==='stockKeyStrip'),charts=root.children.find(x=>x.id==='stockCharts');
++  assert.ok(strip&&charts,'自動放在主結論卡前後');
++  assert.deepEqual(root.children.map(x=>x.id),['stockKeyStrip','qualifiedReport','stockCharts'],'數字在上、圖在下');
++  const text=strip.textContent;
++  assert.match(text,/漲跌（除權息參考價）\n\+0\.50/);assert.match(text,/成交量\n2,500 張/);assert.match(text,/收盤（11\/27）\n/);
++  assert.equal(charts.hidden,false);assert.equal(charts.children.length,4,'K 線、三大法人、月營收、毛利率四張圖');
++  const titles=charts.children.map(c=>c.children[0].textContent);
++  assert.match(titles[0],/K 線與均線｜最近 120 個交易日（還原除權息）/);assert.equal(titles[1],'三大法人買賣超（張）｜最近 20 個交易日');assert.equal(titles[2],'月營收與年增率');assert.equal(titles[3],'單季毛利率（%）');
++  assert.match(charts.children[0].textContent,/有 1 天只拿到收盤價/,'缺開高低照實註明');
++  assert.match(charts.children[1].textContent,/近 5 日：外資 −2,000、投信 −500、自營 −500 張｜近 20 日：外資 0、投信 0、自營 0 張/);
++  assert.match(charts.children[3].textContent,/26Q3：季增且年增（第 47 輪/);
++  assert.ok(!/開盤/.test(text),'最新一天沒有開高低就不顯示開盤／最高／最低');
++  const svg=charts.children[0].children.find(x=>x.tagName==='SVG');assert.ok(svg,'股價圖是畫在網頁裡的圖，不連外部服務');
++  assert.ok(svg.children.some(x=>x.tagName==='TEXT'&&/^停損 /.test(x.textContent)),'停損線有標價');
++});
+diff --git a/worker/macro.js b/worker/macro.js
+index d199275..b8ef9c5 100644
+--- a/worker/macro.js
++++ b/worker/macro.js
+@@ -589,7 +589,9 @@ async function buildTaiwanStockSnapshot(id, env = {}) {
+     exRightsEvents:dividends.rows.map(x=>({cashDate:/^\d{4}-\d{2}-\d{2}$/.test(x.CashExDividendTradingDate)?x.CashExDividendTradingDate:null,cash:(finiteNumber(x.CashEarningsDistribution)?Number(x.CashEarningsDistribution):0)+(finiteNumber(x.CashStatutorySurplus)?Number(x.CashStatutorySurplus):0),
+       stockDate:/^\d{4}-\d{2}-\d{2}$/.test(x.StockExDividendTradingDate)?x.StockExDividendTradingDate:null,stockBonus:(finiteNumber(x.StockEarningsDistribution)?Number(x.StockEarningsDistribution):0)+(finiteNumber(x.StockStatutorySurplus)?Number(x.StockStatutorySurplus):0)}))
+       .filter(e=>(e.cashDate&&e.cash>0)||(e.stockDate&&e.stockBonus>0)).filter(e=>(e.cashDate||e.stockDate)>=new Date(Date.now()-730*86400000).toISOString().slice(0,10)),
+-    priceHistory:priceRows.slice(-800).map(row=>({date:row.date,close:Number(row.close),...(finiteNumber(row.Trading_Volume)?{Trading_Volume:Number(row.Trading_Volume)}:{}),...(finiteNumber(row.Trading_money)?{Trading_money:Number(row.Trading_money)}:{})})),
++    priceHistory:priceRows.slice(-800).map(row=>({date:row.date,close:Number(row.close),
++      // v264：K 線要開高低（FinMind open／max／min；官方行情補的最新一天只有收盤，就不帶）。
++      ...(Number(row.open)>0&&Number(row.max)>0&&Number(row.min)>0?{open:Number(row.open),high:Number(row.max),low:Number(row.min)}:{}),...(finiteNumber(row.Trading_Volume)?{Trading_Volume:Number(row.Trading_Volume)}:{}),...(finiteNumber(row.Trading_money)?{Trading_money:Number(row.Trading_money)}:{})})),
+     valuationInputs:{issuedShares,shareSource,shareErrors:officialShares.errors,revenueHistory:revenueRows.slice(-24)},
+     panelInputs:{issuer:shareRecord||null,revenueHistory:revenueRows,perHistory:per.rows.filter(row=>/^\d{4}-\d{2}-\d{2}$/.test(row.date)&&Number(row.PER)>0).map(row=>({date:row.date,PER:Number(row.PER)})),pbrHistory:per.rows.map(row=>({date:row.date,PBR:row.PBR})),yieldHistory:per.rows.map(row=>({date:row.date,dividend_yield:row.dividend_yield})),pbrRequestedFrom:peSince,epsBasis:'single_quarter',epsBasisSource:'https://finmind.github.io/tutor/TaiwanMarket/Fundamental/'},
+     datasetStatus,
+diff --git a/worker/panel-calculations.mjs b/worker/panel-calculations.mjs
+index e3f5746..b5ef3bf 100644
+--- a/worker/panel-calculations.mjs
++++ b/worker/panel-calculations.mjs
+@@ -296,6 +296,21 @@ function stopLine(adj,close,ma20,applied){
+   return {ma20,distancePct:(close/ma20-1)*100,nextBreakBelow:nextBreak,nextBreakPct:(nextBreak/close-1)*100,below:close<ma20,adjustedFor:applied||[],
+     rule:'收盤跌破 20 日線 → 若持有就出場（第 34 輪）',note:'用還原除權息收盤；明天若除權息，價位會跟著調整'};
+ }
++/** v264 股價圖資料：最近最多 120 個交易日的還原收盤、20 日線、60 日線（和主結論同一份數字）。只顯示。 */
++function priceChart(stock,asOf){
++  const rows=(stock?.priceHistory||[]).filter(r=>day(r.date)&&r.date<=asOf&&Number.isFinite(r.close)&&r.close>0).sort((x,y)=>x.date.localeCompare(y.date));
++  const n=Math.min(179,rows.length),a=adjustedCloses(stock,asOf,n);
++  if(!a.ok||n<60)return null;
++  const w=rows.slice(-n),r2=x=>Math.round(x*100)/100,out={dates:[],open:[],high:[],low:[],close:[],volumeLots:[],ma20:[],ma60:[],adjusted:a.applied.length>0};
++  for(let i=Math.max(59,n-120);i<n;i++){
++    // v264 K 線：開高低用同一個還原倍數（還原收盤 ÷ 實際收盤）；缺開高低（例如官方行情補的最新一天）就留 null，網頁只畫收盤。
++    const f=a.adj[i]/w[i].close,ohlc=[w[i].open,w[i].high,w[i].low].every(x=>Number.isFinite(x)&&x>0)&&w[i].high>=w[i].low;
++    out.dates.push(w[i].date);out.open.push(ohlc?r2(w[i].open*f):null);out.high.push(ohlc?r2(Math.max(w[i].high,w[i].close)*f):null);out.low.push(ohlc?r2(Math.min(w[i].low,w[i].close)*f):null);
++    out.close.push(r2(a.adj[i]));out.volumeLots.push(Number.isFinite(w[i].Trading_Volume)?Math.round(w[i].Trading_Volume/1000):null);
++    out.ma20.push(r2(mean(a.adj.slice(i-19,i+1))));out.ma60.push(r2(mean(a.adj.slice(i-59,i+1))));
++  }
++  return out;
++}
+ export function mainConclusion(stock,ec,{asOf}={}){
+   const backtest='第 49 輪（2006–2026 上市櫃，每 5 個交易日評估）：可進場之後 20 日超額 +1.2～1.4%、60 日 +2.5～3.7%；避開 20 日 −0.5～−0.65%、60 日 −1.2～−2.0%；三段期間都照這個順序';
+   const rule='避開＝收盤（還原除權息）同時在 20 日與 60 日線下；只跌破 20 日線＝觀望；可進場＝進場三條件；其餘＝觀望；否決紅線＝剔除';
+@@ -304,7 +319,7 @@ export function mainConclusion(stock,ec,{asOf}={}){
+   if(!a.ok)return {status:'insufficient',label:'資料不足',reason:a.aligned===false?'股價日期與基準日不一致':`股價 ${a.count}/60 筆，季線不足`,rule,backtest,valuationNote,scoreContribution:0};
+   const ma20=mean(a.adj.slice(-20)),ma60=mean(a.adj),close=a.adj.at(-1),bias=(close/ma20-1)*100;
+   const base={asOf,close,ma20,ma60,bias20Pct:bias,rule,backtest,valuationNote,warning:null,scoreContribution:0,
+-    checks:conclusionChecks(close,ma20,ma60,ec),stop:stopLine(a.adj,close,ma20,a.applied)};
++    checks:conclusionChecks(close,ma20,ma60,ec),stop:stopLine(a.adj,close,ma20,a.applied),chart:priceChart(stock,asOf)};
+   if(close<ma20&&close<ma60)return {...base,status:'avoid',label:'避開',reason:`收盤 ${close.toFixed(2)} 在 20 日線 ${ma20.toFixed(2)} 與 60 日線 ${ma60.toFixed(2)} 之下`};
+   if(close<ma20)return {...base,status:'watch',label:'觀望',reason:`收盤 ${close.toFixed(2)} 跌破 20 日線 ${ma20.toFixed(2)}，仍在 60 日線上；若持有，依出場訊號處理`};
+   if(ec?.status==='enter')return {...base,status:'enter',label:'可進場',reason:'符合進場三條件（技術強＋近 3 月營收年增 > 10%＋均線排列強）',
+diff --git a/worker/panel-display.js b/worker/panel-display.js
+index 72a7a72..a9a9c14 100644
+--- a/worker/panel-display.js
++++ b/worker/panel-display.js
+@@ -105,14 +105,16 @@ function renderAdvisoryDecision(host,decision){
+ function renderMainConclusion(model){
+  const p=model?.report?.advisoryPanels,mc=p?.mainConclusion,report=document.getElementById('qualifiedReport');
+  const checklist=document.getElementById('qualifiedChecklist');if(checklist){checklist.replaceChildren();checklist.hidden=true;}   // v263：換股或沒有主結論時，不留上一檔的清單
++ for(const id of ['stockKeyStrip','stockCharts']){const el=document.getElementById(id);if(el?.replaceChildren){el.replaceChildren();el.hidden=true;}}   // v264：圖表也一樣
+  if(!mc||!report||model.symbol&&p.symbol&&p.symbol!==model.symbol)return;
++ renderStockVisuals(model,mc,p);
+  report.hidden=false;
+  const set=(id,text)=>{const node=document.getElementById(id);if(node)node.textContent=text;};
+  const rating=model.adaptiveRating;
+  set('qualifiedTitle','主結論｜回測有效的訊號');
+  set('qualifiedStatus',mc.label);
+  set('qualifiedGrade',`${mc.label}｜${mc.reason}`);
+- renderMainConclusionChecklist(mc,model.mainConclusionHistory);
++ renderMainConclusionChecklist(mc,model.mainConclusionHistory,model.report?.advisoryDecision?.holding);
+  set('qualifiedPolicyNotice',`${mc.warning?`！ ${mc.warning}。`:''}估值參考：${rating?.available?`退避評級 ${rating.grade??'未評'}｜${rating.label}`:'未產出'}（${mc.valuationNote}）。`);
+  set('qualifiedBasis',`${mc.rule}。${mc.backtest}。`);
+  const conclusion=document.getElementById('qualifiedConclusion');if(conclusion&&conclusion.textContent&&!conclusion.textContent.startsWith('估值參考的理由：'))conclusion.textContent=`估值參考的理由：${conclusion.textContent}`;
+@@ -120,7 +122,7 @@ function renderMainConclusion(model){
+  const overall=document.getElementById('overallGate');if(overall)overall.textContent=`主結論：${mc.label}（${mc.reason}）。估值評級只當參考。`;
+ }
+ // v263（擁有者 2026-11-28「好」）：主結論逐條打勾（✓ 符合、✗ 不符合、？ 資料不足）、停損線（20 日線）、最近一次巡檢的主結論變化。只顯示。
+-function renderMainConclusionChecklist(mc,history){
++function renderMainConclusionChecklist(mc,history,holding){
+  const box=document.getElementById('qualifiedChecklist');if(!box)return;
+  box.replaceChildren();const checks=Array.isArray(mc?.checks)?mc.checks:[];
+  const mark=x=>x===true?'✓':x===false?'✗':'？',money=x=>Number.isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'缺值';
+@@ -146,6 +148,154 @@ function renderMainConclusionChecklist(mc,history){
+   else p.textContent=`巡檢紀錄：${at(history.at)} 巡檢也是「${history.label}」，目前沒有變化紀錄。`;
+   box.append(p);
+  }
+- box.hidden=!checks.length&&!s&&!history;
++ // v264：精簡顯示把「補充觀測」收起來了，大盤持股建議（擁有者 2026-10-26 核准的 D10）改在這裡留一行。
++ if(holding&&Number.isFinite(holding.target)){const p=document.createElement('p');p.textContent=`大盤持股建議：${holding.target}%（${holding.reason||holding.ruleText||'依總經方向'}）。`;box.append(p);}
++ box.hidden=!checks.length&&!s&&!history&&!holding;
++}
++// v264（擁有者 2026-12-01 07:32「生成預覽圖」；參考別人的儀表板，只學呈現、不學沒回測的分數）：
++// 主結論上面一排關鍵數字，下面三張圖：股價與 20／60 日線＋停損線（和主結論同一份還原數字）、月營收與年增率、單季毛利率。只顯示。
++const SVG_NS='http://www.w3.org/2000/svg';
++function svgNode(tag,attrs={},text){const el=document.createElementNS(SVG_NS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));if(text!=null)el.textContent=text;return el;}
++function visualSlot(id,className,before){
++ let el=document.getElementById(id);if(el?.parentNode)return el;
++ const anchor=document.getElementById('qualifiedReport');if(!anchor?.parentNode||typeof anchor.parentNode.insertBefore!=='function')return null;
++ el=document.createElement('section');el.id=id;el.className=className;anchor.parentNode.insertBefore(el,before?anchor:anchor.nextSibling);return el;
++}
++const chartMoney=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'缺值';
++function chartCard(host,title,legend,wide){
++ const card=document.createElement('div');card.className='chart-card'+(wide?' chart-wide':'');
++ const h=document.createElement('h5');h.textContent=title;card.append(h);
++ if(legend?.length){const row=document.createElement('div');row.className='chart-legend';for(const [label,color,dash] of legend){const item=document.createElement('span');const mark=document.createElement('i');mark.style.background=dash?'transparent':color;if(dash)mark.style.borderTop=`2px dashed ${color}`;item.append(mark,label);row.append(item);}card.append(row);}
++ host.append(card);return card;
++}
++// 圖的寬度跟著卡片實際寬度（手機上字才不會縮到看不見）；量不到時用預設寬度。
++function chartWidth(card,max){const w=Number(card?.clientWidth)-24;return Math.round(Math.min(max,Math.max(300,Number.isFinite(w)&&w>0?w:max)));}
++function niceRange(values,pad=0.04){const v=values.filter(Number.isFinite);if(!v.length)return null;let lo=Math.min(...v),hi=Math.max(...v);if(lo===hi){lo-=1;hi+=1;}const span=hi-lo;return [lo-span*pad,hi+span*pad];}
++function drawPriceChart(card,chart,stop){
++ const W=chartWidth(card,800),keep=W<520?60:120,from=Math.max(0,chart.dates.length-keep),pick=k=>(chart[k]||[]).slice(from);
++ const dates=pick('dates'),open=pick('open'),high=pick('high'),low=pick('low'),close=pick('close'),ma20=pick('ma20'),ma60=pick('ma60'),vol=pick('volumeLots'),n=dates.length;
++ const hasVol=vol.some(Number.isFinite),VH=hasVol?56:0,H=(W<520?230:260)+VH,L=58,R=12,T=10,B=26,PH=H-T-B-VH-(hasVol?8:0);
++ const range=niceRange([...close,...ma20,...ma60,...high.filter(Number.isFinite),...low.filter(Number.isFinite),...(Number.isFinite(stop)?[stop]:[])]);if(!range||n<2)return;
++ const step=(W-L-R)/n,x=i=>L+step*(i+0.5),y=v=>T+PH*(1-(v-range[0])/(range[1]-range[0]));
++ const svg=svgNode('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':`K 線與均線，最近 ${n} 個交易日`});
++ for(let k=0;k<=3;k++){const v=range[0]+(range[1]-range[0])*k/3;svg.append(svgNode('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:'#1f3346','stroke-width':1}),svgNode('text',{x:L-6,y:y(v)+4,'text-anchor':'end','font-size':11,fill:'#8aa0b4'},chartMoney(v,v>=100?0:2)));}
++ for(const i of [0,Math.floor((n-1)/2),n-1])svg.append(svgNode('text',{x:x(i),y:H-8,'text-anchor':i===0?'start':i===n-1?'end':'middle','font-size':11,fill:'#8aa0b4'},dates[i].slice(5).replace('-','/')));
++ // 台股習慣：收盤 ≥ 開盤畫紅（漲）、收盤 < 開盤畫綠（跌）；沒有開高低的那天只畫一條灰色收盤短線。
++ const bw=Math.max(1.2,step*0.62);
++ for(let i=0;i<n;i++){
++  if([open[i],high[i],low[i]].every(Number.isFinite)){const up=close[i]>=open[i],color=up?'#ff5c5c':'#2fd18b',top=y(Math.max(open[i],close[i])),bottom=y(Math.min(open[i],close[i]));
++   svg.append(svgNode('line',{x1:x(i),x2:x(i),y1:y(high[i]),y2:y(low[i]),stroke:color,'stroke-width':1}),svgNode('rect',{x:x(i)-bw/2,y:top,width:bw,height:Math.max(1,bottom-top),fill:color}));}
++  else svg.append(svgNode('line',{x1:x(i)-bw/2,x2:x(i)+bw/2,y1:y(close[i]),y2:y(close[i]),stroke:'#c8d6e2','stroke-width':2}));
++ }
++ const line=(vals,color,width)=>svg.append(svgNode('polyline',{points:vals.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' '),fill:'none',stroke:color,'stroke-width':width,'stroke-linejoin':'round'}));
++ line(ma60,'#63a8ff',1.6);line(ma20,'#f5b942',1.6);
++ if(Number.isFinite(stop)){svg.append(svgNode('line',{x1:L,x2:W-R,y1:y(stop),y2:y(stop),stroke:'#ff6b6b','stroke-width':1.4,'stroke-dasharray':'6 5'}),svgNode('text',{x:L+6,y:y(stop)-5,'font-size':11,fill:'#ff8b8b'},`停損 ${chartMoney(stop)}`));}
++ if(hasVol){
++  const vmax=Math.max(...vol.filter(Number.isFinite)),base=T+PH+8+VH;
++  svg.append(svgNode('text',{x:L-6,y:base-VH+10,'text-anchor':'end','font-size':10,fill:'#8aa0b4'},`${Math.round(vmax).toLocaleString('en-US')}張`));
++  for(let i=0;i<n;i++)if(Number.isFinite(vol[i])&&vmax>0){const h=VH*vol[i]/vmax,up=Number.isFinite(open[i])?close[i]>=open[i]:i>0&&close[i]>=close[i-1];svg.append(svgNode('rect',{x:x(i)-bw/2,y:base-h,width:bw,height:h,fill:up?'#7a2e35':'#1f6b4b'}));}
++ }
++ card.append(svg);
++}
++function drawInstitutionalChart(card,rows){
++ const W=chartWidth(card,800),H=W<520?210:200,L=52,R=10,T=12,B=26,n=rows.length;if(n<2)return;
++ const vals=rows.map(r=>r.lots),m=Math.max(1,...vals.map(Math.abs)),bw=(W-L-R)/n,x=i=>L+bw*i,y=v=>T+(H-T-B)*(0.5-v/(2*m*1.08));
++ const svg=svgNode('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':`三大法人買賣超，最近 ${n} 個交易日`});
++ svg.append(svgNode('line',{x1:L,x2:W-R,y1:y(0),y2:y(0),stroke:'#5b6b7a','stroke-width':1}));
++ for(const v of [m,-m])svg.append(svgNode('text',{x:L-6,y:y(v)+4,'text-anchor':'end','font-size':10,fill:'#8aa0b4'},`${v>0?'+':'−'}${Math.round(Math.abs(v)).toLocaleString('en-US')}`));
++ rows.forEach((r,i)=>{const top=Math.min(y(0),y(r.lots)),h=Math.abs(y(r.lots)-y(0));svg.append(svgNode('rect',{x:x(i)+bw*0.18,y:top,width:bw*0.64,height:Math.max(0.5,h),fill:r.lots>=0?'#ff5c5c':'#2fd18b'}));});
++ for(const i of [0,n-1])svg.append(svgNode('text',{x:x(i)+bw/2,y:H-8,'text-anchor':i===0?'start':'end','font-size':10,fill:'#8aa0b4'},rows[i].date.slice(5).replace('-','/')));
++ card.append(svg);
++}
++function drawRevenueChart(card,rows){
++ const W=chartWidth(card,460),H=230,L=44,R=40,T=12,B=26,n=rows.length;if(n<2)return;
++ const maxRev=Math.max(...rows.map(r=>r.value))*1.1,yoys=rows.map(r=>r.yoy).filter(Number.isFinite),yr=niceRange([0,...yoys],0.1)||[-10,10];
++ const bw=(W-L-R)/n,x=i=>L+bw*i,yRev=v=>T+(H-T-B)*(1-v/maxRev),yYoy=v=>T+(H-T-B)*(1-(v-yr[0])/(yr[1]-yr[0]));
++ const svg=svgNode('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':`月營收與年增率，最近 ${n} 個月`});
++ svg.append(svgNode('text',{x:L-6,y:yRev(maxRev/1.1)+4,'text-anchor':'end','font-size':10,fill:'#8aa0b4'},`${chartMoney(maxRev/1.1/1e8,0)}億`),svgNode('text',{x:L-6,y:H-B+4,'text-anchor':'end','font-size':10,fill:'#8aa0b4'},'0'));
++ svg.append(svgNode('line',{x1:L,x2:W-R,y1:yYoy(0),y2:yYoy(0),stroke:'#5b6b7a','stroke-width':1,'stroke-dasharray':'3 4'}),svgNode('text',{x:W-R+4,y:yYoy(0)+4,'font-size':10,fill:'#8aa0b4'},'0%'));
++ for(const v of [yr[0],yr[1]])if(Math.abs(yYoy(v)-yYoy(0))>=14)svg.append(svgNode('text',{x:W-R+4,y:yYoy(v)+4,'font-size':10,fill:'#c9a24a'},`${v>=0?'+':''}${Math.round(v)}%`));
++ rows.forEach((r,i)=>svg.append(svgNode('rect',{x:x(i)+bw*0.15,y:yRev(r.value),width:bw*0.7,height:Math.max(0,H-B-yRev(r.value)),fill:i===n-1?'#63a8ff':'#335d8c',rx:1.5})));
++ const pts=rows.map((r,i)=>Number.isFinite(r.yoy)?`${(x(i)+bw/2).toFixed(1)},${yYoy(r.yoy).toFixed(1)}`:null).filter(Boolean);
++ if(pts.length>1)svg.append(svgNode('polyline',{points:pts.join(' '),fill:'none',stroke:'#f5b942','stroke-width':1.8}));
++ rows.forEach((r,i)=>{if(i%6===(n-1)%6)svg.append(svgNode('text',{x:x(i)+bw/2,y:H-8,'text-anchor':'middle','font-size':10,fill:'#8aa0b4'},r.period.slice(2).replace('-','/')));});
++ card.append(svg);
++}
++function drawMarginChart(card,rows,good){
++ const W=chartWidth(card,460),H=230,L=36,R=10,T=18,B=26,n=rows.length;if(n<2)return;
++ const range=niceRange(rows.map(r=>r.margin),0.25),bw=(W-L-R)/n,x=i=>L+bw*i,y=v=>T+(H-T-B)*(1-(v-range[0])/(range[1]-range[0]));
++ const svg=svgNode('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':`單季毛利率，最近 ${n} 季`});
++ rows.forEach((r,i)=>{const top=y(r.margin);svg.append(svgNode('rect',{x:x(i)+bw*0.18,y:top,width:bw*0.64,height:Math.max(0,H-B-top),fill:i===n-1?(good?'#35e5a1':'#63a8ff'):'#335d8c',rx:1.5}),svgNode('text',{x:x(i)+bw/2,y:top-4,'text-anchor':'middle','font-size':10,fill:'#c8d6e2'},r.margin.toFixed(1)),svgNode('text',{x:x(i)+bw/2,y:H-8,'text-anchor':'middle','font-size':10,fill:'#8aa0b4'},r.label));});
++ card.append(svg);
++}
++function monthlyRevenueRows(stock){
++ const map=new Map();for(const r of stock?.panelInputs?.revenueHistory||[]){const y=Number(r.revenue_year),m=Number(r.revenue_month),v=Number(r.revenue);if(Number.isInteger(y)&&m>=1&&m<=12&&Number.isFinite(v)&&v>=0)map.set(y*12+m-1,v);}
++ const keys=[...map.keys()].sort((a,b)=>a-b).slice(-24);
++ return keys.map(k=>({period:`${Math.floor(k/12)}-${String(k%12+1).padStart(2,'0')}`,value:map.get(k),yoy:map.get(k-12)>0?(map.get(k)/map.get(k-12)-1)*100:null}));
++}
++function marginRows(stock){
++ return (stock?.financialQuality?.grossMarginHistory||[]).filter(r=>Number.isFinite(r?.margin)&&/^\d{4}-\d{2}-\d{2}$/.test(r?.date||'')).slice(-9)
++  .map(r=>({margin:r.margin,label:`${r.date.slice(2,4)}Q${Math.ceil(Number(r.date.slice(5,7))/3)}`}));
++}
++function renderStockVisuals(model,mc,panels){
++ if(typeof document.createElementNS!=='function')return;
++ const stock=typeof liveStockData!=='undefined'?liveStockData?.[model?.symbol]:null;if(!stock||stock.id!==model.symbol)return;
++ const strip=visualSlot('stockKeyStrip','key-strip',true),charts=visualSlot('stockCharts','stock-charts',false);if(!strip||!charts)return;
++ // 關鍵數字：收盤日要和行情歷史最後一天相同才算漲跌；除權息當天用參考價（前一日收盤扣股利）算，不用前一日收盤直接相減。
++ const hist=(stock.priceHistory||[]).filter(r=>Number.isFinite(r?.close)),last=hist.at(-1),prev=hist.at(-2),price=stock.price;
++ const items=[];
++ if(price&&Number.isFinite(price.value))items.push([`收盤${price.date?`（${price.date.slice(5).replace('-','/')}）`:''}`,chartMoney(price.value),null]);
++ if(last&&prev&&price&&last.date===price.date&&last.close===price.value){
++  const ev=(stock.exRightsEvents||[]).find(e=>e.cashDate===last.date||e.stockDate===last.date);
++  let ref=prev.close;if(ev){if(ev.cashDate===last.date&&ev.cash>0)ref-=ev.cash;if(ev.stockDate===last.date&&ev.stockBonus>0)ref/=1+ev.stockBonus/10;}
++  const ch=last.close-ref,pct=ch/ref*100,cls=ch>0?'key-up':ch<0?'key-down':'';
++  items.push([ev?'漲跌（除權息參考價）':'漲跌',`${ch>0?'+':''}${chartMoney(ch)}`,cls],['漲跌幅',`${pct>0?'+':''}${pct.toFixed(2)}%`,cls]);
++  if([last.open,last.high,last.low].every(Number.isFinite))items.push(['開盤',chartMoney(last.open),null],['最高',chartMoney(last.high),null],['最低',chartMoney(last.low),null]);
++  if(Number.isFinite(last.Trading_Volume))items.push(['成交量',`${Math.round(last.Trading_Volume/1000).toLocaleString('en-US')} 張`,null]);
++  if(Number.isFinite(last.Trading_money))items.push(['成交金額',`${chartMoney(last.Trading_money/1e8,1)} 億`,null]);
++ }
++ if(Number.isFinite(mc.ma20))items.push(['20 日線',chartMoney(mc.ma20),null]);
++ if(Number.isFinite(mc.ma60))items.push(['60 日線',chartMoney(mc.ma60),null]);
++ for(const [label,value,cls] of items){const box=document.createElement('div');const a=document.createElement('span');a.textContent=label;const b=document.createElement('b');b.textContent=value;if(cls)b.className=cls;box.append(a,b);strip.append(box);}
++ strip.hidden=!items.length;charts.hidden=false;   // 先顯示再畫，圖才量得到寬度
++ if(mc.chart?.dates?.length>1){
++  const shown=Math.min(mc.chart.dates.length,chartWidth(charts,800)<520?60:120),missing=(mc.chart.open||[]).slice(-shown).filter(v=>v==null).length;
++  const card=chartCard(charts,`K 線與均線｜最近 ${shown} 個交易日${mc.chart.adjusted?'（還原除權息）':''}`,[['漲（紅）','#ff5c5c'],['跌（綠）','#2fd18b'],['20 日線','#f5b942'],['60 日線','#63a8ff'],['停損線（明天跌破價）','#ff6b6b',true]],true);
++  drawPriceChart(card,mc.chart,mc.stop?.nextBreakBelow);
++  if(missing){const note=document.createElement('p');note.className='chart-note';note.textContent=`有 ${missing} 天只拿到收盤價（官方行情補的最新資料），畫成灰色短線。`;card.append(note);}
++ }
++ // 三大法人：FinMind 每日買賣超（股 ÷ 1000＝張）；只畫有資料的日子，近 5／20 日合計另寫在下面。
++ const inst=(stock.marketActivity?.institutionalHistory||[]).filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r?.date||'')&&Number.isFinite(r.net)).slice(-20).map(r=>({date:r.date,lots:r.net/1000,foreign:r.foreign/1000,trust:r.trust/1000,dealer:r.dealer/1000}));
++ if(inst.length>=2){const card=chartCard(charts,`三大法人買賣超（張）｜最近 ${inst.length} 個交易日`,[['買超','#ff5c5c'],['賣超','#2fd18b']],true);drawInstitutionalChart(card,inst);
++  const sum=(k,d)=>inst.slice(-d).reduce((t,r)=>t+(Number.isFinite(r[k])?r[k]:0),0),fmtLots=v=>{const r=Math.round(v);return r===0?'0':`${r>0?'+':'−'}${Math.abs(r).toLocaleString('en-US')}`;};
++  const note=document.createElement('p');note.className='chart-note';note.textContent=`近 5 日：外資 ${fmtLots(sum('foreign',5))}、投信 ${fmtLots(sum('trust',5))}、自營 ${fmtLots(sum('dealer',5))} 張${inst.length>=20?`｜近 20 日：外資 ${fmtLots(sum('foreign',20))}、投信 ${fmtLots(sum('trust',20))}、自營 ${fmtLots(sum('dealer',20))} 張`:''}`;card.append(note);}
++ const rev=monthlyRevenueRows(stock);
++ if(rev.length>=2){const latest=rev.at(-1),card=chartCard(charts,'月營收與年增率',[['營收（億）','#335d8c'],['年增率','#f5b942']]);drawRevenueChart(card,rev);
++  const note=document.createElement('p');note.className='chart-note';note.textContent=`最新 ${latest.period}：${chartMoney(latest.value/1e8,1)} 億${Number.isFinite(latest.yoy)?`，年增 ${latest.yoy>=0?'+':''}${latest.yoy.toFixed(1)}%`:''}`;card.append(note);}
++ const gm=marginRows(stock),trend=panels?.grossMarginTrend;
++ if(gm.length>=2){const good=trend?.status==='ok'&&trend.qoqUp&&trend.yoyUp,card=chartCard(charts,'單季毛利率（%）');drawMarginChart(card,gm,good);
++  const note=document.createElement('p');note.className='chart-note';note.textContent=trend?.status==='ok'?`最新 ${gm.at(-1).label}：${trend.label}${good?'（第 47 輪：之後 60 日平均多 +2.4～2.6 個百分點）':''}`:`最新 ${gm.at(-1).label}：${gm.at(-1).margin.toFixed(1)}%`;card.append(note);}
++ charts.hidden=!charts.children?.length;
++}
++// v264（擁有者 2026-11-29 22:20）：預設只看重點；右上按鈕切換「顯示全部（含判斷過程）」。選擇記在這台瀏覽器（失敗就用預設），不影響任何資料。
++const VIEW_MODE_KEY='tw-master-view';
++function applyViewMode(full){
++ const root=document.documentElement;if(!root?.classList)return;
++ root.classList.toggle('full-view',full===true);
++ const button=document.getElementById('viewToggle');if(button){button.textContent=full?'只看重點':'顯示全部';button.title=full?'回到精簡顯示':'顯示判斷過程、Gate、來源與診斷';button.setAttribute('aria-pressed',full?'true':'false');}
++}
++function initViewMode(){
++ const header=typeof document.querySelector==='function'?document.querySelector('header.top'):null;
++ if(!header||!document.documentElement?.classList)return;
++ let full=false;try{full=localStorage.getItem(VIEW_MODE_KEY)==='full';}catch{}
++ if(!document.getElementById('viewToggle')||document.getElementById('viewToggle').tagName!=='BUTTON'){
++  const button=document.createElement('button');button.type='button';button.id='viewToggle';button.className='refresh view-toggle';
++  button.addEventListener('click',()=>{const next=!document.documentElement.classList.contains('full-view');try{localStorage.setItem(VIEW_MODE_KEY,next?'full':'simple');}catch{}applyViewMode(next);});
++  header.append(button);
++ }
++ applyViewMode(full);
++}
++if(typeof document!=='undefined'&&document.documentElement?.classList&&typeof document.querySelector==='function'){
++ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initViewMode);else initViewMode();
+ }
+ /* ADVISORY_PANEL_DISPLAY_END */
