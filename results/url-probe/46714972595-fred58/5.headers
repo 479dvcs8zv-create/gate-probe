@@ -1,0 +1,17 @@
+HTTP/2 200 
+content-type: application/csv
+server: Apache
+content-disposition: attachment; filename="DGS10.csv"
+last-modified: Mon, 30 Nov 2026 21:17:00 GMT
+x-content-type-options: nosniff
+x-xss-protection: 1; mode=block
+content-length: 33055
+cache-control: public, max-age=600
+expires: Tue, 01 Dec 2026 18:38:10 GMT
+date: Tue, 01 Dec 2026 18:28:10 GMT
+alt-svc: h3=":443"; ma=93600
+strict-transport-security: max-age=86400
+x-location: cfs
+set-cookie: _abck=521EC9965A3199A1F7887C5D218C5564~-1~YAAQD2QwF1zxIN6hAQAAPz/dMhFg6wUQi8gXTW7J7CaiMgjGlKafnTiYYkDUbq5s3NDxbhXA9Ij1KVRofr6+G/+TIAIiaRrilxeBIO5SWPqPxm3puyv9nWxl3ULM1xMBgwgDI9bRdonuCdpKFGhtbnSRnYgO2d2P/0rzyVo2RtKSAGbQswkD9L091RgtQcjoxqpjNcFTN4mB9HtVbbkZUrorQApaCGFBA8UZ/dtCpXIBqfjcF3TVKlRFSlvgC3TlEA2BsSP6jYlSlklufDJOOvDbizHtnn8vFHO/DQxlLCOaNXr8e4HMayEgBgubZyFtT2W6PT8KUEy54mC60RIylcYEGzyTdoY06Ls4kidK8EylbJbc5+kqYp0jrBb+vzOM7rdFjKQCTo8AfcA7VlAZxiVnUpHksUq2s8QIk1WF5sgd/TCO+sk/1JdwDjmafV8A++pWLRzg/qQe~-1~-1~-1~-1~-1; Domain=.stlouisfed.org; Path=/; Expires=Wed, 01 Dec 2027 18:28:10 GMT; Max-Age=31536000; Secure
+set-cookie: bm_sz=8C8BD920E5FDD66DAF7CCCA5B16A588A~YAAQD2QwF13xIN6hAQAAPz/dMgK4IpPEcyBu8nIfpvdc4+Yb5vB3KaZCU977AHhFObDHVkDQ4A8LJSmCTKDHuRwnCXOpPj7oHD/dmSBkKPbcBZCE8VaP/5+UpbUM68K09zh23OGJsyRvXH5soeDhXDOrquiEWBA9ez+3b1MJWLZStJOtXotzHIOWON8vXS4UZn4g9NJUDDO3z33JR/YtIQjxCLYipHSq81BcSNpINQR3rbdVjKhRS6hmlge2KYBl4dwlooAJ4oG20i6I0EhAXj6PQGCtV3Xgk3qQAARlNqtInBdvBCSUNq8m4BoNaLyy07SDVt75b7iI7vZb/kpY0RxB3KBhU5jMFjNhaVkSOWVnetxB51T7HJXnfe37~3422264~3686980; Domain=.stlouisfed.org; Path=/; Expires=Tue, 01 Dec 2026 22:28:09 GMT; Max-Age=14399
+
