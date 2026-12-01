@@ -116,7 +116,7 @@ def main(price_folder, revenue_path, out):
         for rule in trades:
             trades[rule].extend((dates[t[0]],) + t[1:] for t in simulate(adj, ma20, tech, entries, n, rule))
     summary = {"registeredAt": REGISTERED_AT, "parts": {}}
-    # 每筆＝(進場日, 總報酬, 持有天數, 曾到 +30%, 主樣本)。2026-12-01 21:47 修正：原本誤用 t[5]（不存在），第一次執行在算任何結果前就中斷。
+    # 每筆＝(進場日, 總報酬, 持有天數, 曾到 +30%, 主樣本)。2026-12-01 21:46 修正：原本誤用 t[5]（不存在），第一次執行在算任何結果前就中斷。
     for pname, pf in (("2006-2015", lambda t: t[0] < SPLIT and t[4]), ("2016-", lambda t: t[0] >= SPLIT and t[4]),
                       ("all_main", lambda t: t[4]), ("late_unfinished", lambda t: not t[4])):
         summary["parts"][pname] = {k: report([t for t in v if pf(t)]) for k, v in trades.items()}
