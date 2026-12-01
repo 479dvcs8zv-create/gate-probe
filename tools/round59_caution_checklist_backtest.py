@@ -144,7 +144,8 @@ def main(probes, taiex_csv, tri_folders, price_folder, revenue_path, out):
                "G4": None if g4 is None else g4 > 25, "U1": below_ma(spx, t, 200), "U2": below_ma(ndq, t, 50),
                "T1": None if i < 59 else pv[i] < sum(pv[i - 59:i + 1]) / 60, "T2": None if b is None else b < 0.40,
                "T3": None if j < 0 or (t - rev[j][0]).days > 70 else rev[j][2] < 0, "F1": None if f1 is None else f1 > 0.02, "F2": f2}
-        items.append(row)
+        # 07:56 修正（只改報表）：numpy 布林值用 `is True` 判斷會失準，單項統計把 T2 算成 0 天；勾選數本來就用 bool()，不受影響。
+        items.append({k: None if v is None else bool(v) for k, v in row.items()})
         fd = [d for d in fut if d <= t]
         futnet.append(fut[max(fd)] if fd and (t - max(fd)).days <= 7 else None) if fut else futnet.append(None)
     cnt = [None if any(r[k] is None for k in ITEMS) else sum(bool(r[k]) for k in ITEMS) for r in items]
