@@ -63,10 +63,16 @@ DEFENSE = ["XLP", "XLU", "XLV", "XLRE"]
 ELEC = {"半導體業", "電腦及週邊設備業", "光電業", "通信網路業", "資訊服務業"}
 
 
-def load_probe(folder):
-    p = Path(folder); yahoo, fred, info = {}, {}, None
-    for line in (p / "index.jsonl").read_text().splitlines():
-        meta = json.loads(line); body = (p / f"{meta['n']}.body").read_bytes(); url = meta["url"]
+def load_probe(folders):
+    # 2026-12-02 02:28 修正（只改讀檔，規則不變）：FRED 第一次抓取逾時，改分段另抓一次放在第二個資料夾；資料夾用逗號分隔、FRED 分段合併。
+    yahoo, fred, info = {}, {}, None
+    for folder in folders.split(","):
+      p = Path(folder)
+      for line in (p / "index.jsonl").read_text().splitlines():
+        meta = json.loads(line)
+        if not (p / f"{meta['n']}.body").exists() or meta.get("http_status") != "200":
+            continue
+        body = (p / f"{meta['n']}.body").read_bytes(); url = meta["url"]
         if "finance.yahoo.com" in url:
             sym = url.split("/chart/")[1].split("?")[0].replace("%5E", "^")
             res = json.loads(body)["chart"]["result"][0]
@@ -82,7 +88,7 @@ def load_probe(folder):
                     rows.append((D.fromisoformat(d), float(v)))
                 except (TypeError, ValueError):
                     pass
-            fred[sid] = sorted(rows)
+            fred[sid] = sorted(set(fred.get(sid, []) + rows))
         elif "TaiwanStockInfo" in url:
             info = {}
             for r in json.loads(body)["data"]:
