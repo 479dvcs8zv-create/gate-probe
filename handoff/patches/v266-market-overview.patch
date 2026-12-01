@@ -1,0 +1,438 @@
+diff --git a/dist/index.html b/dist/index.html
+index ef8b32f..5e16246 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -91,6 +91,13 @@ html:not(.full-view) #qualifiedChecklist{font-size:.88rem;line-height:1.65}
+ .loss-budget-form label{display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--muted)}.loss-budget-form span{white-space:nowrap}
+ .loss-budget-form input{width:72px;background:#0a1520;color:#e6edf3;border:1px solid #2b4a66;border-radius:6px;padding:4px 6px}
+ .loss-budget-out{font-weight:700;color:#e6edf3}
++.market-overview{margin:6px 0 14px}.market-overview .key-strip{grid-template-columns:repeat(auto-fit,minmax(136px,1fr))}.market-overview .key-strip b{white-space:normal;font-size:.98rem}
++.conclusion-table td:first-child{position:sticky;left:0;background:#0d1824}
++html:not(.full-view) #macroMeta,html:not(.full-view) #macroFive,html:not(.full-view) #macroScorecards,html:not(.full-view) .macro-score-section>.score-head{display:none!important}.overview-table{overflow-x:auto}.overview-table table,.conclusion-table table{width:100%;border-collapse:collapse;font-size:.85rem}
++.overview-table th,.overview-table td,.conclusion-table th,.conclusion-table td{text-align:left;padding:6px 8px;border-bottom:1px solid #1a2c3d;white-space:nowrap}
++.overview-table th,.conclusion-table th{color:var(--muted);font-weight:500;font-size:.74rem}.ov-strong{font-weight:700}
++.conclusion-table{margin:12px 0 18px;padding:12px;border:1px solid #23384d;border-radius:12px;background:#0d1824;overflow-x:auto}.conclusion-table h4{margin:0 0 4px}
++.mc-enter{color:#63a8ff;font-weight:700}.mc-watch{color:#f5b942;font-weight:700}.mc-avoid{color:#ff8b8b;font-weight:700}.mc-excluded{color:#9aa7b4;font-weight:700}
+ .view-toggle{margin-left:auto;white-space:nowrap}
+ /* SIMPLE_VIEW_CSS_END */</style>
+ <!-- ADVISORY_PANEL_STYLE_END -->
+@@ -1003,6 +1010,7 @@ function renderMainConclusion(model){
+  for(const id of ['stockKeyStrip','stockCharts']){const el=document.getElementById(id);if(el?.replaceChildren){el.replaceChildren();el.hidden=true;}}   // v264：圖表也一樣
+  if(!mc||!report||model.symbol&&p.symbol&&p.symbol!==model.symbol)return;
+  renderStockVisuals(model,mc,p);
++ try{renderConclusionTable();}catch{}   // v266：剛算好的主結論同步到追蹤清單結論表
+  report.hidden=false;
+  const set=(id,text)=>{const node=document.getElementById(id);if(node)node.textContent=text;};
+  const rating=model.adaptiveRating;
+@@ -1215,6 +1223,84 @@ function initLossBudget(){
+  for(const input of Object.values(inputs))input.addEventListener('input',update);
+  box.append(form,out,note);section.append(box);update();
+ }
++// v266（擁有者 2026-12-01 22:05）：大盤只放數字（範本 2026-12-01）＋追蹤清單結論表。只顯示；資料全部來自網站既有來源，缺的就不顯示那一格。
++const ovMd=s=>typeof s==='string'&&s.length>=10?`${s.slice(5,7)}/${s.slice(8,10)}`:'';
++const ovSigned=(x,d=1)=>Number.isFinite(x)?`${x>0?'+':x<0?'−':''}${Math.abs(x).toFixed(d)}`:'缺值';
++const ovNum=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'缺值';
++function overviewSlot(id,after){
++ let el=document.getElementById(id);if(el?.parentNode)return el;
++ if(!after?.parentNode||typeof after.parentNode.insertBefore!=='function')return null;
++ el=document.createElement('section');el.id=id;after.parentNode.insertBefore(el,after.nextSibling||null);return el;
++}
++function drawTaiexChart(card,t){
++ const c=t.chart,n=c?.dates?.length||0;if(n<2)return;
++ const W=chartWidth(card,860),H=W<520?220:260,L=62,R=12,T=14,B=26,vals=[...c.close,...c.ma20,...c.ma60,...c.ma240].filter(Number.isFinite),range=niceRange(vals);if(!range)return;
++ const x=i=>L+(W-L-R)*i/(n-1),y=v=>T+(H-T-B)*(1-(v-range[0])/(range[1]-range[0]));
++ const svg=svgNode('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':`加權指數最近 ${n} 個交易日`});
++ for(let k=0;k<=3;k++){const v=range[0]+(range[1]-range[0])*k/3;svg.append(svgNode('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:'#1f3346','stroke-width':1}),svgNode('text',{x:L-6,y:y(v)+4,'text-anchor':'end','font-size':11,fill:'#8aa0b4'},Math.round(v).toLocaleString('en-US')));}
++ for(const i of [0,Math.floor((n-1)/2),n-1])svg.append(svgNode('text',{x:x(i),y:H-8,'text-anchor':i===0?'start':i===n-1?'end':'middle','font-size':11,fill:'#8aa0b4'},ovMd(c.dates[i])));
++ const line=(vals,color,width,dash)=>{const pts=vals.map((v,i)=>Number.isFinite(v)?`${x(i).toFixed(1)},${y(v).toFixed(1)}`:null).filter(Boolean);if(pts.length>1)svg.append(svgNode('polyline',{points:pts.join(' '),fill:'none',stroke:color,'stroke-width':width,...(dash?{'stroke-dasharray':dash}:{})}));};
++ line(c.ma240,'#9b7bff',1.4,'5 4');line(c.ma60,'#63a8ff',1.5);line(c.ma20,'#f5b942',1.5);line(c.close,'#e6edf3',2.2);
++ for(const [p,color,dy,label] of [[t.high,'#ff5c5c',-8,'高點'],[t.lowSinceHigh,'#2fd18b',18,'低點']]){const i=p?c.dates.indexOf(p.date):-1;if(i<0)continue;svg.append(svgNode('circle',{cx:x(i),cy:y(p.value),r:4,fill:color}),svgNode('text',{x:x(i),y:y(p.value)+dy,'text-anchor':i>n*0.8?'end':'middle','font-size':11,fill:color},`${label} ${ovMd(p.date)} ${Math.round(p.value).toLocaleString('en-US')}`));}
++ card.append(svg);
++}
++function renderMarketOverview(data){
++ const panel=typeof document.querySelector==='function'?document.querySelector('section.panel.macro'):null,title=panel?.children?.[0];
++ const host=overviewSlot('marketOverview',title);if(!host)return;host.className='market-overview';host.replaceChildren();
++ const t=data?.taiex,strip=document.createElement('div');strip.className='key-strip';
++ const months=t?.windowFrom?Math.max(1,Math.round((Date.parse(t.date)-Date.parse(t.windowFrom))/(30.44*86400000))):null;
++ const items=[];
++ if(t?.status==='ok'){
++  items.push([`加權指數（${ovMd(t.date)}）`,ovNum(t.close)],[`離${months?`近 ${months} 個月`:''}高點（${ovMd(t.high.date)}）`,`${ovSigned(t.drawdownPct)}%`],['回到高點要漲',`${ovSigned(t.recoverPct)}%`]);
++  if(t.lowSinceHigh)items.push([`從低點反彈（${ovMd(t.lowSinceHigh.date)}）`,`${ovSigned(t.reboundPct)}%`]);
++  for(const [k,label] of [[20,'20 日線'],[60,'60 日線'],[240,'年線（240 日）']])if(t.ma?.[k])items.push([label,`${Math.round(t.ma[k].value).toLocaleString('en-US')}（${ovSigned(t.ma[k].diffPct)}%）`]);
++ }
++ if(Number.isFinite(data?.holding?.target))items.push(['大盤持股建議',`${data.holding.target}%`]);
++ if(Number.isFinite(data?.macroScore?.score))items.push(['台股總經分數',`${data.macroScore.score}／100${data.macroScore.complete?'':'（資料未齊）'}`]);
++ for(const [a,b] of items){const box=document.createElement('div');const s1=document.createElement('span');s1.textContent=a;const s2=document.createElement('b');s2.textContent=b;box.append(s1,s2);strip.append(box);}
++ if(items.length)host.append(strip);
++ if(t?.status==='ok'&&t.chart?.dates?.length>1){
++  const card=chartCard(host,`加權指數｜最近 ${t.chart.dates.length} 個交易日`,[['加權指數','#e6edf3'],['20 日線','#f5b942'],['60 日線','#63a8ff'],['年線（240 日）','#9b7bff',true]],true);
++  drawTaiexChart(card,t);
++  const missing=[[60,'60 日線'],[240,'年線']].filter(([k])=>!t.ma?.[k]).map(([,l])=>l);
++  if(missing.length){const note=document.createElement('p');note.className='chart-note';note.textContent=`${missing.join('、')}：目前只有 ${t.observations} 個交易日的指數資料，還不夠算。`;card.append(note);}
++ }
++ const rows=[...(data?.indicators||[]).map(r=>{const d=Number.isFinite(r.ago?.value)?r.value-r.ago.value:null,isPct=r.unit==='%'||r.id==='BAMLH0A0HYM2'||r.id==='DGS10';
++  return [r.label,`${ovNum(r.value)}${isPct?'%':''}（${ovMd(r.date)}）${r.stale?' 舊資料':''}`,r.ago?`${ovNum(r.ago.value)}${isPct?'%':''}（${ovMd(r.ago.date)}）`:'—',d==null?'—':isPct?`${ovSigned(d,2)} 個百分點`:['VIXCLS'].includes(r.id)?ovSigned(d,2):`${ovSigned((r.value/r.ago.value-1)*100)}%`];})];
++ const b=data?.breadth;
++ if(b){const parts=[];if(Number.isFinite(b.advancers)&&Number.isFinite(b.decliners))parts.push(`上漲 ${b.advancers}／下跌 ${b.decliners} 家`);if(Number.isFinite(b.aboveMa20Percent))parts.push(`站上 20 日線 ${b.aboveMa20Percent.toFixed(1)}%`);if(Number.isFinite(b.aboveMa60Percent))parts.push(`站上 60 日線 ${b.aboveMa60Percent.toFixed(1)}%`);if(parts.length)rows.push([`全市場廣度`,`${parts.join('、')}（${ovMd(b.date)}）`,'—','—']);}
++ if(rows.length){
++  const card=document.createElement('div');card.className='chart-card overview-table';const table=document.createElement('table');
++  const head=document.createElement('tr');for(const h of ['指標','最新（日期）','約一個月前','變化']){const th=document.createElement('th');th.textContent=h;head.append(th);}table.append(head);
++  for(const r of rows){const tr=document.createElement('tr');r.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===1)td.className='ov-strong';tr.append(td);});table.append(tr);}
++  card.append(table);host.append(card);
++ }
++ host.hidden=!host.children?.length;
++}
++let mainConclusionRecords=null;
++const MC_ORDER={enter:0,watch:1,avoid:2,excluded:3};
++function renderConclusionTable(){
++ const grid=document.getElementById('stockGrid');if(!grid||typeof stocks==='undefined'||!Array.isArray(stocks)||!stocks.length)return;
++ const host=overviewSlot('conclusionTable',grid);if(!host)return;host.className='conclusion-table';host.replaceChildren();
++ const h=document.createElement('h4');h.textContent='追蹤清單結論';host.append(h);
++ const counts={},table=document.createElement('table'),head=document.createElement('tr');
++ for(const t of ['股票','主結論','收盤','離停損線（20 日線）','上次變化','資料']){const th=document.createElement('th');th.textContent=t;head.append(th);}table.append(head);
++ for(const s of stocks){
++  const live=typeof liveStockData!=='undefined'?liveStockData?.[s.id]?.masterModel?.report?.advisoryPanels?.mainConclusion:null,rec=mainConclusionRecords?.[s.id];
++  const mc=live?.status&&live.status!=='insufficient'?{label:live.label,status:live.status,close:live.close,dist:live.stop?.distancePct,src:'剛才計算'}:rec?{label:rec.label,status:rec.status,close:rec.close,dist:rec.stopDistancePct,src:`巡檢 ${ovMd(rec.at?new Date(Date.parse(rec.at)+8*3600000).toISOString():'')}`}:null;
++  const key=mc?mc.label:'尚未巡檢';counts[key]=(counts[key]||0)+1;
++  const tr=document.createElement('tr');
++  const cells=[`${s.name} ${s.id}`,mc?mc.label:'尚未巡檢',mc&&Number.isFinite(mc.close)?ovNum(mc.close):'—',mc&&Number.isFinite(mc.dist)?`${mc.dist<0?'線下 ':'線上 '}${Math.abs(mc.dist).toFixed(1)}%`:'—',rec?.change?.from&&rec.status===mc?.status?`${rec.change.from}→${rec.label}（${ovMd(new Date(Date.parse(rec.change.at)+8*3600000).toISOString())}）`:'—',mc?.src||'—'];
++  cells.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===1&&mc)td.className=`mc-${mc.status}`;tr.append(td);});table.append(tr);
++ }
++ const sum=document.createElement('p');sum.className='chart-note';sum.textContent=['可進場','觀望','避開','剔除','尚未巡檢'].filter(k=>counts[k]).map(k=>`${k} ${counts[k]}`).join('｜');
++ host.append(sum,table);
++}
++function initMarketOverview(){
++ if(typeof fetch!=='function')return;
++ fetch('/api/market-overview',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d)renderMarketOverview(d);}).catch(()=>{});
++ fetch('/api/main-conclusions',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{mainConclusionRecords=d?.symbols||{};renderConclusionTable();}).catch(()=>{});
++}
+ // v264（擁有者 2026-11-29 22:20）：預設只看重點；右上按鈕切換「顯示全部（含判斷過程）」。選擇記在這台瀏覽器（失敗就用預設），不影響任何資料。
+ const VIEW_MODE_KEY='tw-master-view';
+ function applyViewMode(full){
+@@ -1236,6 +1322,7 @@ function initViewMode(){
+ if(typeof document!=='undefined'&&document.documentElement?.classList&&typeof document.querySelector==='function'){
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initViewMode);else initViewMode();
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initLossBudget);else initLossBudget();
++ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initMarketOverview);else initMarketOverview();
+ }
+ /* ADVISORY_PANEL_DISPLAY_END */
+ // v252（擁有者 2026-11-03 07:20「好」）：股災本益比參考價——後台算好，這裡只顯示；只作左側交易參考，不影響評級。
+diff --git a/package.json b/package.json
+index c5edc7a..982e21c 100644
+--- a/package.json
++++ b/package.json
+@@ -23,7 +23,7 @@
+     "test:c2": "node --test tests/valuation-divergence.test.mjs",
+     "test:owner-20261025": "node --test tests/three-questions.test.mjs tests/convertible-bonds.test.mjs tests/dollar-axis.test.mjs && node tests/ndc-export-orders.test.mjs",
+     "test:owner-bundle2": "node --test tests/owner-bundle2.test.mjs",
+-    "test:v235-hotfix": "node --test tests/v235-hotfix.test.mjs tests/v236-keepalive.test.mjs tests/v236-sources.test.mjs tests/v236-watchlist.test.mjs tests/v236-time-rules.test.mjs tests/v237-cb-relay.test.mjs tests/v237-fixes.test.mjs tests/v237-rules.test.mjs tests/v238-exit.test.mjs tests/v238-dollar.test.mjs tests/v239-fixes.test.mjs tests/v239-collector-utc.test.mjs tests/v240-shares.test.mjs tests/v240-dollar-macro.test.mjs tests/v241-compute-once.test.mjs tests/v243-stock-dedup.test.mjs tests/v244-patrol-summary.test.mjs tests/v245-finalize-wait.test.mjs tests/v246-dollar-channel.test.mjs tests/v247-gate-fold.test.mjs tests/v248-sources.test.mjs tests/reliability-20261030.test.mjs tests/v249-fixes.test.mjs tests/v250-relay-import.test.mjs tests/v251-analyst-not-used.test.mjs tests/v252-crash-reference.test.mjs tests/v254-imported-credit.test.mjs tests/v255-compact-status.test.mjs tests/v256-u6rate.test.mjs tests/v257-compact-quiet.test.mjs tests/v258-calendar-year.test.mjs tests/v259-recent-source-feed.test.mjs tests/v260-batch-poll.test.mjs tests/v261-display-panels.test.mjs tests/v262-main-conclusion.test.mjs tests/v263-checklist-poll.test.mjs tests/v264-simple-view.test.mjs tests/v265-loss-budget.test.mjs"
++    "test:v235-hotfix": "node --test tests/v235-hotfix.test.mjs tests/v236-keepalive.test.mjs tests/v236-sources.test.mjs tests/v236-watchlist.test.mjs tests/v236-time-rules.test.mjs tests/v237-cb-relay.test.mjs tests/v237-fixes.test.mjs tests/v237-rules.test.mjs tests/v238-exit.test.mjs tests/v238-dollar.test.mjs tests/v239-fixes.test.mjs tests/v239-collector-utc.test.mjs tests/v240-shares.test.mjs tests/v240-dollar-macro.test.mjs tests/v241-compute-once.test.mjs tests/v243-stock-dedup.test.mjs tests/v244-patrol-summary.test.mjs tests/v245-finalize-wait.test.mjs tests/v246-dollar-channel.test.mjs tests/v247-gate-fold.test.mjs tests/v248-sources.test.mjs tests/reliability-20261030.test.mjs tests/v249-fixes.test.mjs tests/v250-relay-import.test.mjs tests/v251-analyst-not-used.test.mjs tests/v252-crash-reference.test.mjs tests/v254-imported-credit.test.mjs tests/v255-compact-status.test.mjs tests/v256-u6rate.test.mjs tests/v257-compact-quiet.test.mjs tests/v258-calendar-year.test.mjs tests/v259-recent-source-feed.test.mjs tests/v260-batch-poll.test.mjs tests/v261-display-panels.test.mjs tests/v262-main-conclusion.test.mjs tests/v263-checklist-poll.test.mjs tests/v264-simple-view.test.mjs tests/v265-loss-budget.test.mjs tests/v266-market-overview.test.mjs"
+   },
+   "devDependencies": {
+     "drizzle-kit": "0.31.10",
+diff --git a/tests/v264-simple-view.test.mjs b/tests/v264-simple-view.test.mjs
+index aedf120..b8bca68 100644
+--- a/tests/v264-simple-view.test.mjs
++++ b/tests/v264-simple-view.test.mjs
+@@ -14,7 +14,8 @@ test('精簡樣式只在 html 沒有 full-view 時生效；藏判斷過程、Gat
+   const hidden=css.slice(0,css.indexOf('{display:none!important}'));
+   for(const sel of ['#gateList','#advisoryPanels','#overallReport','#qualifiedBasis','#qualifiedLimitDetails','#usSectorSection','#marketIndicators','#valuationCalculator','#financialAnalysisPanel','.source-panel','#clientDiagnostics','.macro>details'])
+     assert.ok(hidden.includes(`html:not(.full-view) ${sel}`),sel);
+-  for(const keep of ['#qualifiedReport,','#qualifiedChecklist,','#qualifiedGrade','#macroFive','#macroScorecards,','#stockGrid','#metrics,','#quality,'])
++  // v266（擁有者 2026-12-01 22:05）：總經五行摘要與分數卡的文字判讀也收起來，分數與持股建議改在大盤數字區（見 v266 測試）。
++  for(const keep of ['#qualifiedReport,','#qualifiedChecklist,','#qualifiedGrade','#stockGrid','#metrics,','#quality,'])
+     assert.ok(!hidden.includes(`html:not(.full-view) ${keep}`),`不藏 ${keep}`);
+   assert.ok(css.includes('#macroScorecards>article:nth-of-type(n+3)'),'只留台股、美股兩張分數卡');
+   assert.ok(css.includes('[data-missing="1"]{display:none!important}'),'沒有數字的卡片在精簡顯示不出現');
+diff --git a/tests/v266-market-overview.test.mjs b/tests/v266-market-overview.test.mjs
+new file mode 100644
+index 0000000..c05fdcb
+--- /dev/null
++++ b/tests/v266-market-overview.test.mjs
+@@ -0,0 +1,107 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import vm from 'node:vm';
++import { readFileSync } from 'node:fs';
++import { pathToFileURL } from 'node:url';
++import { refreshLeaseStatement } from './helpers/refresh-lease.mjs';
++
++// v266（擁有者 2026-12-01 22:05「可以 但也要給出個股評估完的結論」）：大盤只放數字＋追蹤清單結論表。只顯示。
++
++const businessDaysEnding=(end,count)=>{const out=[];const d=new Date(end+'T00:00:00Z');while(out.length<count){if(d.getUTCDay()%6)out.unshift(d.toISOString().slice(0,10));d.setUTCDate(d.getUTCDate()-1);}return out;};
++class MemoryD1{rows=new Map();prepare(sql){const lease=refreshLeaseStatement(this,sql);if(lease)return lease;return {bind:(...a)=>({run:async()=>{if(sql.includes('INSERT INTO site_runtime_cache'))this.rows.set(a[0],{payload:a[1],updated_at:a[2],expires_at:a[3]});return {success:true};},all:async()=>{if(sql.includes('SELECT payload, updated_at, expires_at FROM site_runtime_cache')){const r=this.rows.get(a[0]);return {results:r?[r]:[]};}return {results:[]};}}),run:async()=>({success:true})};}}
++const source=readFileSync(new URL('../dist/server/index.js',import.meta.url),'utf8');
++const api=await import('data:text/javascript;base64,'+Buffer.from(source+'\nexport {marketOverviewTaiex,marketOverviewRow,recordSiteMainConclusion};').toString('base64'));
++
++test('加權指數：高點、離高點、回本要漲、低點反彈、20／60／240 日線都從同一份歷史算；不夠就不給',()=>{
++  const dates=businessDaysEnding('2026-11-27',300),v=dates.map((_,i)=>i<250?40000+i*40:i<275?50000-(i-250)*560:36000+(i-275)*130);
++  const t=api.marketOverviewTaiex({history:dates.map((date,i)=>({date,value:v[i]})),source:'https://www.twse.com.tw/'});
++  const hi=Math.max(...v),ih=v.lastIndexOf(hi);
++  assert.equal(t.status,'ok');assert.equal(t.high.value,hi);assert.equal(t.high.date,dates[ih]);
++  assert.ok(Math.abs(t.drawdownPct-(v.at(-1)/hi-1)*100)<1e-9);assert.ok(Math.abs(t.recoverPct-(hi/v.at(-1)-1)*100)<1e-9);
++  const lo=Math.min(...v.slice(ih));assert.equal(t.lowSinceHigh.value,lo);assert.ok(Math.abs(t.reboundPct-(v.at(-1)/lo-1)*100)<1e-9);
++  const ma=k=>v.slice(-k).reduce((a,b)=>a+b,0)/k;
++  for(const k of [20,60,240])assert.ok(Math.abs(t.ma[k].value-ma(k))<1e-6,`${k} 日線`);
++  assert.equal(t.chart.dates.length,130);assert.equal(t.chart.ma240[68],null,'第 240 筆之前沒有年線');assert.ok(Math.abs(t.chart.ma240[69]-v.slice(0,240).reduce((a,b)=>a+b,0)/240)<0.006);
++  const short=api.marketOverviewTaiex({history:dates.slice(-41).map((date,i)=>({date,value:v[259+i]}))});
++  assert.equal(short.ma[60],null);assert.equal(short.ma[240],null);assert.ok(short.ma[20],'41 筆只算得出 20 日線');
++  assert.equal(api.marketOverviewTaiex({history:[]}).status,'insufficient');
++  const future=new Date(Date.now()+3600e3).toISOString(),withFuture=api.marketOverviewTaiex({history:[...dates.map((date,i)=>({date,value:v[i]})),{date:'2099-01-01',value:1,available_at:future}]});
++  assert.equal(withFuture.date,'2026-11-27','還沒收盤的那一筆不算');
++  assert.equal(api.marketOverviewTaiex({history:[{date:'2026-11-26',value:1},{date:'2026-11-26',value:2},{date:'2026-11-27',value:3}]}).status,'insufficient','同一天兩個收盤不算');
++});
++
++test('指標列：約一個月前＝同來源往回第 20 筆；歷史不夠或最後一筆不是最新值就不給',()=>{
++  const dates=businessDaysEnding('2026-11-26',30),h=dates.map((date,i)=>({date,value:17+i*0.3}));
++  const r=api.marketOverviewRow({id:'VIXCLS',value:h.at(-1).value,date:h.at(-1).date,history:h,unit:'點'},'美國 VIX');
++  assert.equal(r.ago.date,dates.at(-21));assert.equal(r.ago.value,h.at(-21).value);
++  assert.equal(api.marketOverviewRow({id:'VIXCLS',value:20,date:'2026-11-26',history:h.slice(-10)},'VIX').ago,null);
++  assert.equal(api.marketOverviewRow({id:'VIXCLS',value:null,date:'2026-11-26'},'VIX'),null,'缺值整列不出現');
++});
++
++test('API：/api/market-overview 回大盤數字；/api/main-conclusions 只回結論欄位（含收盤與離停損線）',async()=>{
++  const {default:worker}=await import(pathToFileURL(new URL('../dist/server/index.js',import.meta.url).pathname).href);
++  const db=new MemoryD1(),env={DB:db},now=new Date().toISOString(),future=new Date(Date.now()+864e5).toISOString();
++  const seed=(k,p)=>db.rows.set(k,{payload:JSON.stringify(p),updated_at:now,expires_at:future});
++  const dates=businessDaysEnding('2026-11-27',260);
++  seed('cross-market-history:v1',{schema_version:1,markets:{TWSE_TAIEX:{history:dates.map((date,i)=>({date,value:40000+i}))}},flows:{history:[]}});
++  seed('market-scanner-latest:v1',{date:'2026-11-27',breadth:{advancers:700,decliners:1100},diffusion:{aboveMa20Percent:31.4,aboveMa60Percent:22.8}});
++  const row=await api.recordSiteMainConclusion(env,{id:'2618',name:'長榮航'},{status:'avoid',label:'避開',asOf:'2026-11-27',close:40.1,stop:{ma20:41,distancePct:-2.195,nextBreakBelow:40.9}},'r1','2026-11-27T14:00:00Z');
++  assert.equal(row.recorded,true);
++  const call=p=>worker.fetch(new Request('https://site.test'+p),env,{waitUntil(){}});
++  const ov=await (await call('/api/market-overview')).json();
++  assert.equal(ov.taiex.status,'ok');assert.equal(ov.taiex.close,40259);assert.equal(ov.taiex.observations,260);
++  assert.deepEqual(ov.breadth,{date:'2026-11-27',advancers:700,decliners:1100,unchanged:null,aboveMa20Percent:31.4,aboveMa60Percent:22.8});
++  const mc=await (await call('/api/main-conclusions')).json();
++  assert.deepEqual(mc.symbols['2618'],{status:'avoid',label:'避開',asOf:'2026-11-27',at:'2026-11-27T14:00:00Z',close:40.1,stopMa20:41,stopDistancePct:-2.195,nextBreakBelow:40.9,change:null});
++  assert.equal(JSON.stringify(mc).includes('runId'),false,'不回內部欄位');
++});
++
++class El{constructor(t='div'){this.tagName=t.toUpperCase();this.children=[];this.style={};this.attributes={};this.dataset={};this.hidden=false;this.className='';this.parentNode=null;}
++  append(...x){for(const c of x)if(c&&typeof c==='object')c.parentNode=this;this.children.push(...x);}
++  insertBefore(n,ref){n.parentNode=this;const i=ref?this.children.indexOf(ref):-1;if(i<0)this.children.push(n);else this.children.splice(i,0,n);}
++  replaceChildren(...x){this.children=x;this.text='';}set textContent(v){this.text=String(v);this.children=[];}get textContent(){return (this.text||'')+this.children.map(x=>typeof x==='object'?x.textContent:String(x)).join('\n');}
++  setAttribute(k,v){this.attributes[k]=String(v);}addEventListener(){}}
++function page(){
++  const main=new El('main'),panel=new El('section'),title=new El('div'),grid=new El('section');grid.id='stockGrid';panel.append(title);main.append(panel,grid);
++  const ids=new Map([['stockGrid',grid]]),find=(el,id)=>{if(el.id===id)return el;for(const c of el.children||[])if(typeof c==='object'){const f=find(c,id);if(f)return f;}return null;};
++  const document={getElementById:id=>ids.get(id)||find(main,id),querySelector:s=>s==='section.panel.macro'?panel:null,createElement:t=>new El(t),createElementNS:(_,t)=>new El(t)};
++  const context=vm.createContext({document,console});vm.runInContext(readFileSync(new URL('../worker/panel-display.js',import.meta.url),'utf8'),context);
++  return {context,main,panel,grid};
++}
++
++test('網頁：大盤數字區放在總經區最上面；只放數字，60 日線／年線不夠算就註明',()=>{
++  const p=page();
++  const dates=businessDaysEnding('2026-11-27',41);
++  p.context.data={taiex:{status:'ok',date:'2026-11-27',close:39308.08,observations:41,windowFrom:'2026-10-01',high:{date:'2026-10-06',value:49822.55},drawdownPct:-21.1038,recoverPct:26.7489,lowSinceHigh:{date:'2026-11-20',value:36033.29},reboundPct:9.0882,
++    ma:{20:{value:40861.38,diffPct:-3.80},60:null,240:null},chart:{dates,close:dates.map((_,i)=>39000+i),ma20:dates.map(()=>40000),ma60:dates.map(()=>null),ma240:dates.map(()=>null)}},
++    indicators:[{id:'VIXCLS',label:'美國 VIX',value:26.8,date:'2026-11-26',unit:'點',ago:{date:'2026-10-29',value:17.2}},{id:'BAMLH0A0HYM2',label:'美國高收益債利差',value:3.72,date:'2026-11-24',unit:'%',ago:{date:'2026-10-27',value:3.18}}],
++    breadth:{date:'2026-11-27',advancers:712,decliners:1104,aboveMa20Percent:31.4,aboveMa60Percent:22.8},macroScore:{score:58,complete:true},holding:{target:65}};
++  vm.runInContext('renderMarketOverview(data)',p.context);
++  const host=p.panel.children[1];assert.equal(host.id,'marketOverview','緊接在總經區標題後面');
++  const text=host.textContent;
++  for(const s of ['加權指數（11/27）\n39,308.08','離近 2 個月高點（10/06）\n−21.1%','回到高點要漲\n+26.7%','從低點反彈（11/20）\n+9.1%','20 日線\n40,861（−3.8%）','大盤持股建議\n65%','台股總經分數\n58／100',
++    '美國 VIX\n26.80（11/26）\n17.20（10/29）\n+9.60','美國高收益債利差\n3.72%（11/24）\n3.18%（10/27）\n+0.54 個百分點','上漲 712／下跌 1104 家、站上 20 日線 31.4%、站上 60 日線 22.8%（11/27）','60 日線、年線：目前只有 41 個交易日的指數資料，還不夠算。'])
++    assert.ok(text.includes(s),s);
++  assert.ok(!/燈|偏高|偏低|支持度/.test(text),'不放燈號文字判讀');
++});
++
++test('網頁：追蹤清單結論表——剛算好的優先、其次巡檢紀錄、沒有就寫尚未巡檢；上方是各結論的檔數',()=>{
++  const p=page();
++  p.context.stocks=[{id:'8299',name:'群聯'},{id:'2404',name:'漢唐'},{id:'5009',name:'榮剛'}];
++  p.context.liveStockData={'8299':{masterModel:{report:{advisoryPanels:{mainConclusion:{status:'avoid',label:'避開',close:1171.43,stop:{distancePct:-1.0}}}}}}};
++  vm.runInContext(`mainConclusionRecords={'8299':{status:'watch',label:'觀望',at:'2026-11-30T14:36:00Z',close:1200,stopDistancePct:0.5,change:null},'2404':{status:'watch',label:'觀望',at:'2026-11-30T14:36:00Z',close:1290,stopDistancePct:0.6,change:{from:'避開',at:'2026-11-30T14:36:00Z'}}};renderConclusionTable();`,p.context);
++  const host=p.main.children.find(x=>x.id==='conclusionTable');assert.ok(host,'放在追蹤清單卡片後面');
++  assert.deepEqual(p.main.children.map(x=>x.id||x.tagName),['SECTION','stockGrid','conclusionTable']);
++  const rows=host.children.find(x=>x.tagName==='TABLE').children.slice(1).map(r=>r.children.map(c=>c.textContent));
++  assert.deepEqual(rows[0],['群聯 8299','避開','1,171.43','線下 1.0%','—','剛才計算']);
++  assert.deepEqual(rows[1],['漢唐 2404','觀望','1,290.00','線上 0.6%','避開→觀望（11/30）','巡檢 11/30']);
++  assert.deepEqual(rows[2],['榮剛 5009','尚未巡檢','—','—','—','—']);
++  assert.equal(host.children.find(x=>x.className==='chart-note').textContent,'觀望 1｜避開 1｜尚未巡檢 1');
++});
++
++test('精簡顯示：總經五行摘要、分數卡文字收起來；最大虧損算盤仍在',()=>{
++  const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
++  const css=html.match(/\/\* SIMPLE_VIEW_CSS_START \*\/([\s\S]*?)\/\* SIMPLE_VIEW_CSS_END \*\//)[1];
++  for(const sel of ['#macroMeta','#macroFive','#macroScorecards','.macro-score-section>.score-head'])assert.ok(css.includes(`html:not(.full-view) ${sel}`),sel);
++  assert.ok(!css.includes('html:not(.full-view) #lossBudget')&&!css.includes('html:not(.full-view) .macro-score-section{'),'算盤所在的區塊沒有被整塊藏掉');
++});
+diff --git a/worker/macro.js b/worker/macro.js
+index b8ef9c5..4ea40e6 100644
+--- a/worker/macro.js
++++ b/worker/macro.js
+@@ -1596,6 +1596,50 @@ function siteMainChanges(gateAudits){
+   return (gateAudits||[]).filter(row=>row?.main?.changed===true&&row.main.change?.from?.label&&row.main.label).map(row=>`${row.symbol}${row.main.name?` ${row.main.name}`:''} ${row.main.change.from.label}→${row.main.label}`).slice(0,20);
+ }
+ const SITE_MAIN_CONCLUSION_KEY='site-main-conclusion:v1';
++// v266（擁有者 2026-12-01 22:05「但也要給出個股評估完的結論」）：追蹤清單結論表。只回巡檢記下的主結論欄位，不回其他資料。
++async function mainConclusionsResponse(env){
++  const saved=await readRuntimeCache(env,SITE_MAIN_CONCLUSION_KEY),all=saved?.payload?.symbols&&typeof saved.payload.symbols==='object'?saved.payload.symbols:{};
++  const keep=['status','label','asOf','at','close','stopMa20','stopDistancePct','nextBreakBelow'];
++  const symbols=Object.fromEntries(Object.entries(all).filter(([id,row])=>/^\d{4,6}$/.test(id)&&row&&typeof row==='object').map(([id,row])=>[id,{...Object.fromEntries(keep.filter(k=>row[k]!==undefined).map(k=>[k,row[k]])),change:row.change?{from:row.change.from?.label||null,at:row.change.at||null}:null}]));
++  return Response.json({symbols,source:'每日巡檢逐檔記下的主結論（site-main-conclusion:v1）'},{headers:jsonHeaders});
++}
++// v266（擁有者 2026-12-01 22:05「可以」）：大盤只放數字。全部用網站已經抓的資料；缺的就不給，不補預設值。
++const MARKET_OVERVIEW_ROW_IDS=[['VIXCLS','美國 VIX'],['BAMLH0A0HYM2','美國高收益債利差'],['DGS10','美國 10 年期公債殖利率'],['DCOILWTICO','WTI 油價'],['DTWEXBGS','美元指數（廣義）'],['DEXJPUS','日圓兌美元']];
++function marketOverviewTaiex(entry){
++  // 收盤要已完成（available_at 不在未來；同跨市場模組的規則）；同一天兩個不同收盤就不算。
++  const byDate=new Map(),now=Date.now();for(const r of Array.isArray(entry?.history)?entry.history:[]){if(typeof r?.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!Number.isFinite(r.value)||r.value<=0)continue;const at=Date.parse(r.available_at||'');if(Number.isFinite(at)&&at>now)continue;if(byDate.has(r.date)&&byDate.get(r.date)!==r.value)return {status:'insufficient',reason:'CONFLICTING_DUPLICATE_CLOSE'};byDate.set(r.date,r.value);}
++  const rows=[...byDate.entries()].sort((a,b)=>a[0].localeCompare(b[0])),n=rows.length;
++  if(n<2)return {status:'insufficient',observations:n};
++  const v=rows.map(r=>r[1]),d=rows.map(r=>r[0]),last=n-1,pct=(a,b)=>(a/b-1)*100;
++  let hi=0;for(let i=1;i<n;i++)if(v[i]>=v[hi])hi=i;
++  let lo=hi;for(let i=hi;i<n;i++)if(v[i]<=v[lo])lo=i;
++  const ma=(k,i)=>i+1>=k?v.slice(i-k+1,i+1).reduce((s,x)=>s+x,0)/k:null;
++  const mas=Object.fromEntries([20,60,240].map(k=>{const m=ma(k,last);return [k,m==null?null:{value:m,diffPct:pct(v[last],m)}];}));
++  const from=Math.max(0,n-130),r2=x=>x==null?null:Math.round(x*100)/100;
++  return {status:'ok',date:d[last],close:v[last],observations:n,windowFrom:d[0],
++    high:{date:d[hi],value:v[hi]},drawdownPct:pct(v[last],v[hi]),recoverPct:pct(v[hi],v[last]),
++    lowSinceHigh:lo>hi?{date:d[lo],value:v[lo]}:null,reboundPct:lo>hi?pct(v[last],v[lo]):null,ma:mas,
++    chart:{dates:d.slice(from),close:v.slice(from).map(r2),ma20:d.slice(from).map((_,j)=>r2(ma(20,from+j))),ma60:d.slice(from).map((_,j)=>r2(ma(60,from+j))),ma240:d.slice(from).map((_,j)=>r2(ma(240,from+j)))},
++    source:entry?.source||null};
++}
++function marketOverviewRow(row,label){
++  if(!row||!Number.isFinite(row.value)||typeof row.date!=='string')return null;
++  const hist=[...new Map((Array.isArray(row.history)?row.history:[]).filter(r=>typeof r?.date==='string'&&r.date<=row.date&&Number.isFinite(r.value)).map(r=>[r.date,r.value])).entries()].sort((a,b)=>a[0].localeCompare(b[0]));
++  // 「約一個月前」：同一來源歷史裡往回第 20 筆（日資料）；歷史不夠就不給。
++  const ago=hist.length>=21&&hist.at(-1)[0]===row.date?{date:hist.at(-21)[0],value:hist.at(-21)[1]}:null;
++  return {id:row.id,label,value:row.value,date:row.date,unit:row.unit||null,status:row.status||null,stale:row.is_stale===true,ago,source:row.source||null};
++}
++async function marketOverviewResponse(env,ctx){
++  const [scores,cross,scanner,days]=await Promise.all([macroScoreSnapshot(env,ctx,{refresh:false}).catch(()=>null),readCrossMarketSnapshot(env,ctx).catch(()=>null),readRuntimeCache(env,MARKET_SCANNER_LATEST_KEY).catch(()=>null),macroScoreDays(env).catch(()=>[])]);
++  const rows=[...(scores?.macroState?.rows||[]),...(scores?.marketState?.rows||[])];
++  const indicators=MARKET_OVERVIEW_ROW_IDS.map(([id,label])=>marketOverviewRow(rows.find(r=>r.id===id),label)).filter(Boolean);
++  const scan=scanner?.payload,tw=(scores?.record?.models||[]).find(m=>m.market==='TW');
++  const holding=typeof ADVISORY_DECISION!=='undefined'?ADVISORY_DECISION.macroDirectionHolding(days):null;
++  return Response.json({version:'market-overview-v1',taiex:marketOverviewTaiex(cross?.markets?.TWSE_TAIEX),indicators,
++    breadth:scan?.date?{date:scan.date,advancers:scan.breadth?.advancers??null,decliners:scan.breadth?.decliners??null,unchanged:scan.breadth?.unchanged??null,aboveMa20Percent:scan.diffusion?.aboveMa20Percent??null,aboveMa60Percent:scan.diffusion?.aboveMa60Percent??null}:null,
++    macroScore:tw?{score:tw.score??null,light:tw.band?.light||null,coverage:tw.coverage??null,complete:tw.complete===true,asOf:tw.latest||null}:null,
++    holding:holding?{target:holding.target,status:holding.status,reason:holding.reason}:null},{headers:jsonHeaders});
++}
+ async function readSiteMainConclusion(env,symbol){
+   try{const saved=await readRuntimeCache(env,SITE_MAIN_CONCLUSION_KEY),row=saved?.payload?.symbols?.[symbol];return row&&typeof row==='object'?row:null;}catch{return null;}
+ }
+@@ -1610,7 +1654,9 @@ async function recordSiteMainConclusion(env,row,mc,runId,at){
+   const last=sameRun?(old.last||null):old?{status:old.status,label:old.label,asOf:old.asOf||null,at:old.at||null,runId:old.runId||null}:null;
+   const changed=Boolean(last?.status&&last.status!==mc.status);
+   const change=changed?{from:{status:last.status,label:last.label,asOf:last.asOf,at:last.at},at,runId}:old?.change&&old.change.runId!==runId?old.change:null;
+-  const entry={status:mc.status,label:mc.label,asOf:mc.asOf||null,at,runId,last,change};
++  // v266：結論表要顯示收盤與離停損線多遠（同一份主結論數字，只記錄）。
++  const num=x=>Number.isFinite(x)?Math.round(x*10000)/10000:null;
++  const entry={status:mc.status,label:mc.label,asOf:mc.asOf||null,at,runId,last,change,close:num(mc.close),stopMa20:num(mc.stop?.ma20),stopDistancePct:num(mc.stop?.distancePct),nextBreakBelow:num(mc.stop?.nextBreakBelow)};
+   const recorded=await writeRuntimeCache(env,SITE_MAIN_CONCLUSION_KEY,{symbols:{...all,[row.id]:entry}},365*86400000);
+   return {status:entry.status,label:entry.label,asOf:entry.asOf,name:row.name||null,changed,change,recorded:recorded===true,firstRecord:!last};
+ }
+@@ -1925,6 +1971,8 @@ export default {
+     if (path === '/api/watchlist') return siteWatchlistResponse(request, env);
+     if (path === '/api/automation/status' && request.method === 'GET') return pollSiteRefresh(request,env,ctx);
+     if (path === '/api/automation/history' && request.method === 'GET') return Response.json(await siteAutoRefreshHistory(env), { headers: jsonHeaders });
++    if (path === '/api/market-overview' && request.method === 'GET') return marketOverviewResponse(env, ctx);
++    if (path === '/api/main-conclusions' && request.method === 'GET') return mainConclusionsResponse(env);
+     if (path === '/api/market-scanner' && request.method === 'GET') return Response.json((await readRuntimeCache(env, MARKET_SCANNER_LATEST_KEY))?.payload || { status: 'waiting', sessions: 0, message: '首次整站排程抓取全市場行情快照後開始累積。' }, { headers: jsonHeaders });
+     if (path === '/api/official-data-tools' && request.method === 'GET') return Response.json(OFFICIAL_UPDATE_TOOLS,{headers:jsonHeaders});
+     if (path === '/api/market-source-audit' && request.method === 'GET') return Response.json((await readRuntimeCache(env, 'macro-metals-source-audit:v1'))?.payload || { checks: [], message: '尚未完成三來源快照核對。' }, { headers: jsonHeaders });
+diff --git a/worker/panel-display.js b/worker/panel-display.js
+index d48d8ce..cf53537 100644
+--- a/worker/panel-display.js
++++ b/worker/panel-display.js
+@@ -108,6 +108,7 @@ function renderMainConclusion(model){
+  for(const id of ['stockKeyStrip','stockCharts']){const el=document.getElementById(id);if(el?.replaceChildren){el.replaceChildren();el.hidden=true;}}   // v264：圖表也一樣
+  if(!mc||!report||model.symbol&&p.symbol&&p.symbol!==model.symbol)return;
+  renderStockVisuals(model,mc,p);
++ try{renderConclusionTable();}catch{}   // v266：剛算好的主結論同步到追蹤清單結論表
+  report.hidden=false;
+  const set=(id,text)=>{const node=document.getElementById(id);if(node)node.textContent=text;};
+  const rating=model.adaptiveRating;
+@@ -320,6 +321,84 @@ function initLossBudget(){
+  for(const input of Object.values(inputs))input.addEventListener('input',update);
+  box.append(form,out,note);section.append(box);update();
+ }
++// v266（擁有者 2026-12-01 22:05）：大盤只放數字（範本 2026-12-01）＋追蹤清單結論表。只顯示；資料全部來自網站既有來源，缺的就不顯示那一格。
++const ovMd=s=>typeof s==='string'&&s.length>=10?`${s.slice(5,7)}/${s.slice(8,10)}`:'';
++const ovSigned=(x,d=1)=>Number.isFinite(x)?`${x>0?'+':x<0?'−':''}${Math.abs(x).toFixed(d)}`:'缺值';
++const ovNum=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'缺值';
++function overviewSlot(id,after){
++ let el=document.getElementById(id);if(el?.parentNode)return el;
++ if(!after?.parentNode||typeof after.parentNode.insertBefore!=='function')return null;
++ el=document.createElement('section');el.id=id;after.parentNode.insertBefore(el,after.nextSibling||null);return el;
++}
++function drawTaiexChart(card,t){
++ const c=t.chart,n=c?.dates?.length||0;if(n<2)return;
++ const W=chartWidth(card,860),H=W<520?220:260,L=62,R=12,T=14,B=26,vals=[...c.close,...c.ma20,...c.ma60,...c.ma240].filter(Number.isFinite),range=niceRange(vals);if(!range)return;
++ const x=i=>L+(W-L-R)*i/(n-1),y=v=>T+(H-T-B)*(1-(v-range[0])/(range[1]-range[0]));
++ const svg=svgNode('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':`加權指數最近 ${n} 個交易日`});
++ for(let k=0;k<=3;k++){const v=range[0]+(range[1]-range[0])*k/3;svg.append(svgNode('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:'#1f3346','stroke-width':1}),svgNode('text',{x:L-6,y:y(v)+4,'text-anchor':'end','font-size':11,fill:'#8aa0b4'},Math.round(v).toLocaleString('en-US')));}
++ for(const i of [0,Math.floor((n-1)/2),n-1])svg.append(svgNode('text',{x:x(i),y:H-8,'text-anchor':i===0?'start':i===n-1?'end':'middle','font-size':11,fill:'#8aa0b4'},ovMd(c.dates[i])));
++ const line=(vals,color,width,dash)=>{const pts=vals.map((v,i)=>Number.isFinite(v)?`${x(i).toFixed(1)},${y(v).toFixed(1)}`:null).filter(Boolean);if(pts.length>1)svg.append(svgNode('polyline',{points:pts.join(' '),fill:'none',stroke:color,'stroke-width':width,...(dash?{'stroke-dasharray':dash}:{})}));};
++ line(c.ma240,'#9b7bff',1.4,'5 4');line(c.ma60,'#63a8ff',1.5);line(c.ma20,'#f5b942',1.5);line(c.close,'#e6edf3',2.2);
++ for(const [p,color,dy,label] of [[t.high,'#ff5c5c',-8,'高點'],[t.lowSinceHigh,'#2fd18b',18,'低點']]){const i=p?c.dates.indexOf(p.date):-1;if(i<0)continue;svg.append(svgNode('circle',{cx:x(i),cy:y(p.value),r:4,fill:color}),svgNode('text',{x:x(i),y:y(p.value)+dy,'text-anchor':i>n*0.8?'end':'middle','font-size':11,fill:color},`${label} ${ovMd(p.date)} ${Math.round(p.value).toLocaleString('en-US')}`));}
++ card.append(svg);
++}
++function renderMarketOverview(data){
++ const panel=typeof document.querySelector==='function'?document.querySelector('section.panel.macro'):null,title=panel?.children?.[0];
++ const host=overviewSlot('marketOverview',title);if(!host)return;host.className='market-overview';host.replaceChildren();
++ const t=data?.taiex,strip=document.createElement('div');strip.className='key-strip';
++ const months=t?.windowFrom?Math.max(1,Math.round((Date.parse(t.date)-Date.parse(t.windowFrom))/(30.44*86400000))):null;
++ const items=[];
++ if(t?.status==='ok'){
++  items.push([`加權指數（${ovMd(t.date)}）`,ovNum(t.close)],[`離${months?`近 ${months} 個月`:''}高點（${ovMd(t.high.date)}）`,`${ovSigned(t.drawdownPct)}%`],['回到高點要漲',`${ovSigned(t.recoverPct)}%`]);
++  if(t.lowSinceHigh)items.push([`從低點反彈（${ovMd(t.lowSinceHigh.date)}）`,`${ovSigned(t.reboundPct)}%`]);
++  for(const [k,label] of [[20,'20 日線'],[60,'60 日線'],[240,'年線（240 日）']])if(t.ma?.[k])items.push([label,`${Math.round(t.ma[k].value).toLocaleString('en-US')}（${ovSigned(t.ma[k].diffPct)}%）`]);
++ }
++ if(Number.isFinite(data?.holding?.target))items.push(['大盤持股建議',`${data.holding.target}%`]);
++ if(Number.isFinite(data?.macroScore?.score))items.push(['台股總經分數',`${data.macroScore.score}／100${data.macroScore.complete?'':'（資料未齊）'}`]);
++ for(const [a,b] of items){const box=document.createElement('div');const s1=document.createElement('span');s1.textContent=a;const s2=document.createElement('b');s2.textContent=b;box.append(s1,s2);strip.append(box);}
++ if(items.length)host.append(strip);
++ if(t?.status==='ok'&&t.chart?.dates?.length>1){
++  const card=chartCard(host,`加權指數｜最近 ${t.chart.dates.length} 個交易日`,[['加權指數','#e6edf3'],['20 日線','#f5b942'],['60 日線','#63a8ff'],['年線（240 日）','#9b7bff',true]],true);
++  drawTaiexChart(card,t);
++  const missing=[[60,'60 日線'],[240,'年線']].filter(([k])=>!t.ma?.[k]).map(([,l])=>l);
++  if(missing.length){const note=document.createElement('p');note.className='chart-note';note.textContent=`${missing.join('、')}：目前只有 ${t.observations} 個交易日的指數資料，還不夠算。`;card.append(note);}
++ }
++ const rows=[...(data?.indicators||[]).map(r=>{const d=Number.isFinite(r.ago?.value)?r.value-r.ago.value:null,isPct=r.unit==='%'||r.id==='BAMLH0A0HYM2'||r.id==='DGS10';
++  return [r.label,`${ovNum(r.value)}${isPct?'%':''}（${ovMd(r.date)}）${r.stale?' 舊資料':''}`,r.ago?`${ovNum(r.ago.value)}${isPct?'%':''}（${ovMd(r.ago.date)}）`:'—',d==null?'—':isPct?`${ovSigned(d,2)} 個百分點`:['VIXCLS'].includes(r.id)?ovSigned(d,2):`${ovSigned((r.value/r.ago.value-1)*100)}%`];})];
++ const b=data?.breadth;
++ if(b){const parts=[];if(Number.isFinite(b.advancers)&&Number.isFinite(b.decliners))parts.push(`上漲 ${b.advancers}／下跌 ${b.decliners} 家`);if(Number.isFinite(b.aboveMa20Percent))parts.push(`站上 20 日線 ${b.aboveMa20Percent.toFixed(1)}%`);if(Number.isFinite(b.aboveMa60Percent))parts.push(`站上 60 日線 ${b.aboveMa60Percent.toFixed(1)}%`);if(parts.length)rows.push([`全市場廣度`,`${parts.join('、')}（${ovMd(b.date)}）`,'—','—']);}
++ if(rows.length){
++  const card=document.createElement('div');card.className='chart-card overview-table';const table=document.createElement('table');
++  const head=document.createElement('tr');for(const h of ['指標','最新（日期）','約一個月前','變化']){const th=document.createElement('th');th.textContent=h;head.append(th);}table.append(head);
++  for(const r of rows){const tr=document.createElement('tr');r.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===1)td.className='ov-strong';tr.append(td);});table.append(tr);}
++  card.append(table);host.append(card);
++ }
++ host.hidden=!host.children?.length;
++}
++let mainConclusionRecords=null;
++const MC_ORDER={enter:0,watch:1,avoid:2,excluded:3};
++function renderConclusionTable(){
++ const grid=document.getElementById('stockGrid');if(!grid||typeof stocks==='undefined'||!Array.isArray(stocks)||!stocks.length)return;
++ const host=overviewSlot('conclusionTable',grid);if(!host)return;host.className='conclusion-table';host.replaceChildren();
++ const h=document.createElement('h4');h.textContent='追蹤清單結論';host.append(h);
++ const counts={},table=document.createElement('table'),head=document.createElement('tr');
++ for(const t of ['股票','主結論','收盤','離停損線（20 日線）','上次變化','資料']){const th=document.createElement('th');th.textContent=t;head.append(th);}table.append(head);
++ for(const s of stocks){
++  const live=typeof liveStockData!=='undefined'?liveStockData?.[s.id]?.masterModel?.report?.advisoryPanels?.mainConclusion:null,rec=mainConclusionRecords?.[s.id];
++  const mc=live?.status&&live.status!=='insufficient'?{label:live.label,status:live.status,close:live.close,dist:live.stop?.distancePct,src:'剛才計算'}:rec?{label:rec.label,status:rec.status,close:rec.close,dist:rec.stopDistancePct,src:`巡檢 ${ovMd(rec.at?new Date(Date.parse(rec.at)+8*3600000).toISOString():'')}`}:null;
++  const key=mc?mc.label:'尚未巡檢';counts[key]=(counts[key]||0)+1;
++  const tr=document.createElement('tr');
++  const cells=[`${s.name} ${s.id}`,mc?mc.label:'尚未巡檢',mc&&Number.isFinite(mc.close)?ovNum(mc.close):'—',mc&&Number.isFinite(mc.dist)?`${mc.dist<0?'線下 ':'線上 '}${Math.abs(mc.dist).toFixed(1)}%`:'—',rec?.change?.from&&rec.status===mc?.status?`${rec.change.from}→${rec.label}（${ovMd(new Date(Date.parse(rec.change.at)+8*3600000).toISOString())}）`:'—',mc?.src||'—'];
++  cells.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===1&&mc)td.className=`mc-${mc.status}`;tr.append(td);});table.append(tr);
++ }
++ const sum=document.createElement('p');sum.className='chart-note';sum.textContent=['可進場','觀望','避開','剔除','尚未巡檢'].filter(k=>counts[k]).map(k=>`${k} ${counts[k]}`).join('｜');
++ host.append(sum,table);
++}
++function initMarketOverview(){
++ if(typeof fetch!=='function')return;
++ fetch('/api/market-overview',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d)renderMarketOverview(d);}).catch(()=>{});
++ fetch('/api/main-conclusions',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{mainConclusionRecords=d?.symbols||{};renderConclusionTable();}).catch(()=>{});
++}
+ // v264（擁有者 2026-11-29 22:20）：預設只看重點；右上按鈕切換「顯示全部（含判斷過程）」。選擇記在這台瀏覽器（失敗就用預設），不影響任何資料。
+ const VIEW_MODE_KEY='tw-master-view';
+ function applyViewMode(full){
+@@ -341,5 +420,6 @@ function initViewMode(){
+ if(typeof document!=='undefined'&&document.documentElement?.classList&&typeof document.querySelector==='function'){
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initViewMode);else initViewMode();
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initLossBudget);else initLossBudget();
++ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initMarketOverview);else initMarketOverview();
+ }
+ /* ADVISORY_PANEL_DISPLAY_END */

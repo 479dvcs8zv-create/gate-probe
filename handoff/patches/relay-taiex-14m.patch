@@ -1,0 +1,66 @@
+diff --git a/scripts/sync_cross_market.py b/scripts/sync_cross_market.py
+index 2de674d..f77de17 100644
+--- a/scripts/sync_cross_market.py
++++ b/scripts/sync_cross_market.py
+@@ -78,14 +78,14 @@ def fetch_json(url):
+     return json.loads(fetch_text(url))
+ 
+ 
+-def unique_points(points):
++def unique_points(points, limit=100):
+     by_day = {}
+     for point in points:
+         if iso_date(point.get("date")) and number(point.get("value")) is not None and point["value"] > 0 and datetime.fromisoformat(point["available_at"]) <= NOW:
+             if point["date"] in by_day and by_day[point["date"]]["value"] != point["value"]:
+                 raise ValueError("conflicting duplicate closing price")
+             by_day[point["date"]] = point
+-    return sorted(by_day.values(), key=lambda p: p["date"])[-100:]
++    return sorted(by_day.values(), key=lambda p: p["date"])[-limit:]
+ 
+ 
+ def fred_history(sid):
+@@ -118,9 +118,15 @@ def twse_month(payload, source):
+     return points
+ 
+ 
++# 2026-12-01（擁有者「可以」；網站 v266 大盤數字區）：台股多抓到 14 個月，保留最近 300 個交易日，網站才算得出 60 日線、年線（240 日）和一年內高點。
++# 美股三個指數照舊 100 筆；FMTQIK 每個月一個網址，一次多 11 個請求。
++TW_MONTHS = 14
++TW_POINTS = 300
++
++
+ def taiwan_history():
+     points, warnings, sources = [], [], []
+-    for offset in range(3):
++    for offset in range(TW_MONTHS):
+         month = NOW.year * 12 + NOW.month - 1 - offset
+         y, m = divmod(month, 12)
+         compact = f"{y}{m + 1:02d}01"
+@@ -130,7 +136,7 @@ def taiwan_history():
+             sources.append(url)
+         except Exception as error:
+             warnings.append(f"{compact}: {error}")
+-    return {"history": unique_points(points), "source": sources[0] if sources else "https://www.twse.com.tw/", "sources": sources, "provider": "TWSE official FMTQIK | TAIEX price index", "market": "TW", "unit": "index_points", "warnings": warnings}
++    return {"history": unique_points(points, TW_POINTS), "source": sources[0] if sources else "https://www.twse.com.tw/", "sources": sources, "provider": "TWSE official FMTQIK | TAIEX price index", "market": "TW", "unit": "index_points", "warnings": warnings}
+ 
+ 
+ def parse_sox_nasdaq(body, source):
+diff --git a/tests/test_cross_market.py b/tests/test_cross_market.py
+index 29565b7..0d0c1e6 100644
+--- a/tests/test_cross_market.py
++++ b/tests/test_cross_market.py
+@@ -49,6 +49,14 @@ class HistoryContractTests(unittest.TestCase):
+         with self.assertRaises(ValueError):
+             cross.parse_sox_yahoo(payload, "https://query1.finance.yahoo.com/test")
+ 
++    def test_history_limit_default_and_taiwan(self):
++        points = [{"date": f"2025-{m:02d}-{d:02d}", "value": 100 + m + d, "available_at": "2025-01-01T05:30:00+00:00"} for m in range(1, 13) for d in range(1, 29)]
++        self.assertEqual(len(cross.unique_points(points)), 100)
++        kept = cross.unique_points(points, cross.TW_POINTS)
++        self.assertEqual(len(kept), 300)
++        self.assertEqual(kept[-1]["date"], "2025-12-28")
++        self.assertGreaterEqual(cross.TW_MONTHS * 20, 241, "14 個月足夠 241 個交易日（年線與前一日年線）")
++
+     def test_conflicting_duplicate_prices_rejected(self):
+         point = {"date": "2026-09-01", "value": 100, "available_at": "2026-09-01T05:30:00+00:00"}
+         with self.assertRaises(ValueError):
