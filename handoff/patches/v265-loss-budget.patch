@@ -1,0 +1,233 @@
+diff --git a/dist/index.html b/dist/index.html
+index b28bda7..ef8b32f 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -85,6 +85,12 @@ html:not(.full-view) #qualifiedChecklist{font-size:.88rem;line-height:1.65}
+ .chart-legend i{display:inline-block;width:14px;height:3px;margin-right:4px;vertical-align:middle}
+ .chart-note{font-size:.76rem;color:var(--muted);margin:6px 0 0}
+ @media(max-width:700px){.stock-charts{grid-template-columns:1fr}}
++.mc-meaning{background:#132638;border-left:3px solid #63a8ff;border-radius:6px;padding:6px 10px;margin:4px 0 10px;color:#d5e4ef}
++.loss-budget{margin:12px 0;padding:10px 12px;border:1px solid #23384d;border-radius:12px;background:#0d1824}.loss-budget summary{cursor:pointer;font-weight:700}
++.loss-budget-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
++.loss-budget-form label{display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--muted)}.loss-budget-form span{white-space:nowrap}
++.loss-budget-form input{width:72px;background:#0a1520;color:#e6edf3;border:1px solid #2b4a66;border-radius:6px;padding:4px 6px}
++.loss-budget-out{font-weight:700;color:#e6edf3}
+ .view-toggle{margin-left:auto;white-space:nowrap}
+ /* SIMPLE_VIEW_CSS_END */</style>
+ <!-- ADVISORY_PANEL_STYLE_END -->
+@@ -1015,6 +1021,9 @@ function renderMainConclusionChecklist(mc,history,holding){
+  const box=document.getElementById('qualifiedChecklist');if(!box)return;
+  box.replaceChildren();const checks=Array.isArray(mc?.checks)?mc.checks:[];
+  const mark=x=>x===true?'✓':x===false?'✗':'？',money=x=>Number.isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'缺值';
++ // v265（擁有者 2026-12-01「繼續支持」；參考文章「停止加碼、降低部位、完全離場是三種不同動作」）：主結論說的是「新錢」，已持有的看出場訊號。
++ const meaning=mainConclusionMeaning(mc?.status);
++ if(meaning){const p=document.createElement('p');p.className='mc-meaning';p.textContent=meaning;box.append(p);}
+  const groups=[['veto','否決紅線'],['trend','先看會不會避開（兩條都 ✗＝避開；只有 20 日線 ✗＝觀望）'],['entry','進場條件（4 條都 ✓、而且收盤在 20 日線上，才可進場）']];
+  for(const [group,title] of groups){
+   const rows=checks.filter(c=>c?.group===group);if(!rows.length)continue;
+@@ -1166,6 +1175,46 @@ function renderStockVisuals(model,mc,panels){
+   const note=document.createElement('p');note.className='chart-note';note.textContent=trend?.status==='ok'?`最新 ${gm.at(-1).label}：${trend.label}${good?'（第 47 輪：之後 60 日平均多 +2.4～2.6 個百分點）':''}`:`最新 ${gm.at(-1).label}：${gm.at(-1).margin.toFixed(1)}%`;card.append(note);}
+  charts.hidden=!charts.children?.length;
+ }
++// v265：主結論白話（只解釋已核准的規則，不新增判斷）。避開＝收盤同時在 20、60 日線下，所以出場訊號（跌破 20 日線）也已經出現。
++function mainConclusionMeaning(status){
++ return {enter:'可進場＝新錢可以買。買了之後，收盤跌破停損線（20 日線）就出場。',
++  watch:'觀望＝新錢先不買，等條件到齊。已經持有的，照停損線處理：收盤跌破 20 日線就出場。',
++  avoid:'避開＝新錢不要買。已經持有的，收盤已在 20 日線下，出場訊號已經出現。',
++  excluded:'剔除＝觸發否決紅線，新錢不要買；已經持有的，請重新評估要不要留。'}[status]||null;
++}
++// v265（擁有者 2026-12-01 21:41「繼續支持」；參考「大叔美股筆記」最大虧損預算）：純算術的壓力測試，只顯示、不存到網站。
++// 最高股票比例＝能接受的最大虧損 ÷（大盤再跌幅度 × 持股波動倍數）；組合約略損失＝股票比例 × 大盤跌幅 × 波動倍數。
++function maxLossBudget({maxLoss,drop,beta,stockPct}={}){
++ const ok=[maxLoss,drop,beta].every(x=>Number.isFinite(x)&&x>0);
++ const maxStock=ok?Math.min(100,maxLoss/(drop*beta)*100):null;
++ const stress=[10,20,30].map(d=>({drop:d,loss:Number.isFinite(stockPct)&&stockPct>=0&&Number.isFinite(beta)&&beta>0?stockPct*d*beta/100:null}));
++ return {maxStock,minCash:maxStock==null?null:100-maxStock,stress,over:maxStock!=null&&Number.isFinite(stockPct)&&stockPct>maxStock+1e-9};
++}
++const LOSS_BUDGET_KEY='tw-master-loss-budget';
++function lossBudgetText(r,stockPct){
++ if(r.maxStock==null)return '請輸入大於 0 的數字。';
++ const pct=x=>`${Number(x.toFixed(1))}%`;
++ const stress=r.stress.every(x=>x.loss!=null)?`目前股票 ${pct(stockPct)}：大盤再跌 10%／20%／30%，組合約跌 ${r.stress.map(x=>pct(x.loss)).join('／')}。`:'';
++ return `最高股票比例 ${pct(r.maxStock)}（現金至少 ${pct(r.minCash)}）。${stress}${r.over?'目前股票比例高於這個上限。':''}`;
++}
++function initLossBudget(){
++ const anchor=document.getElementById('macroScorecards'),section=anchor?.parentElement;
++ if(!section||typeof section.append!=='function'||document.getElementById('lossBudget')?.tagName==='DETAILS')return;
++ let saved={};try{saved=JSON.parse(localStorage.getItem(LOSS_BUDGET_KEY)||'{}')||{};}catch{saved={};}
++ const box=document.createElement('details');box.id='lossBudget';box.className='loss-budget';
++ const summary=document.createElement('summary');summary.textContent='最大虧損預算（算盤）：先算最多能放多少在股票';box.append(summary);
++ const form=document.createElement('div');form.className='loss-budget-form';const inputs={};
++ for(const [key,label,unit,def,min,max,step] of [['maxLoss','我最多能接受虧','%',15,1,90,1],['drop','假設大盤再跌','%',20,1,90,1],['beta','持股波動倍數','倍',1,0.1,3,0.1],['stockPct','目前股票比例','%',65,0,100,1]]){
++  const lab=document.createElement('label'),span=document.createElement('span'),input=document.createElement('input'),u=document.createElement('em');
++  span.textContent=label;input.type='number';input.min=String(min);input.max=String(max);input.step=String(step);input.id=`lossBudget_${key}`;
++  const v=Number(saved[key]);input.value=String(Number.isFinite(v)&&v>=min&&v<=max?v:def);u.textContent=unit;lab.append(span,input,u);form.append(lab);inputs[key]=input;
++ }
++ const out=document.createElement('p');out.className='loss-budget-out';
++ const note=document.createElement('p');note.className='tiny';note.textContent='壓力測試估算（損失 ≈ 股票比例 × 大盤跌幅 × 波動倍數），不是虧損上限保證；沒算槓桿、跳空和持股集中。大盤 ETF 約 1.0 倍、成長股約 1.5 倍（文章的假設）；個股的 Beta 可看補充觀測。只存在這台瀏覽器。';
++ const update=()=>{const v=Object.fromEntries(Object.entries(inputs).map(([k,i])=>[k,Number(i.value)]));try{localStorage.setItem(LOSS_BUDGET_KEY,JSON.stringify(v));}catch{}out.textContent=lossBudgetText(maxLossBudget(v),v.stockPct);};
++ for(const input of Object.values(inputs))input.addEventListener('input',update);
++ box.append(form,out,note);section.append(box);update();
++}
+ // v264（擁有者 2026-11-29 22:20）：預設只看重點；右上按鈕切換「顯示全部（含判斷過程）」。選擇記在這台瀏覽器（失敗就用預設），不影響任何資料。
+ const VIEW_MODE_KEY='tw-master-view';
+ function applyViewMode(full){
+@@ -1186,6 +1235,7 @@ function initViewMode(){
+ }
+ if(typeof document!=='undefined'&&document.documentElement?.classList&&typeof document.querySelector==='function'){
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initViewMode);else initViewMode();
++ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initLossBudget);else initLossBudget();
+ }
+ /* ADVISORY_PANEL_DISPLAY_END */
+ // v252（擁有者 2026-11-03 07:20「好」）：股災本益比參考價——後台算好，這裡只顯示；只作左側交易參考，不影響評級。
+diff --git a/package.json b/package.json
+index 6fef5da..c5edc7a 100644
+--- a/package.json
++++ b/package.json
+@@ -23,7 +23,7 @@
+     "test:c2": "node --test tests/valuation-divergence.test.mjs",
+     "test:owner-20261025": "node --test tests/three-questions.test.mjs tests/convertible-bonds.test.mjs tests/dollar-axis.test.mjs && node tests/ndc-export-orders.test.mjs",
+     "test:owner-bundle2": "node --test tests/owner-bundle2.test.mjs",
+-    "test:v235-hotfix": "node --test tests/v235-hotfix.test.mjs tests/v236-keepalive.test.mjs tests/v236-sources.test.mjs tests/v236-watchlist.test.mjs tests/v236-time-rules.test.mjs tests/v237-cb-relay.test.mjs tests/v237-fixes.test.mjs tests/v237-rules.test.mjs tests/v238-exit.test.mjs tests/v238-dollar.test.mjs tests/v239-fixes.test.mjs tests/v239-collector-utc.test.mjs tests/v240-shares.test.mjs tests/v240-dollar-macro.test.mjs tests/v241-compute-once.test.mjs tests/v243-stock-dedup.test.mjs tests/v244-patrol-summary.test.mjs tests/v245-finalize-wait.test.mjs tests/v246-dollar-channel.test.mjs tests/v247-gate-fold.test.mjs tests/v248-sources.test.mjs tests/reliability-20261030.test.mjs tests/v249-fixes.test.mjs tests/v250-relay-import.test.mjs tests/v251-analyst-not-used.test.mjs tests/v252-crash-reference.test.mjs tests/v254-imported-credit.test.mjs tests/v255-compact-status.test.mjs tests/v256-u6rate.test.mjs tests/v257-compact-quiet.test.mjs tests/v258-calendar-year.test.mjs tests/v259-recent-source-feed.test.mjs tests/v260-batch-poll.test.mjs tests/v261-display-panels.test.mjs tests/v262-main-conclusion.test.mjs tests/v263-checklist-poll.test.mjs tests/v264-simple-view.test.mjs"
++    "test:v235-hotfix": "node --test tests/v235-hotfix.test.mjs tests/v236-keepalive.test.mjs tests/v236-sources.test.mjs tests/v236-watchlist.test.mjs tests/v236-time-rules.test.mjs tests/v237-cb-relay.test.mjs tests/v237-fixes.test.mjs tests/v237-rules.test.mjs tests/v238-exit.test.mjs tests/v238-dollar.test.mjs tests/v239-fixes.test.mjs tests/v239-collector-utc.test.mjs tests/v240-shares.test.mjs tests/v240-dollar-macro.test.mjs tests/v241-compute-once.test.mjs tests/v243-stock-dedup.test.mjs tests/v244-patrol-summary.test.mjs tests/v245-finalize-wait.test.mjs tests/v246-dollar-channel.test.mjs tests/v247-gate-fold.test.mjs tests/v248-sources.test.mjs tests/reliability-20261030.test.mjs tests/v249-fixes.test.mjs tests/v250-relay-import.test.mjs tests/v251-analyst-not-used.test.mjs tests/v252-crash-reference.test.mjs tests/v254-imported-credit.test.mjs tests/v255-compact-status.test.mjs tests/v256-u6rate.test.mjs tests/v257-compact-quiet.test.mjs tests/v258-calendar-year.test.mjs tests/v259-recent-source-feed.test.mjs tests/v260-batch-poll.test.mjs tests/v261-display-panels.test.mjs tests/v262-main-conclusion.test.mjs tests/v263-checklist-poll.test.mjs tests/v264-simple-view.test.mjs tests/v265-loss-budget.test.mjs"
+   },
+   "devDependencies": {
+     "drizzle-kit": "0.31.10",
+diff --git a/tests/v265-loss-budget.test.mjs b/tests/v265-loss-budget.test.mjs
+new file mode 100644
+index 0000000..06e03c8
+--- /dev/null
++++ b/tests/v265-loss-budget.test.mjs
+@@ -0,0 +1,64 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import vm from 'node:vm';
++import { readFileSync } from 'node:fs';
++
++// v265（擁有者 2026-12-01 21:41「繼續支持」）：最大虧損預算算盤（純算術、只顯示）＋主結論白話（新錢看主結論、已持有看停損線）。
++
++const display=readFileSync(new URL('../worker/panel-display.js',import.meta.url),'utf8');
++class Element{constructor(tag='div'){this.tagName=tag.toUpperCase();this.children=[];this.style={};this.attributes={};this.dataset={};this.hidden=false;this.className='';this.listeners={};this.value='';}
++  append(...x){for(const c of x)if(c&&typeof c==='object')c.parentElement=this;this.children.push(...x);if(this.registry)for(const c of x)this.registry.walk(c);}
++  replaceChildren(...x){this.children=x;this.text='';}set textContent(v){this.text=String(v);this.children=[];}get textContent(){return (this.text||'')+this.children.map(x=>typeof x==='object'?x.textContent:String(x)).join('\n');}
++  setAttribute(k,v){this.attributes[k]=String(v);}addEventListener(k,f){(this.listeners[k]??=[]).push(f);}fire(k){for(const f of this.listeners[k]||[])f({target:this});}}
++function page(stored,blocked=false){
++  const nodes=new Map(),storage=new Map(stored?[['tw-master-loss-budget',stored]]:[]);
++  const walk=el=>{if(el.id)nodes.set(el.id,el);for(const c of el.children||[])if(typeof c==='object')walk(c);};
++  const section=new Element('section'),cards=new Element('div');cards.id='macroScorecards';section.registry={walk};section.append(cards);
++  const onDemand=new Set(['qualifiedChecklist','qualifiedReport','qualifiedStatus','qualifiedGrade','qualifiedPolicyNotice','qualifiedBasis','qualifiedConclusion','overallReportStatus','overallGate','advisoryPanels']);
++  const document={readyState:'complete',documentElement:{classList:{contains:()=>false,toggle(){}}},getElementById:id=>nodes.get(id)||(onDemand.has(id)?(nodes.set(id,new Element()),nodes.get(id)):null),createElement:t=>new Element(t),querySelector:()=>null,addEventListener(){}};
++  const localStorage=blocked?{getItem(){throw Error('blocked');},setItem(){throw Error('blocked');}}:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v))};
++  const context=vm.createContext({document,localStorage,console});vm.runInContext(display,context);
++  return {context,section,storage,nodes};
++}
++
++test('算式：和文章的表一樣（10%／20%／1.0 → 50%；15%／25%／1.5 → 40%；20%／30%／1.5 → 約 44%）',()=>{
++  const {context}=page();const f=x=>vm.runInContext(`maxLossBudget(${JSON.stringify(x)})`,context);
++  assert.equal(f({maxLoss:10,drop:20,beta:1}).maxStock,50);
++  assert.equal(f({maxLoss:15,drop:20,beta:1}).maxStock,75);
++  assert.ok(Math.abs(f({maxLoss:15,drop:25,beta:1.5}).maxStock-40)<1e-9);
++  assert.ok(Math.abs(f({maxLoss:20,drop:30,beta:1.5}).maxStock-44.444)<0.01);
++  assert.equal(f({maxLoss:50,drop:10,beta:1}).maxStock,100,'最多 100%');
++  const r=f({maxLoss:15,drop:20,beta:1.5,stockPct:65});
++  assert.deepEqual(JSON.parse(JSON.stringify(r.stress.map(x=>x.loss))),[9.75,19.5,29.25],'損失 ≈ 股票比例 × 大盤跌幅 × 波動倍數');
++  assert.equal(r.over,true,'65% 高於上限 50%');
++  assert.equal(f({maxLoss:0,drop:20,beta:1}).maxStock,null,'0 或缺值不算，不補預設');
++});
++
++test('網頁：算盤放在總經分數區，改數字就重算並記在這台瀏覽器；瀏覽器擋存取也照常算',()=>{
++  const p=page();
++  const box=p.section.children.find(x=>x.id==='lossBudget');assert.ok(box,'放在總經分數區');assert.equal(box.tagName,'DETAILS');
++  const out=box.children.find(x=>x.className==='loss-budget-out');
++  assert.equal(out.textContent,'最高股票比例 75%（現金至少 25%）。目前股票 65%：大盤再跌 10%／20%／30%，組合約跌 6.5%／13%／19.5%。');
++  const input=p.nodes.get('lossBudget_maxLoss');input.value='10';input.fire('input');
++  assert.match(out.textContent,/^最高股票比例 50%（現金至少 50%）。.*目前股票比例高於這個上限。$/);
++  assert.equal(JSON.parse(p.storage.get('tw-master-loss-budget')).maxLoss,10);
++  const again=page(JSON.stringify({maxLoss:10,drop:20,beta:1,stockPct:40}));
++  assert.match(again.section.children.find(x=>x.id==='lossBudget').textContent,/最高股票比例 50%.*目前股票 40%/);
++  const bad=page(JSON.stringify({maxLoss:999}));assert.equal(bad.nodes.get('lossBudget_maxLoss').value,'15','超出範圍的舊值不用');
++  assert.match(box.textContent,/不是虧損上限保證/);
++  const blocked=page(null,true),bout=blocked.section.children.find(x=>x.id==='lossBudget').children.find(x=>x.className==='loss-budget-out');
++  assert.match(bout.textContent,/^最高股票比例 75%/,'瀏覽器擋存取時用預設值照常算');
++  const bi=blocked.nodes.get('lossBudget_drop');bi.value='30';bi.fire('input');assert.match(bout.textContent,/^最高股票比例 50%/);
++});
++
++test('主結論白話：新錢看主結論；已持有看停損線（避開＝出場訊號已出現）',()=>{
++  const {context}=page();const m=s=>vm.runInContext(`mainConclusionMeaning(${JSON.stringify(s)})`,context);
++  assert.match(m('enter'),/^可進場＝新錢可以買。.*跌破停損線（20 日線）就出場/);
++  assert.match(m('watch'),/^觀望＝新錢先不買/);
++  assert.match(m('avoid'),/^避開＝新錢不要買。已經持有的，收盤已在 20 日線下，出場訊號已經出現。$/);
++  assert.match(m('excluded'),/^剔除＝觸發否決紅線/);
++  assert.equal(m('insufficient'),null,'資料不足不加說明');
++  context.model={symbol:'2618',report:{advisoryPanels:{symbol:'2618',mainConclusion:{status:'avoid',label:'避開',reason:'r',checks:[],rule:'r',backtest:'b',valuationNote:'v'}}}};
++  vm.runInContext('renderMainConclusion(model)',context);
++  assert.match(context.document.getElementById('qualifiedChecklist').textContent,/^避開＝新錢不要買/);
++});
+diff --git a/worker/panel-display.js b/worker/panel-display.js
+index a9a9c14..d48d8ce 100644
+--- a/worker/panel-display.js
++++ b/worker/panel-display.js
+@@ -126,6 +126,9 @@ function renderMainConclusionChecklist(mc,history,holding){
+  const box=document.getElementById('qualifiedChecklist');if(!box)return;
+  box.replaceChildren();const checks=Array.isArray(mc?.checks)?mc.checks:[];
+  const mark=x=>x===true?'✓':x===false?'✗':'？',money=x=>Number.isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'缺值';
++ // v265（擁有者 2026-12-01「繼續支持」；參考文章「停止加碼、降低部位、完全離場是三種不同動作」）：主結論說的是「新錢」，已持有的看出場訊號。
++ const meaning=mainConclusionMeaning(mc?.status);
++ if(meaning){const p=document.createElement('p');p.className='mc-meaning';p.textContent=meaning;box.append(p);}
+  const groups=[['veto','否決紅線'],['trend','先看會不會避開（兩條都 ✗＝避開；只有 20 日線 ✗＝觀望）'],['entry','進場條件（4 條都 ✓、而且收盤在 20 日線上，才可進場）']];
+  for(const [group,title] of groups){
+   const rows=checks.filter(c=>c?.group===group);if(!rows.length)continue;
+@@ -277,6 +280,46 @@ function renderStockVisuals(model,mc,panels){
+   const note=document.createElement('p');note.className='chart-note';note.textContent=trend?.status==='ok'?`最新 ${gm.at(-1).label}：${trend.label}${good?'（第 47 輪：之後 60 日平均多 +2.4～2.6 個百分點）':''}`:`最新 ${gm.at(-1).label}：${gm.at(-1).margin.toFixed(1)}%`;card.append(note);}
+  charts.hidden=!charts.children?.length;
+ }
++// v265：主結論白話（只解釋已核准的規則，不新增判斷）。避開＝收盤同時在 20、60 日線下，所以出場訊號（跌破 20 日線）也已經出現。
++function mainConclusionMeaning(status){
++ return {enter:'可進場＝新錢可以買。買了之後，收盤跌破停損線（20 日線）就出場。',
++  watch:'觀望＝新錢先不買，等條件到齊。已經持有的，照停損線處理：收盤跌破 20 日線就出場。',
++  avoid:'避開＝新錢不要買。已經持有的，收盤已在 20 日線下，出場訊號已經出現。',
++  excluded:'剔除＝觸發否決紅線，新錢不要買；已經持有的，請重新評估要不要留。'}[status]||null;
++}
++// v265（擁有者 2026-12-01 21:41「繼續支持」；參考「大叔美股筆記」最大虧損預算）：純算術的壓力測試，只顯示、不存到網站。
++// 最高股票比例＝能接受的最大虧損 ÷（大盤再跌幅度 × 持股波動倍數）；組合約略損失＝股票比例 × 大盤跌幅 × 波動倍數。
++function maxLossBudget({maxLoss,drop,beta,stockPct}={}){
++ const ok=[maxLoss,drop,beta].every(x=>Number.isFinite(x)&&x>0);
++ const maxStock=ok?Math.min(100,maxLoss/(drop*beta)*100):null;
++ const stress=[10,20,30].map(d=>({drop:d,loss:Number.isFinite(stockPct)&&stockPct>=0&&Number.isFinite(beta)&&beta>0?stockPct*d*beta/100:null}));
++ return {maxStock,minCash:maxStock==null?null:100-maxStock,stress,over:maxStock!=null&&Number.isFinite(stockPct)&&stockPct>maxStock+1e-9};
++}
++const LOSS_BUDGET_KEY='tw-master-loss-budget';
++function lossBudgetText(r,stockPct){
++ if(r.maxStock==null)return '請輸入大於 0 的數字。';
++ const pct=x=>`${Number(x.toFixed(1))}%`;
++ const stress=r.stress.every(x=>x.loss!=null)?`目前股票 ${pct(stockPct)}：大盤再跌 10%／20%／30%，組合約跌 ${r.stress.map(x=>pct(x.loss)).join('／')}。`:'';
++ return `最高股票比例 ${pct(r.maxStock)}（現金至少 ${pct(r.minCash)}）。${stress}${r.over?'目前股票比例高於這個上限。':''}`;
++}
++function initLossBudget(){
++ const anchor=document.getElementById('macroScorecards'),section=anchor?.parentElement;
++ if(!section||typeof section.append!=='function'||document.getElementById('lossBudget')?.tagName==='DETAILS')return;
++ let saved={};try{saved=JSON.parse(localStorage.getItem(LOSS_BUDGET_KEY)||'{}')||{};}catch{saved={};}
++ const box=document.createElement('details');box.id='lossBudget';box.className='loss-budget';
++ const summary=document.createElement('summary');summary.textContent='最大虧損預算（算盤）：先算最多能放多少在股票';box.append(summary);
++ const form=document.createElement('div');form.className='loss-budget-form';const inputs={};
++ for(const [key,label,unit,def,min,max,step] of [['maxLoss','我最多能接受虧','%',15,1,90,1],['drop','假設大盤再跌','%',20,1,90,1],['beta','持股波動倍數','倍',1,0.1,3,0.1],['stockPct','目前股票比例','%',65,0,100,1]]){
++  const lab=document.createElement('label'),span=document.createElement('span'),input=document.createElement('input'),u=document.createElement('em');
++  span.textContent=label;input.type='number';input.min=String(min);input.max=String(max);input.step=String(step);input.id=`lossBudget_${key}`;
++  const v=Number(saved[key]);input.value=String(Number.isFinite(v)&&v>=min&&v<=max?v:def);u.textContent=unit;lab.append(span,input,u);form.append(lab);inputs[key]=input;
++ }
++ const out=document.createElement('p');out.className='loss-budget-out';
++ const note=document.createElement('p');note.className='tiny';note.textContent='壓力測試估算（損失 ≈ 股票比例 × 大盤跌幅 × 波動倍數），不是虧損上限保證；沒算槓桿、跳空和持股集中。大盤 ETF 約 1.0 倍、成長股約 1.5 倍（文章的假設）；個股的 Beta 可看補充觀測。只存在這台瀏覽器。';
++ const update=()=>{const v=Object.fromEntries(Object.entries(inputs).map(([k,i])=>[k,Number(i.value)]));try{localStorage.setItem(LOSS_BUDGET_KEY,JSON.stringify(v));}catch{}out.textContent=lossBudgetText(maxLossBudget(v),v.stockPct);};
++ for(const input of Object.values(inputs))input.addEventListener('input',update);
++ box.append(form,out,note);section.append(box);update();
++}
+ // v264（擁有者 2026-11-29 22:20）：預設只看重點；右上按鈕切換「顯示全部（含判斷過程）」。選擇記在這台瀏覽器（失敗就用預設），不影響任何資料。
+ const VIEW_MODE_KEY='tw-master-view';
+ function applyViewMode(full){
+@@ -297,5 +340,6 @@ function initViewMode(){
+ }
+ if(typeof document!=='undefined'&&document.documentElement?.classList&&typeof document.querySelector==='function'){
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initViewMode);else initViewMode();
++ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initLossBudget);else initLossBudget();
+ }
+ /* ADVISORY_PANEL_DISPLAY_END */
