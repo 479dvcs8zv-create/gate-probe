@@ -1,6 +1,6 @@
 {
  "version": "fund-flow-v1",
- "generatedAt": "2026-12-02T19:07:31+08:00",
+ "generatedAt": "2026-12-02T20:16:40+08:00",
  "asOf": "2026-12-02",
  "window": {
   "days": 20,
@@ -270,6 +270,83 @@
    }
   ]
  },
+ "turnover": {
+  "from": "2026-11-26",
+  "to": "2026-12-02",
+  "groups": 27,
+  "top": [
+   {
+    "name": "半導體",
+    "share5": 36.3,
+    "share60": 36.61,
+    "change": -0.8
+   },
+   {
+    "name": "電子零組件",
+    "share5": 26.46,
+    "share60": 25.13,
+    "change": 5.3
+   },
+   {
+    "name": "電腦及週邊設備",
+    "share5": 6.42,
+    "share60": 6.77,
+    "change": -5.2
+   },
+   {
+    "name": "金融保險",
+    "share5": 5.02,
+    "share60": 3.0,
+    "change": 67.2
+   },
+   {
+    "name": "通信網路",
+    "share5": 4.43,
+    "share60": 3.0,
+    "change": 47.8
+   }
+  ],
+  "inflow": [
+   {
+    "name": "資訊服務",
+    "share5": 0.58,
+    "share60": 0.3,
+    "change": 93.3
+   },
+   {
+    "name": "金融保險",
+    "share5": 5.02,
+    "share60": 3.0,
+    "change": 67.2
+   },
+   {
+    "name": "航運",
+    "share5": 2.0,
+    "share60": 1.26,
+    "change": 58.7
+   }
+  ],
+  "outflow": [
+   {
+    "name": "化學工",
+    "share5": 0.26,
+    "share60": 0.66,
+    "change": -60.5
+   },
+   {
+    "name": "油電燃氣",
+    "share5": 0.16,
+    "share60": 0.38,
+    "change": -58.2
+   },
+   {
+    "name": "光電",
+    "share5": 3.74,
+    "share60": 7.49,
+    "change": -50.0
+   }
+  ]
+ },
  "stats": {
   "round62": {
    "corr2016": 0.54,
@@ -289,6 +366,28 @@
     0.67
    ],
    "decision": "not_supported"
+  },
+  "round64": {
+   "inflowHit5": [
+    0.495,
+    0.484
+   ],
+   "inflowMean5": [
+    0.06,
+    0.08
+   ],
+   "decision": "not_supported"
+  },
+  "round65": {
+   "outflowWeak10": [
+    0.595,
+    0.626
+   ],
+   "outflowMean10": [
+    -0.29,
+    -0.32
+   ],
+   "decision": "supported_in_sample"
   }
  },
  "errors": []
