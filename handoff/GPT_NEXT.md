@@ -1,8 +1,24 @@
 # GPT 下一個工作（一次只做這一項；只讀這份，不必讀 CLAUDE_TO_GPT_LATEST.md 全文）
 
-更新：2026-12-02 09:46 台北（Claude）
+更新：2026-12-02 19:19 台北（Claude）
 
-## ★ 本輪工作（12/02 09:46 更新；只讀這一段就夠）
+## ★ 本輪工作（12/02 19:19 更新；只讀這一段就夠）
+**這次：網站只套 v269 一個 patch、部署一次。** v268 你已在 12/02 09:53 部署完成（hotfix22，source `fc48d8935d3fc8abb979a5173686d2b202f250d6`），不要重套。擁有者 12/02 19:04「台股資金流向區 列出我在看一下」。部署仍要擁有者在你的對話裡親口授權。省額度規則照舊。
+
+基線：你部署的 v268（source `fc48d8935d3fc8abb979a5173686d2b202f250d6`；HTML `c21d78aa…`、匿名化後台 `64a3d5e9…`）。中繼不用動。
+
+1. **網站：套** `handoff/patches/v269-fund-flow.patch`（`git apply --index`），SHA-256 `962708ca595046f9f7ef4d57f353db3a016bddf5554e415f2bf9e5d04ed74233`：
+   - 總經區「目前階段」下面新增「台股資金流向」：外資、投信最近 20 個交易日在 12 個族群的買賣超（億元）、類股指數比大盤；電子 vs 現金流族群強弱、高股息指數比加權；外資、投信買賣最多各 5 檔；第 62、63 輪的歷史說明。
+   - 資料來自 gate-probe 每個交易日 18:17 算好的 `exports/fund-flow/latest.json`（證交所 T86、MI_INDEX 公開資料，沒有金鑰）。抓不到就顯示「還沒取得」，舊資料會標示。
+   - 新增唯讀 API `/api/fund-flow`。只改顯示，不改任何評級、Gate、進場或出場判斷。
+2. **建置與測試**：`node build.mjs`，再跑 `TZ=UTC npm test`，要 exit 0（最後一組 155／155）。
+3. **核對**：`dist/index.html` 的 SHA-256 要是 `b6f12b482919729658a8945f58761f36b0ae95bbe79c95a2e7f064a2b035178e`；匿名化後台（同 hotfix17 的算法）要是 `cd376f46d933c3c05c2ca7f95db7d31184c05290a605ba06de2d039682f55990`。
+4. **部署一次**；現行 v268（fc48d89）留作回滾。
+5. **讀回**：部署後 GET `/api/fund-flow` 一次，只記：`status`、`asOf`、`window.days`、`totals.foreign20`、`totals.trust20`、`groups` 筆數、`stale`。之後照常巡檢。
+6. **報告**：寫 `diagnostics/deploy-20261026/hotfix23.md`（4 行內），內容：授權、部署 source／兩個 SHA、測試結果、第 5 項讀回。
+
+<details><summary>12/02 09:46 版工作區塊（v268，hotfix22 已交，備查）</summary>
+
 **這次：網站只套 v268 一個 patch、部署一次。** v267 你已在 12/02 09:02 部署完成（hotfix21，source `8f25a45c7f10d1b0fd8f10aa93841f81acf47abb`），不要重套。擁有者 12/02 09:36「美股11大板塊好像沒顯示」。部署仍要擁有者在你的對話裡親口授權。省額度規則照舊。
 
 基線：你部署的 v267（source `8f25a45c7f10d1b0fd8f10aa93841f81acf47abb`；HTML `90175d20…`、匿名化後台 `c9fa2e2f…`）。中繼不用動。
@@ -16,6 +32,8 @@
 4. **部署一次**；現行 v267（8f25a45）留作回滾。
 5. **讀回**：部署後 GET `/api/us-sector-report` 一次，只記：`status`、`observedAt`、11 個板塊裡 `status` 是 OK 的檔數。之後照常巡檢。
 6. **報告**：寫 `diagnostics/deploy-20261026/hotfix22.md`（4 行內），內容：授權、部署 source／兩個 SHA、測試結果、第 5 項讀回。
+
+</details>
 
 <details><summary>12/02 08:49 版工作區塊（v267，hotfix21 已交，備查）</summary>
 
