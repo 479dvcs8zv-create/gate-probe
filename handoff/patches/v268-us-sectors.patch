@@ -1,0 +1,171 @@
+diff --git a/dist/index.html b/dist/index.html
+index a61d29e..ad6396f 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -61,7 +61,7 @@
+ /* v264（擁有者 2026-11-29 22:20「畫面整理乾淨…只顯示正確資料，其他經過都收在後台」）：預設精簡顯示；按右上「顯示全部」才看判斷過程、Gate、來源與診斷。只藏顯示，不改任何資料或判斷。 */
+ html:not(.full-view) .summary,html:not(.full-view) .top .stamp,
+ html:not(.full-view) #siteAutomationMeta,html:not(.full-view) .macro>h4.macro-label,html:not(.full-view) #usIndexMeta,html:not(.full-view) #usIndices,
+-html:not(.full-view) #usSectorSection,html:not(.full-view) #marketMeta,html:not(.full-view) #marketIndicators,html:not(.full-view) #dollarIndexCard,
++html:not(.full-view) #usSectorMethod,html:not(.full-view) #marketMeta,html:not(.full-view) #marketIndicators,html:not(.full-view) #dollarIndexCard,
+ html:not(.full-view) #macroDerived,html:not(.full-view) #expandedMacroMeta,html:not(.full-view) .macro>details,
+ html:not(.full-view) .macro-score-section .score-head p,html:not(.full-view) .macro-score-section>p.score-method,
+ html:not(.full-view) #macroScorecards>article:nth-of-type(n+3),html:not(.full-view) #macroScorecards .score-coverage,html:not(.full-view) #macroScorecards .score-note,
+@@ -98,6 +98,7 @@ html:not(.full-view) #qualifiedChecklist{font-size:.88rem;line-height:1.65}
+ .stage-stat{font-size:.8rem;color:#f5d27a;margin:0 0 6px}.stage-list{list-style:none;margin:0;padding:0;font-size:.8rem;color:var(--muted);line-height:1.6}.stage-list li.on{color:#ffb3b3}
+ .macro ol.stage-track{list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:10px 0 6px;padding:0}.macro .stage-track li{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:6px 2px;border-radius:8px;background:#0d1824;border:1px solid #23384d;color:var(--muted);font-size:.78rem;text-align:center;line-height:1.3}
+ .stage-track li.tw{background:#3a2a10;border-color:#f5d27a;color:#fff;font-weight:700}.stage-track li.us:not(.tw){border-color:#7fb0e0;color:#d5e4ef}.stage-track li b{font-size:1rem;font-weight:inherit}.stage-track em{display:block;font-style:normal;font-size:.7rem;color:#f5d27a}.stage-track li.us:not(.tw) em{color:#7fb0e0}
++.us-sector-summary{margin:6px 0 8px;font-size:.85rem;line-height:1.6;color:#f5e3b0}.us-sector-summary:empty{display:none}
+ .stage-meaning{margin:4px 0 6px;font-size:.88rem;color:#f5e3b0}.stage-list li.more{display:none}
+ html:not(.full-view) .stage-list li.off{display:none}html:not(.full-view) .stage-list li.more{display:list-item}
+ .market-overview{margin:6px 0 14px}.market-overview .key-strip{grid-template-columns:repeat(auto-fit,minmax(136px,1fr))}.market-overview .key-strip b{white-space:normal;font-size:.98rem}
+@@ -142,6 +143,7 @@ html:not(.full-view) #macroMeta,html:not(.full-view) #macroFive,html:not(.full-v
+       <h4 class="macro-label" id="usSectorTitle">美股 11 大板塊｜相對 SPY 強弱</h4>
+       <p class="macro-meta" id="usSectorMeta" role="status">板塊資料獨立載入中；不必等待個股報告。</p>
+       <p class="tiny" id="usSectorBenchmark">SPY 5D／10D／20D 價格報酬：UNKNOWN。</p>
++      <p class="us-sector-summary" id="usSectorSummary"></p>
+       <table class="us-sector-table" aria-describedby="usSectorMethod"><caption>相對 SPY 的價格報酬差｜單位：個百分點</caption><thead><tr><th scope="col">板塊／ETF</th><th scope="col">5D</th><th scope="col">10D</th><th scope="col">20D</th></tr></thead><tbody id="usSectorRows">
+         <tr><th scope="row">資訊科技<small>XLK</small></th><td class="sector-unknown">UNKNOWN</td><td class="sector-unknown">UNKNOWN</td><td class="sector-unknown">UNKNOWN</td></tr>
+         <tr><th scope="row">通訊服務<small>XLC</small></th><td class="sector-unknown">UNKNOWN</td><td class="sector-unknown">UNKNOWN</td><td class="sector-unknown">UNKNOWN</td></tr>
+@@ -1355,6 +1357,20 @@ function renderMarketStage(d){
+  if(d.futures)host.append(stageEl('p',`外資台指期淨${d.futures.netContracts<0?'空':'多'}單 ${Math.abs(d.futures.netContracts).toLocaleString('en-US')} 口（${ovMd(d.futures.date)}）${d.futures.over90k?'，超過 9 萬口':''}；只列數字（資料從 2018 年起，樣本不足）。`,'chart-note'));
+  host.append(stageEl('p',`${d.stage?.note||''}；注意清單、經濟情境、轉折訊號附回測（第 58～60 輪）。都不是買賣建議。資料 ${d.asOf}${d.stale?'（舊資料，最新一次更新失敗）':''}。`,'chart-note'));
+ }
++// v268（擁有者 2026-12-02 09:36「美股11大板塊好像沒顯示」）：精簡畫面也顯示 11 大板塊表（v264 收起來了）；表上加兩行：
++// 20 天比 SPY 最強／最弱的板塊、攻擊型減防守型（第 58 輪 C1 同一算法）。只是排名和數字，不加分、不改判斷。
++const SECTOR_NAMES=[['XLK','資訊科技'],['XLC','通訊服務'],['XLY','非必需消費'],['XLP','必需消費'],['XLF','金融'],['XLI','工業'],['XLV','醫療保健'],['XLE','能源'],['XLB','原物料'],['XLU','公用事業'],['XLRE','房地產']];
++const SECTOR_ATTACK=['XLK','XLY','XLC','XLI','XLF','XLE','XLB'],SECTOR_DEFENSE=['XLP','XLU','XLV','XLRE'];
++function renderUSSectorSummary(context){
++ const host=document.getElementById('usSectorSummary');if(!host)return;host.replaceChildren();
++ const rows=[];
++ for(const [id,name] of SECTOR_NAMES){const d=context?.sectors?.[id],v=d?.status==='OK'&&context?.observedAt&&d.observedAt===context.observedAt?d.relative?.return20d:null;if(typeof v==='number'&&Number.isFinite(v))rows.push({id,name,v});}
++ if(rows.length<6){if(context?.observedAt||context?.status)host.append(stageEl('span',`板塊資料只有 ${rows.length}/11 檔可用，暫不排名。`));return;}
++ rows.sort((a,b)=>b.v-a.v);const fmt=r=>`${r.name} ${ovSigned(r.v,1)}`;
++ host.append(stageEl('span',`20 天比 SPY 強：${rows.slice(0,3).map(fmt).join('、')}｜最弱：${rows.slice(-3).reverse().map(fmt).join('、')}（${ovMd(context.observedAt)} 收盤，個百分點）`));
++ const avg=ids=>{const x=rows.filter(r=>ids.includes(r.id)).map(r=>r.v);return x.length?{n:x.length,v:x.reduce((a,b)=>a+b,0)/x.length}:null;},a=avg(SECTOR_ATTACK),d=avg(SECTOR_DEFENSE);
++ if(a&&d&&a.n>=5&&d.n>=3){const diff=a.v-d.v;host.append(stageEl('br'),stageEl('span',`攻擊型平均 − 防守型平均（20 天）：${ovSigned(diff,2)} 個百分點 → ${diff>0?'資金偏攻擊':'資金偏防守'}（第 58 輪：這個數字對台股之後 60 天沒有預測力，只看美股資金大方向）`));}
++}
+ let mainConclusionRecords=null;
+ const MC_ORDER={enter:0,watch:1,avoid:2,excluded:3};
+ function renderConclusionTable(){
+@@ -1511,6 +1527,7 @@ function renderUSSectorReport(context={}){
+  meta.textContent=`可用板塊 ${available}/11｜分析日 ${context.observedAt||'UNKNOWN'}｜資料池最新 ${context.latestSourceObservedAt||'UNKNOWN'}｜擷取 ${at}（台灣）${state}`;
+  const base=context.benchmarkReturns;
+  if(benchmark)benchmark.textContent=`SPY 5D／10D／20D 價格報酬：${[5,10,20].map(n=>base?.status==='OK'&&base.observedAt===context.observedAt&&typeof base['return'+n+'d']==='number'&&Number.isFinite(base['return'+n+'d'])?`${base['return'+n+'d']>0?'+':''}${base['return'+n+'d'].toFixed(2)}%`:'UNKNOWN').join('／')}。`;
++ if(typeof renderUSSectorSummary==='function')renderUSSectorSummary(context);
+ }
+ function scheduleUSSectorRetry(){
+  if(usSectorRetryTimer)clearTimeout(usSectorRetryTimer);
+diff --git a/package.json b/package.json
+index 6d73984..e2c6385 100644
+--- a/package.json
++++ b/package.json
+@@ -23,7 +23,7 @@
+     "test:c2": "node --test tests/valuation-divergence.test.mjs",
+     "test:owner-20261025": "node --test tests/three-questions.test.mjs tests/convertible-bonds.test.mjs tests/dollar-axis.test.mjs && node tests/ndc-export-orders.test.mjs",
+     "test:owner-bundle2": "node --test tests/owner-bundle2.test.mjs",
+-    "test:v235-hotfix": "node --test tests/v235-hotfix.test.mjs tests/v236-keepalive.test.mjs tests/v236-sources.test.mjs tests/v236-watchlist.test.mjs tests/v236-time-rules.test.mjs tests/v237-cb-relay.test.mjs tests/v237-fixes.test.mjs tests/v237-rules.test.mjs tests/v238-exit.test.mjs tests/v238-dollar.test.mjs tests/v239-fixes.test.mjs tests/v239-collector-utc.test.mjs tests/v240-shares.test.mjs tests/v240-dollar-macro.test.mjs tests/v241-compute-once.test.mjs tests/v243-stock-dedup.test.mjs tests/v244-patrol-summary.test.mjs tests/v245-finalize-wait.test.mjs tests/v246-dollar-channel.test.mjs tests/v247-gate-fold.test.mjs tests/v248-sources.test.mjs tests/reliability-20261030.test.mjs tests/v249-fixes.test.mjs tests/v250-relay-import.test.mjs tests/v251-analyst-not-used.test.mjs tests/v252-crash-reference.test.mjs tests/v254-imported-credit.test.mjs tests/v255-compact-status.test.mjs tests/v256-u6rate.test.mjs tests/v257-compact-quiet.test.mjs tests/v258-calendar-year.test.mjs tests/v259-recent-source-feed.test.mjs tests/v260-batch-poll.test.mjs tests/v261-display-panels.test.mjs tests/v262-main-conclusion.test.mjs tests/v263-checklist-poll.test.mjs tests/v264-simple-view.test.mjs tests/v265-loss-budget.test.mjs tests/v266-market-overview.test.mjs tests/v267-market-stage.test.mjs"
++    "test:v235-hotfix": "node --test tests/v235-hotfix.test.mjs tests/v236-keepalive.test.mjs tests/v236-sources.test.mjs tests/v236-watchlist.test.mjs tests/v236-time-rules.test.mjs tests/v237-cb-relay.test.mjs tests/v237-fixes.test.mjs tests/v237-rules.test.mjs tests/v238-exit.test.mjs tests/v238-dollar.test.mjs tests/v239-fixes.test.mjs tests/v239-collector-utc.test.mjs tests/v240-shares.test.mjs tests/v240-dollar-macro.test.mjs tests/v241-compute-once.test.mjs tests/v243-stock-dedup.test.mjs tests/v244-patrol-summary.test.mjs tests/v245-finalize-wait.test.mjs tests/v246-dollar-channel.test.mjs tests/v247-gate-fold.test.mjs tests/v248-sources.test.mjs tests/reliability-20261030.test.mjs tests/v249-fixes.test.mjs tests/v250-relay-import.test.mjs tests/v251-analyst-not-used.test.mjs tests/v252-crash-reference.test.mjs tests/v254-imported-credit.test.mjs tests/v255-compact-status.test.mjs tests/v256-u6rate.test.mjs tests/v257-compact-quiet.test.mjs tests/v258-calendar-year.test.mjs tests/v259-recent-source-feed.test.mjs tests/v260-batch-poll.test.mjs tests/v261-display-panels.test.mjs tests/v262-main-conclusion.test.mjs tests/v263-checklist-poll.test.mjs tests/v264-simple-view.test.mjs tests/v265-loss-budget.test.mjs tests/v266-market-overview.test.mjs tests/v267-market-stage.test.mjs tests/v268-us-sectors.test.mjs"
+   },
+   "devDependencies": {
+     "drizzle-kit": "0.31.10",
+diff --git a/tests/v264-simple-view.test.mjs b/tests/v264-simple-view.test.mjs
+index b8bca68..aaab619 100644
+--- a/tests/v264-simple-view.test.mjs
++++ b/tests/v264-simple-view.test.mjs
+@@ -12,10 +12,11 @@ const css=html.match(/<style>\/\* SIMPLE_VIEW_CSS_START \*\/([\s\S]*?)\/\* SIMPL
+ test('精簡樣式只在 html 沒有 full-view 時生效；藏判斷過程、Gate、來源與診斷，留主結論、總經燈號、追蹤清單、財報數字',()=>{
+   assert.ok(css,'有標記的精簡樣式區塊');
+   const hidden=css.slice(0,css.indexOf('{display:none!important}'));
+-  for(const sel of ['#gateList','#advisoryPanels','#overallReport','#qualifiedBasis','#qualifiedLimitDetails','#usSectorSection','#marketIndicators','#valuationCalculator','#financialAnalysisPanel','.source-panel','#clientDiagnostics','.macro>details'])
++  for(const sel of ['#gateList','#advisoryPanels','#overallReport','#qualifiedBasis','#qualifiedLimitDetails','#usSectorMethod','#marketIndicators','#valuationCalculator','#financialAnalysisPanel','.source-panel','#clientDiagnostics','.macro>details'])
+     assert.ok(hidden.includes(`html:not(.full-view) ${sel}`),sel);
+   // v266（擁有者 2026-12-01 22:05）：總經五行摘要與分數卡的文字判讀也收起來，分數與持股建議改在大盤數字區（見 v266 測試）。
+-  for(const keep of ['#qualifiedReport,','#qualifiedChecklist,','#qualifiedGrade','#stockGrid','#metrics,','#quality,'])
++  // v268（擁有者 2026-12-02 09:36「美股11大板塊好像沒顯示」）：11 大板塊表改回精簡畫面也顯示，只收說明文字（#usSectorMethod）。
++  for(const keep of ['#qualifiedReport,','#qualifiedChecklist,','#qualifiedGrade','#stockGrid','#metrics,','#quality,','#usSectorSection,'])
+     assert.ok(!hidden.includes(`html:not(.full-view) ${keep}`),`不藏 ${keep}`);
+   assert.ok(css.includes('#macroScorecards>article:nth-of-type(n+3)'),'只留台股、美股兩張分數卡');
+   assert.ok(css.includes('[data-missing="1"]{display:none!important}'),'沒有數字的卡片在精簡顯示不出現');
+diff --git a/tests/v268-us-sectors.test.mjs b/tests/v268-us-sectors.test.mjs
+new file mode 100644
+index 0000000..8474287
+--- /dev/null
++++ b/tests/v268-us-sectors.test.mjs
+@@ -0,0 +1,51 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import vm from 'node:vm';
++import { readFileSync } from 'node:fs';
++
++// v268（擁有者 2026-12-02 09:36「美股11大板塊好像沒顯示」）：精簡畫面也顯示 11 大板塊表，表上加最強／最弱和攻守差兩行。只顯示。
++
++const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
++const css=html.match(/<style>\/\* SIMPLE_VIEW_CSS_START \*\/([\s\S]*?)\/\* SIMPLE_VIEW_CSS_END \*\/<\/style>/)?.[1]||'';
++
++test('精簡畫面：11 大板塊區不收起來，只收說明文字；摘要行放在板塊區裡、由原本的板塊繪製呼叫',()=>{
++  const hidden=css.slice(0,css.indexOf('{display:none!important}'));
++  assert.ok(!hidden.includes('#usSectorSection'),'板塊區不藏');
++  assert.ok(hidden.includes('html:not(.full-view) #usSectorMethod'),'說明文字收進「顯示全部」');
++  const block=html.match(/<!-- US_SECTOR_DISPLAY_START -->([\s\S]*?)<!-- US_SECTOR_DISPLAY_END -->/)[1];
++  assert.ok(block.indexOf('id="usSectorSummary"')>block.indexOf('id="usSectorBenchmark"')&&block.indexOf('id="usSectorSummary"')<block.indexOf('<table'),'摘要在 SPY 那一行和表格之間');
++  assert.match(html,/function renderUSSectorReport\(context=\{\}\)\{[\s\S]*?if\(typeof renderUSSectorSummary==='function'\)renderUSSectorSummary\(context\);\n\}/);
++});
++
++class El{constructor(t='div'){this.tagName=t.toUpperCase();this.children=[];this.className='';}
++  append(...x){this.children.push(...x);}replaceChildren(...x){this.children=x;this.text='';}
++  set textContent(v){this.text=String(v);this.children=[];}get textContent(){return (this.text||'')+this.children.map(x=>x.tagName==='BR'?'\n':x.textContent).join('');}}
++function page(){
++  const host=new El('p');
++  const document={getElementById:id=>id==='usSectorSummary'?host:null,createElement:t=>new El(t),querySelector:()=>null};
++  const context=vm.createContext({document,console});vm.runInContext(readFileSync(new URL('../worker/panel-display.js',import.meta.url),'utf8'),context);
++  return {context,host};
++}
++const REL={XLK:-3.247,XLC:12.338,XLY:4.486,XLP:1.394,XLF:0.484,XLI:1.918,XLV:-0.329,XLE:-4.451,XLB:-1.935,XLU:2.239,XLRE:1.552};
++const ctx=(over={})=>({status:'OK',observedAt:'2026-12-01',sectors:Object.fromEntries(Object.entries(REL).map(([id,v])=>[id,{status:'OK',observedAt:'2026-12-01',relative:{return5d:0,return10d:0,return20d:v},...(over[id]||{})}]))});
++
++test('摘要：照 20 天相對 SPY 排前三、後三；攻擊型平均減防守型平均（第 58 輪 C1 同算法），附回測說明',()=>{
++  const p=page();p.context.c=ctx();vm.runInContext('renderUSSectorSummary(c)',p.context);
++  const text=p.host.textContent;
++  assert.match(text,/^20 天比 SPY 強：通訊服務 \+12\.3、非必需消費 \+4\.5、公用事業 \+2\.2｜最弱：能源 −4\.5、資訊科技 −3\.2、原物料 −1\.9（12\/01 收盤，個百分點）/);
++  const att=['XLK','XLY','XLC','XLI','XLF','XLE','XLB'].reduce((a,k)=>a+REL[k],0)/7,def=['XLP','XLU','XLV','XLRE'].reduce((a,k)=>a+REL[k],0)/4;
++  assert.match(text,new RegExp(`攻擊型平均 − 防守型平均（20 天）：\\+${(att-def).toFixed(2)} 個百分點 → 資金偏攻擊（第 58 輪：這個數字對台股之後 60 天沒有預測力`));
++});
++
++test('摘要：觀測日不同、狀態不是 OK 或沒有數字的板塊不算；可用不到 6 檔就不排名；攻擊型不到 5 檔就不算攻守差',()=>{
++  const p=page();
++  p.context.c=ctx({XLC:{observedAt:'2026-11-28'},XLY:{status:'UNKNOWN'},XLK:{relative:{return20d:null}}});
++  vm.runInContext('renderUSSectorSummary(c)',p.context);
++  assert.doesNotMatch(p.host.textContent,/通訊服務|非必需消費|資訊科技/,'不一致的板塊不進排名');
++  assert.doesNotMatch(p.host.textContent,/攻擊型平均/,'攻擊型只剩 4 檔，不算攻守差');
++  const few=ctx();for(const id of ['XLK','XLC','XLY','XLP','XLF','XLI'])few.sectors[id].status='UNKNOWN';
++  p.context.c=few;vm.runInContext('renderUSSectorSummary(c)',p.context);
++  assert.equal(p.host.textContent,'板塊資料只有 5/11 檔可用，暫不排名。');
++  p.context.c={};vm.runInContext('renderUSSectorSummary(c)',p.context);
++  assert.equal(p.host.textContent,'','還沒載入時不顯示');
++});
+diff --git a/worker/panel-display.js b/worker/panel-display.js
+index 26eb109..cdbb73f 100644
+--- a/worker/panel-display.js
++++ b/worker/panel-display.js
+@@ -444,6 +444,20 @@ function renderMarketStage(d){
+  if(d.futures)host.append(stageEl('p',`外資台指期淨${d.futures.netContracts<0?'空':'多'}單 ${Math.abs(d.futures.netContracts).toLocaleString('en-US')} 口（${ovMd(d.futures.date)}）${d.futures.over90k?'，超過 9 萬口':''}；只列數字（資料從 2018 年起，樣本不足）。`,'chart-note'));
+  host.append(stageEl('p',`${d.stage?.note||''}；注意清單、經濟情境、轉折訊號附回測（第 58～60 輪）。都不是買賣建議。資料 ${d.asOf}${d.stale?'（舊資料，最新一次更新失敗）':''}。`,'chart-note'));
+ }
++// v268（擁有者 2026-12-02 09:36「美股11大板塊好像沒顯示」）：精簡畫面也顯示 11 大板塊表（v264 收起來了）；表上加兩行：
++// 20 天比 SPY 最強／最弱的板塊、攻擊型減防守型（第 58 輪 C1 同一算法）。只是排名和數字，不加分、不改判斷。
++const SECTOR_NAMES=[['XLK','資訊科技'],['XLC','通訊服務'],['XLY','非必需消費'],['XLP','必需消費'],['XLF','金融'],['XLI','工業'],['XLV','醫療保健'],['XLE','能源'],['XLB','原物料'],['XLU','公用事業'],['XLRE','房地產']];
++const SECTOR_ATTACK=['XLK','XLY','XLC','XLI','XLF','XLE','XLB'],SECTOR_DEFENSE=['XLP','XLU','XLV','XLRE'];
++function renderUSSectorSummary(context){
++ const host=document.getElementById('usSectorSummary');if(!host)return;host.replaceChildren();
++ const rows=[];
++ for(const [id,name] of SECTOR_NAMES){const d=context?.sectors?.[id],v=d?.status==='OK'&&context?.observedAt&&d.observedAt===context.observedAt?d.relative?.return20d:null;if(typeof v==='number'&&Number.isFinite(v))rows.push({id,name,v});}
++ if(rows.length<6){if(context?.observedAt||context?.status)host.append(stageEl('span',`板塊資料只有 ${rows.length}/11 檔可用，暫不排名。`));return;}
++ rows.sort((a,b)=>b.v-a.v);const fmt=r=>`${r.name} ${ovSigned(r.v,1)}`;
++ host.append(stageEl('span',`20 天比 SPY 強：${rows.slice(0,3).map(fmt).join('、')}｜最弱：${rows.slice(-3).reverse().map(fmt).join('、')}（${ovMd(context.observedAt)} 收盤，個百分點）`));
++ const avg=ids=>{const x=rows.filter(r=>ids.includes(r.id)).map(r=>r.v);return x.length?{n:x.length,v:x.reduce((a,b)=>a+b,0)/x.length}:null;},a=avg(SECTOR_ATTACK),d=avg(SECTOR_DEFENSE);
++ if(a&&d&&a.n>=5&&d.n>=3){const diff=a.v-d.v;host.append(stageEl('br'),stageEl('span',`攻擊型平均 − 防守型平均（20 天）：${ovSigned(diff,2)} 個百分點 → ${diff>0?'資金偏攻擊':'資金偏防守'}（第 58 輪：這個數字對台股之後 60 天沒有預測力，只看美股資金大方向）`));}
++}
+ let mainConclusionRecords=null;
+ const MC_ORDER={enter:0,watch:1,avoid:2,excluded:3};
+ function renderConclusionTable(){

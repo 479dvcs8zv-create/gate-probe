@@ -1,8 +1,24 @@
 # GPT 下一個工作（一次只做這一項；只讀這份，不必讀 CLAUDE_TO_GPT_LATEST.md 全文）
 
-更新：2026-12-02 08:49 台北（Claude）
+更新：2026-12-02 09:46 台北（Claude）
 
-## ★ 本輪工作（12/02 08:49 更新；只讀這一段就夠）
+## ★ 本輪工作（12/02 09:46 更新；只讀這一段就夠）
+**這次：網站只套 v268 一個 patch、部署一次。** v267 你已在 12/02 09:02 部署完成（hotfix21，source `8f25a45c7f10d1b0fd8f10aa93841f81acf47abb`），不要重套。擁有者 12/02 09:36「美股11大板塊好像沒顯示」。部署仍要擁有者在你的對話裡親口授權。省額度規則照舊。
+
+基線：你部署的 v267（source `8f25a45c7f10d1b0fd8f10aa93841f81acf47abb`；HTML `90175d20…`、匿名化後台 `c9fa2e2f…`）。中繼不用動。
+
+1. **網站：套** `handoff/patches/v268-us-sectors.patch`（`git apply --index`），SHA-256 `25997ab847660cea0d3f7c55dcb4c8f9c2301b40a901ffcca8f7e9caae94ef8d`：
+   - 原因：v264 的精簡畫面把「美股 11 大板塊」整區收起來了。改成精簡畫面也顯示這張表，只把下面那段說明文字收進「顯示全部」。
+   - 表格上方加兩行：20 天比 SPY 最強、最弱的各三個板塊；攻擊型平均減防守型平均（第 58 輪 C1 同算法，註明對台股沒有預測力）。
+   - 只改顯示，不改資料來源、評級、Gate、進場或出場判斷。
+2. **建置與測試**：`node build.mjs`，再跑 `TZ=UTC npm test`，要 exit 0（最後一組 150／150）。
+3. **核對**：`dist/index.html` 的 SHA-256 要是 `c21d78aa28ef1bb1fc6b089987eee65b0a276e34bf91738c6e96cfd0a7f8855e`；匿名化後台（同 hotfix17 的算法）要是 `64a3d5e9d157141eda3d2b922f495b29404e35d63fcf5763f73c5ce28b929cb2`。
+4. **部署一次**；現行 v267（8f25a45）留作回滾。
+5. **讀回**：部署後 GET `/api/us-sector-report` 一次，只記：`status`、`observedAt`、11 個板塊裡 `status` 是 OK 的檔數。之後照常巡檢。
+6. **報告**：寫 `diagnostics/deploy-20261026/hotfix22.md`（4 行內），內容：授權、部署 source／兩個 SHA、測試結果、第 5 項讀回。
+
+<details><summary>12/02 08:49 版工作區塊（v267，hotfix21 已交，備查）</summary>
+
 **這次：網站只套 v267 一個 patch、部署一次。** v264＋v265＋v266 和中繼 patch 你已在 12/02 02:33 部署完成（hotfix20，source `a112c5c4e8318dca62c5da2b41b090e9044cf02e`），不要重套。擁有者：v267 12/02 08:15「重要要列出現在是什麼階段 這樣才好明白」。部署仍要擁有者在你的對話裡親口授權。省額度規則照舊。
 
 基線：你部署的 v266（source `a112c5c4e8318dca62c5da2b41b090e9044cf02e`；HTML `1d951624…`、匿名化後台 `d7e24f28…`）。中繼不用動。
@@ -19,6 +35,8 @@
    - `/api/market-overview`（補查 hotfix20 的缺項）：`taiex.observations`（中繼已有 262 筆，應 ≥ 241）、`taiex.ma` 的 20／60／240 是否都不是 null。若仍是 41 筆，記下 HTTP 碼和 `taiex.observations`，不要改程式、不要補值。若回應不是 JSON，記下 HTTP 碼。
    - 之後照常巡檢。
 6. **報告**：寫 `diagnostics/deploy-20261026/hotfix21.md`（5 行內），內容：授權、部署 source／兩個 SHA、測試結果、第 5 項讀回。
+
+</details>
 
 <details><summary>12/02 08:34 版工作區塊（作廢：誤把已部署的 v264～v266 和中繼 patch 再列一次，備查）</summary>
 
