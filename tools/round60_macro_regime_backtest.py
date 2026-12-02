@@ -75,8 +75,13 @@ def main(fred_folder, tri_folders, out):
     fred = load_fred(fred_folder); tri = load_return_index(tri_folders)
     cpi_y = yoy(fred["CPILFESL"]); pce_y = yoy(fred["PCEPILFE"]); ip_y = yoy(fred["INDPRO"])
     growth = series_signal(fred["CFNAIMA3"], 2, 1, lambda i, r: r[i][1] > 0)
-    infl = series_signal(cpi_y, 1, 20, lambda i, r: r[i][1] > r[i - 3][1] if i >= 3 else None)
-    infl_pce = series_signal(pce_y, 2, 1, lambda i, r: r[i][1] > r[i - 3][1] if i >= 3 else None)
+    # 和「3 個月前」比要照日期找（2026-12-02 修正：原本照位置往回 3 筆；2025-10 核心 CPI 因美國政府停擺沒有公布，
+    # 位置法會讓 2025-11～2026-01 和 4 個月前比。改成照日期，3 個月前沒有值就算沒資料）。
+    def vs3(r):
+        m = dict(r)
+        return lambda i, rr: (m[rr[i][0]] > m[shift(rr[i][0], -3, 1)]) if shift(rr[i][0], -3, 1) in m else None
+    infl = series_signal(cpi_y, 1, 20, vs3(cpi_y))
+    infl_pce = series_signal(pce_y, 2, 1, vs3(pce_y))
     growth_ip = series_signal(ip_y, 2, 1, lambda i, r: r[i][1] > 0)
 
     def at(sig, t):
@@ -115,7 +120,7 @@ def main(fred_folder, tri_folders, out):
     summary["checks"] = {"goldilocks_above_avg": gold, "stagflation_below_avg": stag}
     ok_g = bool(gold) and all(gold); ok_s = bool(stag) and all(stag)
     summary["decision"] = "supported" if ok_g and ok_s else "partial" if ok_g or ok_s else "not_supported"
-    cf = fred["CFNAIMA3"][-1]; cy = cpi_y[-1]; cy3 = cpi_y[-4]
+    cf = fred["CFNAIMA3"][-1]; cy = cpi_y[-1]; cy3 = next((x for x in cpi_y if x[0] == shift(cy[0], -3, 1)), (shift(cy[0], -3, 1), None))
     summary["latest_inputs"] = {"CFNAIMA3": [cf[0].isoformat(), cf[1]], "core_cpi_yoy": [cy[0].isoformat(), cy[1]], "core_cpi_yoy_3m_ago": [cy3[0].isoformat(), cy3[1]],
                                 "core_pce_yoy": [pce_y[-1][0].isoformat(), pce_y[-1][1]], "indpro_yoy": [ip_y[-1][0].isoformat(), ip_y[-1][1]]}
     (out / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")

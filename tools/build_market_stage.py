@@ -104,6 +104,14 @@ def fetch_live(today):
             parse_foreign(json.loads(get(f"https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockTotalInstitutionalInvestors&start_date={y}-01-01&end_date={y}-12-31", UA_WEB)).get("data") or [], data["foreign"])
         except Exception as e:
             data["errors"].append(f"FinMind foreign {y}: {str(e)[:80]}")
+    # 全市場月營收（T3）：證交所、櫃買中心的公開彙總表（最新一個月；上市＋上櫃）。
+    rev_rows = []
+    for u in ("https://openapi.twse.com.tw/v1/opendata/t187ap05_L", "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap05_O"):
+        try:
+            rev_rows += json.loads(get(u, UA_WEB))
+        except Exception as e:
+            data["errors"].append(f"revenue {u.split('/')[2]}: {str(e)[:80]}")
+    data["revenue_live"] = official_revenue_yoy(rev_rows)
     try:
         parse_futures(json.loads(get(f"https://api.finmindtrade.com/api/v4/data?dataset=TaiwanFuturesInstitutionalInvestors&data_id=TX&start_date={(today - dt.timedelta(days=60)).isoformat()}&end_date={today.isoformat()}", UA_WEB)).get("data") or [], data["futures"])
     except Exception as e:
@@ -145,6 +153,26 @@ def load_probe(folders):
             elif "TaiwanFuturesInstitutionalInvestors" in url:
                 parse_futures(json.loads(b.read_text()).get("data") or [], data["futures"])
     return data
+
+
+def official_revenue_yoy(rows):
+    """證交所／櫃買月營收彙總表 → 全市場年增（當月合計 ÷ 去年同月合計 − 1；只算兩個都 > 0 的公司）。"""
+    by = {}
+    for r in rows:
+        try:
+            ym = str(r["資料年月"]); y, m = int(ym[:-2]) + 1911, int(ym[-2:])
+            cur, last = float(r["營業收入-當月營收"]), float(r["營業收入-去年當月營收"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if cur > 0 and last > 0 and 1 <= m <= 12:
+            by.setdefault(f"{y:04d}-{m:02d}", []).append((cur, last))
+    if not by:
+        return None
+    month = max(by, key=lambda k: len(by[k]))
+    pairs = by[month]
+    if len(pairs) < 500:
+        return None
+    return {"month": month, "value": sum(c for c, _ in pairs) / sum(l for _, l in pairs) - 1, "companies": len(pairs), "source": "證交所／櫃買中心月營收彙總表"}
 
 
 def market_revenue_yoy(path):
@@ -269,28 +297,40 @@ def build(data, revenue, today):
         return D(q // 12, q % 12 + 1, day)
 
     cf = [r for r in F.get("CFNAIMA3", []) if shift(r[0], 2, 1) <= t]
-    cpi = F.get("CPILFESL", []); cpi_map = {d: v for d, v in cpi}
-    cpiy = [(d, v / cpi_map[shift(d, -12, 1)] - 1) for d, v in cpi if shift(d, -12, 1) in cpi_map and shift(d, 1, 20) <= t]
-    pce = F.get("PCEPILFE", []); pce_map = {d: v for d, v in pce}
-    pcey = [(d, v / pce_map[shift(d, -12, 1)] - 1) for d, v in pce if shift(d, -12, 1) in pce_map and shift(d, 2, 1) <= t]
+    def yoy_vs3(rows, avail_m, avail_d):
+        """年增率和「3 個月前的年增率」都照日期找；回傳（最新一個兩者都算得出的月份, 年增, 3 個月前年增, 略過的較新月份說明）。"""
+        mp = {d: v for d, v in rows}
+        pub = [d for d, _ in rows if shift(d, avail_m, avail_d) <= t]
+        y = {d: mp[d] / mp[shift(d, -12, 1)] - 1 for d in pub if shift(d, -12, 1) in mp}
+        ok = [d for d in sorted(y) if shift(d, -3, 1) in y]
+        if not ok:
+            return None, None, None, []
+        m = ok[-1]; skipped = []
+        for d in pub:
+            if d > m:
+                skipped.append({"month": d.isoformat()[:7], "reason": f"去年同月（{shift(d, -12, 1).isoformat()[:7]}）沒有公布，算不出年增" if shift(d, -12, 1) not in mp else f"3 個月前（{shift(d, -3, 1).isoformat()[:7]}）算不出年增"})
+        return m, y[m], y[shift(m, -3, 1)], skipped
+
+    cpi_m, cpi_now, cpi_3m, cpi_skipped = yoy_vs3(F.get("CPILFESL", []), 1, 20)
+    pce_m, pce_now, pce_3m, _ = yoy_vs3(F.get("PCEPILFE", []), 2, 1)
     regime = None
-    if cf and len(cpiy) >= 4:
-        grow = cf[-1][1] > 0; hot = cpiy[-1][1] > cpiy[-4][1]
+    if cf and cpi_m:
+        grow = cf[-1][1] > 0; hot = cpi_now > cpi_3m
         name = {(True, False): "金髮女孩", (True, True): "過熱", (False, False): "衰退", (False, True): "停滯性通膨"}[(grow, hot)]
-        border = abs(cf[-1][1]) < 0.10 or abs(cpiy[-1][1] - cpiy[-4][1]) < 0.001
+        border = abs(cf[-1][1]) < 0.10 or abs(cpi_now - cpi_3m) < 0.001
         alt = None
         if border:
             other = {(True, False): "金髮女孩", (True, True): "過熱", (False, False): "衰退", (False, True): "停滯性通膨"}
             flips = []
             if abs(cf[-1][1]) < 0.10:
                 flips.append(other[(not grow, hot)])
-            if abs(cpiy[-1][1] - cpiy[-4][1]) < 0.001:
+            if abs(cpi_now - cpi_3m) < 0.001:
                 flips.append(other[(grow, not hot)])
             alt = flips
         regime = {"label": name, "border": border, "neighbors": alt,
                   "growth": {"series": "CFNAIMA3", "month": cf[-1][0].isoformat()[:7], "value": cf[-1][1], "state": "成長" if grow else "放緩"},
-                  "inflation": {"series": "核心 CPI 年增", "month": cpiy[-1][0].isoformat()[:7], "value": cpiy[-1][1] * 100, "threeMonthsAgo": cpiy[-4][1] * 100, "state": "升溫" if hot else "降溫"},
-                  "pce": None if len(pcey) < 4 else {"month": pcey[-1][0].isoformat()[:7], "value": pcey[-1][1] * 100, "threeMonthsAgo": pcey[-4][1] * 100}}
+                  "inflation": {"series": "核心 CPI 年增", "month": cpi_m.isoformat()[:7], "value": cpi_now * 100, "threeMonthsAgo": cpi_3m * 100, "state": "升溫" if hot else "降溫", "skipped": cpi_skipped},
+                  "pce": None if not pce_m else {"month": pce_m.isoformat()[:7], "value": pce_now * 100, "threeMonthsAgo": pce_3m * 100}}
 
     # 美股轉折訊號（第 58 輪 A）
     turning = None
@@ -341,6 +381,9 @@ def main(argv):
     outp = Path(argv[-1])
     rev_path = ROOT / "results/backtest-data/revenue/revenue.csv.gz"
     revenue = market_revenue_yoy(rev_path) if rev_path.exists() else None
+    live_rev = data.get("revenue_live")
+    if live_rev and (revenue is None or live_rev["month"] > revenue["month"]):
+        revenue = live_rev  # 回測檔只到某個月；有更新的官方彙總就用新的
     result = build(data, revenue, today)
     outp.parent.mkdir(parents=True, exist_ok=True)
     outp.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
