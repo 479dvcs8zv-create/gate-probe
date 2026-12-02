@@ -1,0 +1,421 @@
+diff --git a/dist/index.html b/dist/index.html
+index 5e16246..8507a65 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -91,6 +91,15 @@ html:not(.full-view) #qualifiedChecklist{font-size:.88rem;line-height:1.65}
+ .loss-budget-form label{display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--muted)}.loss-budget-form span{white-space:nowrap}
+ .loss-budget-form input{width:72px;background:#0a1520;color:#e6edf3;border:1px solid #2b4a66;border-radius:6px;padding:4px 6px}
+ .loss-budget-out{font-weight:700;color:#e6edf3}
++.market-stage{margin:6px 0 14px;padding:14px;border:1px solid #2b4a66;border-radius:14px;background:linear-gradient(180deg,#10233a,#0b1622)}
++.stage-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}.stage-kicker{color:var(--muted);font-size:.78rem}.stage-main{font-size:1.35rem}.stage-sub{color:#c8d6e2;font-size:.95rem}
++.stage-facts{margin:6px 0 10px;color:#d5e4ef;font-size:.88rem}.stage-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
++.stage-card{background:#0d1824;border:1px solid #23384d;border-radius:12px;padding:10px 12px}.stage-card h5{margin:0 0 6px;font-size:.95rem}
++.stage-stat{font-size:.8rem;color:#f5d27a;margin:0 0 6px}.stage-list{list-style:none;margin:0;padding:0;font-size:.8rem;color:var(--muted);line-height:1.6}.stage-list li.on{color:#ffb3b3}
++.macro ol.stage-track{list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:10px 0 6px;padding:0}.macro .stage-track li{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:6px 2px;border-radius:8px;background:#0d1824;border:1px solid #23384d;color:var(--muted);font-size:.78rem;text-align:center;line-height:1.3}
++.stage-track li.tw{background:#3a2a10;border-color:#f5d27a;color:#fff;font-weight:700}.stage-track li.us:not(.tw){border-color:#7fb0e0;color:#d5e4ef}.stage-track li b{font-size:1rem;font-weight:inherit}.stage-track em{display:block;font-style:normal;font-size:.7rem;color:#f5d27a}.stage-track li.us:not(.tw) em{color:#7fb0e0}
++.stage-meaning{margin:4px 0 6px;font-size:.88rem;color:#f5e3b0}.stage-list li.more{display:none}
++html:not(.full-view) .stage-list li.off{display:none}html:not(.full-view) .stage-list li.more{display:list-item}
+ .market-overview{margin:6px 0 14px}.market-overview .key-strip{grid-template-columns:repeat(auto-fit,minmax(136px,1fr))}.market-overview .key-strip b{white-space:normal;font-size:.98rem}
+ .conclusion-table td:first-child{position:sticky;left:0;background:#0d1824}
+ html:not(.full-view) #macroMeta,html:not(.full-view) #macroFive,html:not(.full-view) #macroScorecards,html:not(.full-view) .macro-score-section>.score-head{display:none!important}.overview-table{overflow-x:auto}.overview-table table,.conclusion-table table{width:100%;border-collapse:collapse;font-size:.85rem}
+@@ -1246,7 +1255,7 @@ function drawTaiexChart(card,t){
+ }
+ function renderMarketOverview(data){
+  const panel=typeof document.querySelector==='function'?document.querySelector('section.panel.macro'):null,title=panel?.children?.[0];
+- const host=overviewSlot('marketOverview',title);if(!host)return;host.className='market-overview';host.replaceChildren();
++ const stageBox=document.getElementById('marketStage'),host=overviewSlot('marketOverview',stageBox?.parentNode===panel?stageBox:title);if(!host)return;host.className='market-overview';host.replaceChildren();   // v267：「目前階段」永遠在最上面
+  const t=data?.taiex,strip=document.createElement('div');strip.className='key-strip';
+  const months=t?.windowFrom?Math.max(1,Math.round((Date.parse(t.date)-Date.parse(t.windowFrom))/(30.44*86400000))):null;
+  const items=[];
+@@ -1277,6 +1286,74 @@ function renderMarketOverview(data){
+  }
+  host.hidden=!host.children?.length;
+ }
++// v267（擁有者 2026-12-02 08:15「重要要列出現在是什麼階段」）：大盤區最上面一段「目前階段」。只顯示數字與規則判定、歷史機率，沒有買賣建議。
++const stPct=x=>Number.isFinite(x)?`${x<0?'−':''}${Math.abs(x*100).toFixed(1)}%`:'缺值';
++function stageEl(tag,text,cls){const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el;}
++const STAGE_STEPS=[[1,'① 持續下跌','從高點跌超過一成，最近 5 天內還在創新低（或反彈不到 5%），還沒出現恐慌。'],[2,'② 出現恐慌','最近 5 天內創新低，而且 VIX 在 30 以上或有一天跌 3% 以上。'],[3,'③ 初步反彈','從低點彈上來超過 5%，但還沒經過「拉回不破低點」，底部還沒確認。'],[4,'④ 逐步築底','反彈後拉回 5% 以上、沒跌破前低，又站回來，底部比較確認。'],[5,'⑤ 趨勢回歸','站回 60 日線和年線，離高點不到 5%。']];
++// 數字整理：負號用 −、四位數以上加千分位（只改寫法，不改數值）
++const stFix=s=>String(s).replace(/-(?=\d)/g,'−').replace(/\d{4,}(?:\.\d+)?/g,n=>Math.round(Number(n)).toLocaleString('en-US'));
++function stageItemText(i){
++ const v=i.value,[u0,...rest]=String(i.unit||'').split('；'),notes=[];let main;
++ if(!Number.isFinite(v))main='缺值';
++ else if(i.id==='T2')main=`${v.toFixed(1)}%`;
++ else if(u0==='%')main=`${ovSigned(v,2)}%`;
++ else if(u0==='百分點')main=`${ovSigned(v,2)} 個百分點`;
++ else if(/網站/.test(u0)||!u0)main=ovNum(v);
++ else if(/\d/.test(u0)){main=ovNum(v);notes.push(stFix(u0));}
++ else main=`${v<0?'−':''}${Math.round(Math.abs(v)).toLocaleString('en-US')} ${u0}`;
++ if(rest.length)notes.push(stFix(rest.join('；')));
++ if(i.date)notes.push(i.id==='T3'?`${i.date.slice(0,7)} 月營收`:ovMd(i.date));
++ return `${main}${notes.length?`（${notes.join('，')}）`:''}`;
++}
++function stageNext(code,f){
++ const low=f?.low&&Number.isFinite(f.low.value)?Math.round(f.low.value).toLocaleString('en-US'):null;if(!low)return '';
++ if(code===1||code===2)return `接下來看：從 ${low} 反彈超過 5% → ③；再創新低 → 低點往下更新。`;
++ if(code===3)return `接下來看：之後拉回 5% 以上但守住 ${low}，再站回來 → ④；跌破 ${low} → 回到 ①。`;
++ if(code===4)return `接下來看：站回 60 日線和年線、離高點不到 5% → ⑤；跌破 ${low} → 回到 ①。`;
++ return '';
++}
++function renderMarketStage(d){
++ const panel=typeof document.querySelector==='function'?document.querySelector('section.panel.macro'):null,title=panel?.children?.[0];
++ const host=overviewSlot('marketStage',title);if(!host)return;host.className='market-stage';host.replaceChildren();
++ if(!d||d.status!=='ok'){host.append(stageEl('p',d?.message||'目前階段資料還沒取得。','chart-note'));return;}
++ const tw=d.stage?.tw,us=d.stage?.us,f=tw?.facts||{};
++ const head=stageEl('div',null,'stage-head');head.append(stageEl('span','目前階段','stage-kicker'),stageEl('b',`台股 ${tw?.label||'缺值'}`,'stage-main'),stageEl('span',`美股 ${us?.label||'缺值'}`,'stage-sub'));host.append(head);
++ const track=stageEl('ol',null,'stage-track');
++ for(const [code,label] of STAGE_STEPS){const li=stageEl('li',null,(tw?.code===code?'tw ':'')+(us?.code===code?'us':''));const [num,name]=label.split(' ');li.append(stageEl('b',num),stageEl('span',name));const tags=[tw?.code===code?'台股':null,us?.code===code?'美股':null].filter(Boolean);if(tags.length)li.append(stageEl('em',tags.join('・')));track.append(li);}
++ host.append(track);
++ const step=STAGE_STEPS.find(x=>x[0]===tw?.code);
++ host.append(stageEl('p',step?`${step[1]}：${step[2]}${stageNext(tw.code,f)?` ${stageNext(tw.code,f)}`:''}`:tw?.code===0?'離高點跌不到一成，不算一次修正。':'台股階段資料不足。','stage-meaning'));
++ if(Number.isFinite(f.close))host.append(stageEl('p',`加權 ${ovNum(f.close)}（${ovMd(f.date)}）：離 ${ovMd(f.high?.date)} 高點 ${ovSigned(f.drawdownPct)}%${f.low&&f.low.date!==f.high?.date?`，從 ${ovMd(f.low.date)} 低點 ${Math.round(f.low.value).toLocaleString('en-US')} 反彈 ${ovSigned(f.reboundPct)}%`:''}${Number.isFinite(f.ma60)?`；${f.close<f.ma60?'在':'站上'} 60 日線 ${Math.round(f.ma60).toLocaleString('en-US')}${f.close<f.ma60?' 之下':''}`:''}${f.retest?`；${ovMd(f.retest.date)} 回測 ${Math.round(f.retest.value).toLocaleString('en-US')} 沒破低點`:''}。`,'stage-facts'));
++ const grid=stageEl('div',null,'stage-grid');host.append(grid);
++ const c=d.checklist||{},h=c.history;
++ const box1=stageEl('section',null,'stage-card');grid.append(box1);
++ box1.append(stageEl('h5',`注意清單：勾 ${c.count??'?'}／${c.total??11} 項（勾越多越要注意${c.unknown?.length?`；${c.unknown.length} 項沒資料`:''}）`));
++ if(h?.['2016-']&&h?.low?.['2016-'])box1.append(stageEl('p',`歷史上勾 ${String(c.bucket).replace('-','–')} 項時，之後 60 天再跌一成的機率：${stPct(h['2006-2015']?.pDd10)}（2006–2015）、${stPct(h['2016-']?.pDd10)}（2016 以後）；勾 0–2 項時約 ${stPct(h.low['2006-2015']?.pDd10)}、${stPct(h.low['2016-']?.pDd10)}。`,'stage-stat'));
++ const list=stageEl('ul',null,'stage-list');
++ let offCount=0;
++ for(const i of c.items||[]){if(i.on===false)offCount++;list.append(stageEl('li',`${i.on===true?'✓':i.on===false?'—':'？'} ${i.label}：${stageItemText(i)}`,i.on===true?'on':i.on===false?'off':''));}
++ if(offCount)list.append(stageEl('li',`其餘 ${offCount} 項沒有成立（按「顯示全部」看數字）`,'more'));
++ box1.append(list);
++ const r=d.regime,box2=stageEl('section',null,'stage-card');grid.append(box2);
++ if(r){
++  box2.append(stageEl('h5',`經濟情境：${r.label}${r.border?'（貼著分界線）':''}`));
++  const rs=d.stats?.regime;if(rs?.['2016-']?.[r.label])box2.append(stageEl('p',`歷史上這一格的台股年化：${stPct(rs['2006-2015'][r.label].annual)}（2006–2015）、${stPct(rs['2016-'][r.label].annual)}（2016 以後）；之後 60 天再跌一成：${stPct(rs['2006-2015'][r.label].pDd10)}、${stPct(rs['2016-'][r.label].pDd10)}。`,'stage-stat'));
++  const l2=stageEl('ul',null,'stage-list');
++  l2.append(stageEl('li',`經濟（芝加哥聯準會活動指數，3 個月平均）：${ovSigned(r.growth.value,2)}（${r.growth.month}）→ ${r.growth.state}`));
++  l2.append(stageEl('li',`通膨（核心 CPI 年增）：${r.inflation.value.toFixed(2)}%（${r.inflation.month}），3 個月前 ${r.inflation.threeMonthsAgo.toFixed(2)}% → ${r.inflation.state}`));
++  if(r.border&&r.neighbors?.length)l2.append(stageEl('li',`數字靠近分界線，下個月可能變成 ${r.neighbors.join(' 或 ')}`));
++  if(r.pce)l2.append(stageEl('li',`參考：核心 PCE 年增 ${r.pce.value.toFixed(2)}%（${r.pce.month}），3 個月前 ${r.pce.threeMonthsAgo.toFixed(2)}%`));
++  box2.append(l2);
++ }else box2.append(stageEl('h5','經濟情境：資料不足'));
++ const t=d.turning,box3=stageEl('section',null,'stage-card');grid.append(box3);
++ if(t){
++  box3.append(stageEl('h5',`美股轉折訊號：${t.active?'已出現':`還沒出現（${t.met}／${t.total} 成立）`}`));
++  const ts=d.stats?.turning;if(ts)box3.append(stageEl('p',`2006 年以來出現 ${ts.events} 次，一年後台股 ${ts.positive250} 次上漲，之後半年平均 ${stPct(ts.mean120)}；樣本少，而且都在低點之後才出現。`,'stage-stat'));
++  const l3=stageEl('ul',null,'stage-list');for(const x of t.conditions)l3.append(stageEl('li',`${x.on===true?'✓':x.on===false?'—':'？'} ${x.label}${x.value?`：${stFix(x.value)}`:''}`,x.on===true?'on':''));box3.append(l3);
++ }else box3.append(stageEl('h5','美股轉折訊號：資料不足'));
++ if(d.futures)host.append(stageEl('p',`外資台指期淨${d.futures.netContracts<0?'空':'多'}單 ${Math.abs(d.futures.netContracts).toLocaleString('en-US')} 口（${ovMd(d.futures.date)}）${d.futures.over90k?'，超過 9 萬口':''}；只列數字（資料從 2018 年起，樣本不足）。`,'chart-note'));
++ host.append(stageEl('p',`${d.stage?.note||''}；注意清單、經濟情境、轉折訊號附回測（第 58～60 輪）。都不是買賣建議。資料 ${d.asOf}${d.stale?'（舊資料，最新一次更新失敗）':''}。`,'chart-note'));
++}
+ let mainConclusionRecords=null;
+ const MC_ORDER={enter:0,watch:1,avoid:2,excluded:3};
+ function renderConclusionTable(){
+@@ -1298,6 +1375,7 @@ function renderConclusionTable(){
+ }
+ function initMarketOverview(){
+  if(typeof fetch!=='function')return;
++ fetch('/api/market-stage',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>renderMarketStage(d)).catch(()=>{});
+  fetch('/api/market-overview',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d)renderMarketOverview(d);}).catch(()=>{});
+  fetch('/api/main-conclusions',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{mainConclusionRecords=d?.symbols||{};renderConclusionTable();}).catch(()=>{});
+ }
+diff --git a/package.json b/package.json
+index 982e21c..6d73984 100644
+--- a/package.json
++++ b/package.json
+@@ -23,7 +23,7 @@
+     "test:c2": "node --test tests/valuation-divergence.test.mjs",
+     "test:owner-20261025": "node --test tests/three-questions.test.mjs tests/convertible-bonds.test.mjs tests/dollar-axis.test.mjs && node tests/ndc-export-orders.test.mjs",
+     "test:owner-bundle2": "node --test tests/owner-bundle2.test.mjs",
+-    "test:v235-hotfix": "node --test tests/v235-hotfix.test.mjs tests/v236-keepalive.test.mjs tests/v236-sources.test.mjs tests/v236-watchlist.test.mjs tests/v236-time-rules.test.mjs tests/v237-cb-relay.test.mjs tests/v237-fixes.test.mjs tests/v237-rules.test.mjs tests/v238-exit.test.mjs tests/v238-dollar.test.mjs tests/v239-fixes.test.mjs tests/v239-collector-utc.test.mjs tests/v240-shares.test.mjs tests/v240-dollar-macro.test.mjs tests/v241-compute-once.test.mjs tests/v243-stock-dedup.test.mjs tests/v244-patrol-summary.test.mjs tests/v245-finalize-wait.test.mjs tests/v246-dollar-channel.test.mjs tests/v247-gate-fold.test.mjs tests/v248-sources.test.mjs tests/reliability-20261030.test.mjs tests/v249-fixes.test.mjs tests/v250-relay-import.test.mjs tests/v251-analyst-not-used.test.mjs tests/v252-crash-reference.test.mjs tests/v254-imported-credit.test.mjs tests/v255-compact-status.test.mjs tests/v256-u6rate.test.mjs tests/v257-compact-quiet.test.mjs tests/v258-calendar-year.test.mjs tests/v259-recent-source-feed.test.mjs tests/v260-batch-poll.test.mjs tests/v261-display-panels.test.mjs tests/v262-main-conclusion.test.mjs tests/v263-checklist-poll.test.mjs tests/v264-simple-view.test.mjs tests/v265-loss-budget.test.mjs tests/v266-market-overview.test.mjs"
++    "test:v235-hotfix": "node --test tests/v235-hotfix.test.mjs tests/v236-keepalive.test.mjs tests/v236-sources.test.mjs tests/v236-watchlist.test.mjs tests/v236-time-rules.test.mjs tests/v237-cb-relay.test.mjs tests/v237-fixes.test.mjs tests/v237-rules.test.mjs tests/v238-exit.test.mjs tests/v238-dollar.test.mjs tests/v239-fixes.test.mjs tests/v239-collector-utc.test.mjs tests/v240-shares.test.mjs tests/v240-dollar-macro.test.mjs tests/v241-compute-once.test.mjs tests/v243-stock-dedup.test.mjs tests/v244-patrol-summary.test.mjs tests/v245-finalize-wait.test.mjs tests/v246-dollar-channel.test.mjs tests/v247-gate-fold.test.mjs tests/v248-sources.test.mjs tests/reliability-20261030.test.mjs tests/v249-fixes.test.mjs tests/v250-relay-import.test.mjs tests/v251-analyst-not-used.test.mjs tests/v252-crash-reference.test.mjs tests/v254-imported-credit.test.mjs tests/v255-compact-status.test.mjs tests/v256-u6rate.test.mjs tests/v257-compact-quiet.test.mjs tests/v258-calendar-year.test.mjs tests/v259-recent-source-feed.test.mjs tests/v260-batch-poll.test.mjs tests/v261-display-panels.test.mjs tests/v262-main-conclusion.test.mjs tests/v263-checklist-poll.test.mjs tests/v264-simple-view.test.mjs tests/v265-loss-budget.test.mjs tests/v266-market-overview.test.mjs tests/v267-market-stage.test.mjs"
+   },
+   "devDependencies": {
+     "drizzle-kit": "0.31.10",
+diff --git a/tests/v267-market-stage.test.mjs b/tests/v267-market-stage.test.mjs
+new file mode 100644
+index 0000000..555b0f3
+--- /dev/null
++++ b/tests/v267-market-stage.test.mjs
+@@ -0,0 +1,136 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import vm from 'node:vm';
++import { readFileSync } from 'node:fs';
++import { pathToFileURL } from 'node:url';
++import { refreshLeaseStatement } from './helpers/refresh-lease.mjs';
++
++// v267（擁有者 2026-12-02 08:15「重要要列出現在是什麼階段 這樣才好明白」）：總經區最上面「目前階段」。只顯示，不改任何判斷。
++
++class MemoryD1{rows=new Map();prepare(sql){const lease=refreshLeaseStatement(this,sql);if(lease)return lease;return {bind:(...a)=>({run:async()=>{if(sql.includes('INSERT INTO site_runtime_cache'))this.rows.set(a[0],{payload:a[1],updated_at:a[2],expires_at:a[3]});return {success:true};},all:async()=>{if(sql.includes('SELECT payload, updated_at, expires_at FROM site_runtime_cache')){const r=this.rows.get(a[0]);return {results:r?[r]:[]};}return {results:[]};}}),run:async()=>({success:true})};}}
++const source=readFileSync(new URL('../dist/server/index.js',import.meta.url),'utf8');
++const api=await import('data:text/javascript;base64,'+Buffer.from(source+'\nexport {validMarketStage,marketStageBucket};').toString('base64'));
++
++const IDS=['G1','G2','G3','G4','U1','U2','T1','T2','T3','F1','F2'];
++function sample(){
++  const on=new Set(['U2','T1','F2']);
++  const items=IDS.map(id=>({id,label:`項目 ${id}`,threshold:'門檻',value:id==='T2'?null:1.5,date:id==='T2'?null:'2026-12-01',on:id==='T2'?null:on.has(id),unit:id==='T2'?'由網站全市場掃描提供':id==='F2'?'億元；門檻 -2559 億':'%'}));
++  items.find(i=>i.id==='F2').value=-9047.92;
++  const facts={date:'2026-12-01',close:41540.04,high:{date:'2026-10-06',value:49822.55},drawdownPct:-16.624,low:{date:'2026-11-20',value:36033.29},reboundPct:15.282,ma60:44962.6,ma240:39763.8,sessionsSinceLow:7};
++  return {version:'market-stage-v1',generatedAt:'2026-12-02T00:22:18+00:00',asOf:'2026-12-02',
++    stage:{tw:{code:3,label:'③ 初步反彈',facts},us:{code:3,label:'③ 初步反彈',facts:{}},note:'照「大叔美股筆記」五階段的定義用數字判定；沒有回測，只描述位置'},
++    checklist:{items,note:'第 59 輪'},futures:{date:'2026-12-01',netContracts:-110584,over90k:true},
++    regime:{label:'停滯性通膨',border:true,neighbors:['過熱','衰退'],growth:{series:'CFNAIMA3',month:'2026-10',value:-0.05,state:'放緩'},inflation:{series:'核心 CPI 年增',month:'2026-09',value:2.5658,threeMonthsAgo:2.5657,state:'升溫'}},
++    turning:{conditions:[{label:'標普 500 站上 50 日線和 200 日線',on:false,value:'7404.20（50 日線 7582.40、200 日線 7359.67）'},{label:'VIX 回到 25 以下',on:true,value:'21.96'}],met:1,total:2,active:false},
++    stats:{checklist:{'2006-2015':{'0-2':{pDd10:0.187},'3-4':{pDd10:0.240},'5-6':{pDd10:0.353}},'2016-':{'0-2':{pDd10:0.125},'3-4':{pDd10:0.153},'5-6':{pDd10:0.232}}},
++      regime:{'2006-2015':{停滯性通膨:{annual:-0.101,pDd10:0.325}},'2016-':{停滯性通膨:{annual:0.205,pDd10:0.109}}},turning:{events:10,positive250:10,mean120:0.13}},errors:[]};
++}
++
++test('檢查資料：版本、日期、11 個項目代號都要對；有一項不對整份不用',()=>{
++  const ok=api.validMarketStage(sample());
++  assert.equal(ok.asOf,'2026-12-02');assert.equal(ok.checklist.items.length,11);assert.equal(ok.stage.tw.code,3);
++  const bad=f=>{const d=sample();f(d);return api.validMarketStage(d);};
++  assert.equal(bad(d=>{d.version='x';}),null);
++  assert.equal(bad(d=>{d.asOf='12/02';}),null);
++  assert.equal(bad(d=>{d.checklist.items[0].id='Z9';}),null,'不認得的項目');
++  assert.equal(bad(d=>{d.checklist.items[1].id='G1';}),null,'重複的項目');
++  assert.equal(bad(d=>{d.checklist.items[2].on='yes';}),null,'成立與否只能是 true／false／null');
++  assert.equal(bad(d=>{d.stage.tw.code=2.5;}).stage.tw,null,'階段代號不是整數就不顯示');
++});
++
++test('勾選數分組同第 59 輪：0–2、3–4、5–6、7 項以上',()=>{
++  assert.deepEqual([0,2,3,4,5,6,7,11].map(api.marketStageBucket),['0-2','0-2','3-4','3-4','5-6','5-6','7+','7+']);
++});
++
++test('API：沒資料→說還沒取得；舊資料→標示舊；有資料→補上網站自己的市場廣度（太舊的掃描不用）',async()=>{
++  const realFetch=globalThis.fetch;globalThis.fetch=async()=>{throw new Error('offline');};
++  try{
++    const {default:worker}=await import(pathToFileURL(new URL('../dist/server/index.js',import.meta.url).pathname).href);
++    const db=new MemoryD1(),env={DB:db},future=new Date(Date.now()+864e5).toISOString();
++    const call=async()=>(await worker.fetch(new Request('https://site.test/api/market-stage'),env,{waitUntil(){}})).json();
++    const none=await call();
++    assert.equal(none.status,'unavailable');assert.match(none.message,/還沒取得/);
++
++    db.rows.set('market-stage-export:v1',{payload:JSON.stringify(api.validMarketStage(sample())),updated_at:new Date(Date.now()-7*3600e3).toISOString(),expires_at:future});
++    const old=await call();
++    assert.equal(old.status,'ok');assert.equal(old.stale,true,'超過 6 小時又抓不到新的→標示舊資料');
++    assert.equal(old.checklist.count,3);assert.deepEqual(old.checklist.unknown,['T2'],'沒有掃描→廣度算沒資料，不算勾也不算沒勾');
++    assert.equal(old.checklist.bucket,'3-4');assert.equal(old.checklist.history['2016-'].pDd10,0.153);assert.equal(old.checklist.history.low['2006-2015'].pDd10,0.187);
++
++    db.rows.set('market-scanner-latest:v1',{payload:JSON.stringify({date:'2026-10-01',diffusion:{aboveMa60Percent:22.8}}),updated_at:new Date().toISOString(),expires_at:future});
++    const staleScan=await call();
++    assert.deepEqual(staleScan.checklist.unknown,['T2'],'掃描和階段資料差超過 10 天→不用');
++
++    db.rows.set('market-stage-export:v1',{payload:JSON.stringify(api.validMarketStage(sample())),updated_at:new Date().toISOString(),expires_at:future});
++    db.rows.set('market-scanner-latest:v1',{payload:JSON.stringify({date:'2026-11-27',diffusion:{aboveMa60Percent:22.8}}),updated_at:new Date().toISOString(),expires_at:future});
++    const fresh=await call();
++    assert.equal(fresh.stale,false);
++    const t2=fresh.checklist.items.find(i=>i.id==='T2');
++    assert.deepEqual([t2.value,t2.date,t2.on,t2.unit],[22.8,'2026-11-27',true,'%']);
++    assert.equal(fresh.checklist.count,4);assert.equal(fresh.checklist.total,11);assert.deepEqual(fresh.checklist.unknown,[]);assert.equal(fresh.checklist.bucket,'3-4');
++
++    db.rows.set('market-scanner-latest:v1',{payload:JSON.stringify({date:'2026-12-01',diffusion:{aboveMa60Percent:40}}),updated_at:new Date().toISOString(),expires_at:future});
++    const t2off=(await call()).checklist.items.find(i=>i.id==='T2');
++    assert.equal(t2off.on,false,'剛好 40% 不算');
++  }finally{globalThis.fetch=realFetch;}
++});
++
++class El{constructor(t='div'){this.tagName=t.toUpperCase();this.children=[];this.style={};this.attributes={};this.dataset={};this.hidden=false;this.className='';this.parentNode=null;}
++  append(...x){for(const c of x)if(c&&typeof c==='object')c.parentNode=this;this.children.push(...x);}
++  insertBefore(n,ref){n.parentNode=this;const i=ref?this.children.indexOf(ref):-1;if(i<0)this.children.push(n);else this.children.splice(i,0,n);}
++  replaceChildren(...x){this.children=x;this.text='';}set textContent(v){this.text=String(v);this.children=[];}get textContent(){return (this.text||'')+this.children.map(x=>typeof x==='object'?x.textContent:String(x)).join('\n');}
++  setAttribute(k,v){this.attributes[k]=String(v);}addEventListener(){}}
++function page(){
++  const main=new El('main'),panel=new El('section'),title=new El('div');panel.append(title);main.append(panel);
++  const find=(el,id)=>{if(el.id===id)return el;for(const c of el.children||[])if(typeof c==='object'){const f=find(c,id);if(f)return f;}return null;};
++  const document={getElementById:id=>find(main,id),querySelector:s=>s==='section.panel.macro'?panel:null,createElement:t=>new El(t),createElementNS:(_,t)=>new El(t)};
++  const context=vm.createContext({document,console});vm.runInContext(readFileSync(new URL('../worker/panel-display.js',import.meta.url),'utf8'),context);
++  return {context,panel};
++}
++const all=(el,pred,out=[])=>{if(pred(el))out.push(el);for(const c of el.children||[])if(typeof c==='object')all(c,pred,out);return out;};
++
++test('網頁：目前階段在總經區最上面，五個階段標出台股／美股的位置，附白話說明和下一步看什麼',()=>{
++  const p=page();
++  const d={...api.validMarketStage(sample()),status:'ok',stale:false};
++  const items=d.checklist.items.map(i=>i.id==='T2'?{...i,value:22.8,date:'2026-11-27',on:true,unit:'%'}:i);
++  d.checklist={...d.checklist,items,count:4,total:11,unknown:[],bucket:'3-4',history:{'2006-2015':{pDd10:0.240},'2016-':{pDd10:0.153},low:{'2006-2015':{pDd10:0.187},'2016-':{pDd10:0.125}}}};
++  p.context.data=d;vm.runInContext('renderMarketStage(data)',p.context);
++  const host=p.panel.children[1];assert.equal(host.id,'marketStage');assert.equal(host.className,'market-stage');
++  const text=host.textContent;
++  assert.match(text,/目前階段\n台股 ③ 初步反彈\n美股 ③ 初步反彈/);
++  const track=all(host,e=>e.className==='stage-track')[0];assert.equal(track.children.length,5);
++  assert.deepEqual(track.children.map(li=>li.className.trim()),['','','tw us','',''],'只有 ③ 標出台股和美股');
++  assert.match(track.children[2].textContent,/③\n初步反彈\n台股・美股/);
++  assert.match(text,/③ 初步反彈：從低點彈上來超過 5%.*接下來看：之後拉回 5% 以上但守住 36,033，再站回來 → ④；跌破 36,033 → 回到 ①。/);
++  assert.match(text,/加權 41,540.04（12\/01）：離 10\/06 高點 −16.6%，從 11\/20 低點 36,033 反彈 \+15.3%；在 60 日線 44,963 之下。/);
++  assert.match(text,/注意清單：勾 4／11 項（勾越多越要注意）/);
++  assert.match(text,/歷史上勾 3–4 項時，之後 60 天再跌一成的機率：24.0%（2006–2015）、15.3%（2016 以後）；勾 0–2 項時約 18.7%、12.5%。/);
++  assert.match(text,/✓ 項目 F2：−9,048 億元（門檻 −2,559 億，12\/01）/);
++  assert.match(text,/✓ 項目 T2：22.8%（11\/27）/);
++  const lis=all(host,e=>e.tagName==='LI'&&/^[✓—？] 項目/.test(e.text||''));
++  assert.equal(lis.filter(e=>e.className==='on').length,4);assert.equal(lis.filter(e=>e.className==='off').length,7,'沒成立的項目在精簡畫面收起來');
++  assert.match(text,/其餘 7 項沒有成立（按「顯示全部」看數字）/);
++  assert.match(text,/經濟情境：停滯性通膨（貼著分界線）/);assert.match(text,/台股年化：−10.1%（2006–2015）、20.5%（2016 以後）/);
++  assert.match(text,/經濟（芝加哥聯準會活動指數，3 個月平均）：−0.05（2026-10）→ 放緩/);assert.match(text,/下個月可能變成 過熱 或 衰退/);
++  assert.match(text,/美股轉折訊號：還沒出現（1／2 成立）/);assert.match(text,/7,404（50 日線 7,582、200 日線 7,360）/);
++  assert.match(text,/外資台指期淨空單 110,584 口（12\/01），超過 9 萬口/);
++  assert.match(text,/都不是買賣建議。資料 2026-12-02。/);
++  assert.doesNotMatch(text,/買進|賣出|加碼|減碼/,'不給買賣建議');
++
++  p.context.ov={taiex:{status:'insufficient'},indicators:[],breadth:null};
++  vm.runInContext('renderMarketOverview(ov)',p.context);
++  assert.deepEqual(p.panel.children.slice(1).map(x=>x.id),['marketStage','marketOverview'],'大盤數字區排在目前階段下面');
++});
++
++test('網頁：沒資料就說沒取得；不在修正中就說不算修正',()=>{
++  const p=page();vm.runInContext("renderMarketStage({status:'unavailable',message:'目前階段資料還沒取得；其他數字照常顯示。'})",p.context);
++  assert.equal(p.panel.children[1].textContent,'目前階段資料還沒取得；其他數字照常顯示。');
++  const d={...api.validMarketStage(sample()),status:'ok'};d.stage.tw={code:0,label:'回檔中（未達一成）',facts:{}};
++  d.checklist={...d.checklist,count:3,total:11,unknown:['T2'],bucket:'3-4',history:null};
++  p.context.d=d;vm.runInContext('renderMarketStage(d)',p.context);
++  const host=p.panel.children[1],text=host.textContent;
++  assert.match(text,/離高點跌不到一成，不算一次修正。/);
++  assert.equal(all(host,e=>/tw/.test(e.className||'')).length,0,'五個階段都不標台股');
++  assert.match(text,/注意清單：勾 3／11 項（勾越多越要注意；1 項沒資料）/);
++  assert.match(text,/？ 項目 T2：缺值/);
++});
+diff --git a/worker/macro.js b/worker/macro.js
+index 4ea40e6..7a5c96a 100644
+--- a/worker/macro.js
++++ b/worker/macro.js
+@@ -1603,6 +1603,45 @@ async function mainConclusionsResponse(env){
+   const symbols=Object.fromEntries(Object.entries(all).filter(([id,row])=>/^\d{4,6}$/.test(id)&&row&&typeof row==='object').map(([id,row])=>[id,{...Object.fromEntries(keep.filter(k=>row[k]!==undefined).map(k=>[k,row[k]])),change:row.change?{from:row.change.from?.label||null,at:row.change.at||null}:null}]));
+   return Response.json({symbols,source:'每日巡檢逐檔記下的主結論（site-main-conclusion:v1）'},{headers:jsonHeaders});
+ }
++// v267（擁有者 2026-12-02 08:15「重要要列出現在是什麼階段 這樣才好明白」）：目前階段。
++// gate-probe 每天算好（tools/build_market_stage.py；第 58～60 輪），網站讀進來，再補上自己全市場掃描的市場廣度（T2）。只顯示，不改任何判斷。
++const MARKET_STAGE_URL='https://raw.githubusercontent.com/479dvcs8zv-create/gate-probe/main/exports/market-stage/latest.json';
++const MARKET_STAGE_KEY='market-stage-export:v1',MARKET_STAGE_FRESH_MS=6*3600000;
++const MARKET_STAGE_ITEMS=['G1','G2','G3','G4','U1','U2','T1','T2','T3','F1','F2'];
++let marketStageMemory=null,marketStageMemoryAt=0;
++function validMarketStage(d){
++  if(!d||d.version!=='market-stage-v1'||!/^\d{4}-\d{2}-\d{2}$/.test(String(d.asOf||''))||!d.stage||!d.checklist||!Array.isArray(d.checklist.items))return null;
++  const items=d.checklist.items.filter(i=>MARKET_STAGE_ITEMS.includes(i?.id)&&typeof i.label==='string'&&(i.on===true||i.on===false||i.on===null));
++  if(items.length!==d.checklist.items.length||new Set(items.map(i=>i.id)).size!==items.length)return null;
++  const stage=x=>x&&typeof x.label==='string'&&(x.code===null||Number.isInteger(x.code))?{code:x.code,label:x.label,facts:x.facts&&typeof x.facts==='object'?x.facts:{}}:null;
++  return {version:d.version,generatedAt:d.generatedAt||null,asOf:d.asOf,stage:{tw:stage(d.stage.tw),us:stage(d.stage.us),note:String(d.stage.note||'')},checklist:{items,note:String(d.checklist.note||'')},
++    futures:d.futures&&Number.isFinite(d.futures.netContracts)?d.futures:null,regime:d.regime&&typeof d.regime.label==='string'?d.regime:null,turning:d.turning&&Array.isArray(d.turning.conditions)?d.turning:null,stats:d.stats||{},errors:Array.isArray(d.errors)?d.errors.slice(0,10):[]};
++}
++async function readMarketStage(env={}){
++  if(marketStageMemory&&Date.now()-marketStageMemoryAt<30*60000)return marketStageMemory;
++  const saved=await readRuntimeCache(env,MARKET_STAGE_KEY).catch(()=>null),age=Date.now()-Date.parse(saved?.updatedAt||'');
++  if(saved?.payload&&age>=0&&age<MARKET_STAGE_FRESH_MS){marketStageMemory={...saved.payload,stale:false};marketStageMemoryAt=Date.now();return marketStageMemory;}
++  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
++  try{
++    const response=await fetch(MARKET_STAGE_URL,{cache:'no-store',signal:controller.signal});
++    const data=response.ok?validMarketStage(await response.json()):null;
++    if(data){await writeRuntimeCache(env,MARKET_STAGE_KEY,data,30*86400000);marketStageMemory={...data,stale:false};marketStageMemoryAt=Date.now();return marketStageMemory;}
++  }catch{}finally{clearTimeout(timer);}
++  return saved?.payload?{...saved.payload,stale:true}:null;
++}
++// 勾選數組別（同第 59 輪）。
++function marketStageBucket(n){return n<=2?'0-2':n<=4?'3-4':n<=6?'5-6':'7+';}
++async function marketStageResponse(env,ctx){
++  const [stage,scanner]=await Promise.all([readMarketStage(env),readRuntimeCache(env,MARKET_SCANNER_LATEST_KEY).catch(()=>null)]);
++  if(!stage)return Response.json({status:'unavailable',message:'目前階段資料還沒取得；其他數字照常顯示。'},{headers:jsonHeaders});
++  // 廣度只用和階段資料相差 10 天以內的掃描；太舊就當沒資料（不算勾、也不算沒勾）。
++  const scan=scanner?.payload,b=scan?.diffusion?.aboveMa60Percent,gap=Math.abs(Date.parse(stage.asOf)-Date.parse(scan?.date||''));
++  const items=stage.checklist.items.map(i=>i.id!=='T2'?i:Number.isFinite(b)&&gap<=10*864e5?{...i,value:b,date:scan.date,on:b<40,unit:'%'}:i);
++  const on=items.filter(i=>i.on===true).length,unknown=items.filter(i=>i.on===null).map(i=>i.id);
++  const bucket=marketStageBucket(on),hist=stage.stats?.checklist;
++  return Response.json({...stage,status:'ok',checklist:{...stage.checklist,items,count:on,total:items.length,unknown,bucket,
++    history:hist?{'2006-2015':hist['2006-2015']?.[bucket]||null,'2016-':hist['2016-']?.[bucket]||null,low:{'2006-2015':hist['2006-2015']?.['0-2']||null,'2016-':hist['2016-']?.['0-2']||null}}:null}},{headers:jsonHeaders});
++}
+ // v266（擁有者 2026-12-01 22:05「可以」）：大盤只放數字。全部用網站已經抓的資料；缺的就不給，不補預設值。
+ const MARKET_OVERVIEW_ROW_IDS=[['VIXCLS','美國 VIX'],['BAMLH0A0HYM2','美國高收益債利差'],['DGS10','美國 10 年期公債殖利率'],['DCOILWTICO','WTI 油價'],['DTWEXBGS','美元指數（廣義）'],['DEXJPUS','日圓兌美元']];
+ function marketOverviewTaiex(entry){
+@@ -1972,6 +2011,7 @@ export default {
+     if (path === '/api/automation/status' && request.method === 'GET') return pollSiteRefresh(request,env,ctx);
+     if (path === '/api/automation/history' && request.method === 'GET') return Response.json(await siteAutoRefreshHistory(env), { headers: jsonHeaders });
+     if (path === '/api/market-overview' && request.method === 'GET') return marketOverviewResponse(env, ctx);
++    if (path === '/api/market-stage' && request.method === 'GET') return marketStageResponse(env, ctx);
+     if (path === '/api/main-conclusions' && request.method === 'GET') return mainConclusionsResponse(env);
+     if (path === '/api/market-scanner' && request.method === 'GET') return Response.json((await readRuntimeCache(env, MARKET_SCANNER_LATEST_KEY))?.payload || { status: 'waiting', sessions: 0, message: '首次整站排程抓取全市場行情快照後開始累積。' }, { headers: jsonHeaders });
+     if (path === '/api/official-data-tools' && request.method === 'GET') return Response.json(OFFICIAL_UPDATE_TOOLS,{headers:jsonHeaders});
+diff --git a/worker/panel-display.js b/worker/panel-display.js
+index cf53537..7142105 100644
+--- a/worker/panel-display.js
++++ b/worker/panel-display.js
+@@ -344,7 +344,7 @@ function drawTaiexChart(card,t){
+ }
+ function renderMarketOverview(data){
+  const panel=typeof document.querySelector==='function'?document.querySelector('section.panel.macro'):null,title=panel?.children?.[0];
+- const host=overviewSlot('marketOverview',title);if(!host)return;host.className='market-overview';host.replaceChildren();
++ const stageBox=document.getElementById('marketStage'),host=overviewSlot('marketOverview',stageBox?.parentNode===panel?stageBox:title);if(!host)return;host.className='market-overview';host.replaceChildren();   // v267：「目前階段」永遠在最上面
+  const t=data?.taiex,strip=document.createElement('div');strip.className='key-strip';
+  const months=t?.windowFrom?Math.max(1,Math.round((Date.parse(t.date)-Date.parse(t.windowFrom))/(30.44*86400000))):null;
+  const items=[];
+@@ -375,6 +375,74 @@ function renderMarketOverview(data){
+  }
+  host.hidden=!host.children?.length;
+ }
++// v267（擁有者 2026-12-02 08:15「重要要列出現在是什麼階段」）：大盤區最上面一段「目前階段」。只顯示數字與規則判定、歷史機率，沒有買賣建議。
++const stPct=x=>Number.isFinite(x)?`${x<0?'−':''}${Math.abs(x*100).toFixed(1)}%`:'缺值';
++function stageEl(tag,text,cls){const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el;}
++const STAGE_STEPS=[[1,'① 持續下跌','從高點跌超過一成，最近 5 天內還在創新低（或反彈不到 5%），還沒出現恐慌。'],[2,'② 出現恐慌','最近 5 天內創新低，而且 VIX 在 30 以上或有一天跌 3% 以上。'],[3,'③ 初步反彈','從低點彈上來超過 5%，但還沒經過「拉回不破低點」，底部還沒確認。'],[4,'④ 逐步築底','反彈後拉回 5% 以上、沒跌破前低，又站回來，底部比較確認。'],[5,'⑤ 趨勢回歸','站回 60 日線和年線，離高點不到 5%。']];
++// 數字整理：負號用 −、四位數以上加千分位（只改寫法，不改數值）
++const stFix=s=>String(s).replace(/-(?=\d)/g,'−').replace(/\d{4,}(?:\.\d+)?/g,n=>Math.round(Number(n)).toLocaleString('en-US'));
++function stageItemText(i){
++ const v=i.value,[u0,...rest]=String(i.unit||'').split('；'),notes=[];let main;
++ if(!Number.isFinite(v))main='缺值';
++ else if(i.id==='T2')main=`${v.toFixed(1)}%`;
++ else if(u0==='%')main=`${ovSigned(v,2)}%`;
++ else if(u0==='百分點')main=`${ovSigned(v,2)} 個百分點`;
++ else if(/網站/.test(u0)||!u0)main=ovNum(v);
++ else if(/\d/.test(u0)){main=ovNum(v);notes.push(stFix(u0));}
++ else main=`${v<0?'−':''}${Math.round(Math.abs(v)).toLocaleString('en-US')} ${u0}`;
++ if(rest.length)notes.push(stFix(rest.join('；')));
++ if(i.date)notes.push(i.id==='T3'?`${i.date.slice(0,7)} 月營收`:ovMd(i.date));
++ return `${main}${notes.length?`（${notes.join('，')}）`:''}`;
++}
++function stageNext(code,f){
++ const low=f?.low&&Number.isFinite(f.low.value)?Math.round(f.low.value).toLocaleString('en-US'):null;if(!low)return '';
++ if(code===1||code===2)return `接下來看：從 ${low} 反彈超過 5% → ③；再創新低 → 低點往下更新。`;
++ if(code===3)return `接下來看：之後拉回 5% 以上但守住 ${low}，再站回來 → ④；跌破 ${low} → 回到 ①。`;
++ if(code===4)return `接下來看：站回 60 日線和年線、離高點不到 5% → ⑤；跌破 ${low} → 回到 ①。`;
++ return '';
++}
++function renderMarketStage(d){
++ const panel=typeof document.querySelector==='function'?document.querySelector('section.panel.macro'):null,title=panel?.children?.[0];
++ const host=overviewSlot('marketStage',title);if(!host)return;host.className='market-stage';host.replaceChildren();
++ if(!d||d.status!=='ok'){host.append(stageEl('p',d?.message||'目前階段資料還沒取得。','chart-note'));return;}
++ const tw=d.stage?.tw,us=d.stage?.us,f=tw?.facts||{};
++ const head=stageEl('div',null,'stage-head');head.append(stageEl('span','目前階段','stage-kicker'),stageEl('b',`台股 ${tw?.label||'缺值'}`,'stage-main'),stageEl('span',`美股 ${us?.label||'缺值'}`,'stage-sub'));host.append(head);
++ const track=stageEl('ol',null,'stage-track');
++ for(const [code,label] of STAGE_STEPS){const li=stageEl('li',null,(tw?.code===code?'tw ':'')+(us?.code===code?'us':''));const [num,name]=label.split(' ');li.append(stageEl('b',num),stageEl('span',name));const tags=[tw?.code===code?'台股':null,us?.code===code?'美股':null].filter(Boolean);if(tags.length)li.append(stageEl('em',tags.join('・')));track.append(li);}
++ host.append(track);
++ const step=STAGE_STEPS.find(x=>x[0]===tw?.code);
++ host.append(stageEl('p',step?`${step[1]}：${step[2]}${stageNext(tw.code,f)?` ${stageNext(tw.code,f)}`:''}`:tw?.code===0?'離高點跌不到一成，不算一次修正。':'台股階段資料不足。','stage-meaning'));
++ if(Number.isFinite(f.close))host.append(stageEl('p',`加權 ${ovNum(f.close)}（${ovMd(f.date)}）：離 ${ovMd(f.high?.date)} 高點 ${ovSigned(f.drawdownPct)}%${f.low&&f.low.date!==f.high?.date?`，從 ${ovMd(f.low.date)} 低點 ${Math.round(f.low.value).toLocaleString('en-US')} 反彈 ${ovSigned(f.reboundPct)}%`:''}${Number.isFinite(f.ma60)?`；${f.close<f.ma60?'在':'站上'} 60 日線 ${Math.round(f.ma60).toLocaleString('en-US')}${f.close<f.ma60?' 之下':''}`:''}${f.retest?`；${ovMd(f.retest.date)} 回測 ${Math.round(f.retest.value).toLocaleString('en-US')} 沒破低點`:''}。`,'stage-facts'));
++ const grid=stageEl('div',null,'stage-grid');host.append(grid);
++ const c=d.checklist||{},h=c.history;
++ const box1=stageEl('section',null,'stage-card');grid.append(box1);
++ box1.append(stageEl('h5',`注意清單：勾 ${c.count??'?'}／${c.total??11} 項（勾越多越要注意${c.unknown?.length?`；${c.unknown.length} 項沒資料`:''}）`));
++ if(h?.['2016-']&&h?.low?.['2016-'])box1.append(stageEl('p',`歷史上勾 ${String(c.bucket).replace('-','–')} 項時，之後 60 天再跌一成的機率：${stPct(h['2006-2015']?.pDd10)}（2006–2015）、${stPct(h['2016-']?.pDd10)}（2016 以後）；勾 0–2 項時約 ${stPct(h.low['2006-2015']?.pDd10)}、${stPct(h.low['2016-']?.pDd10)}。`,'stage-stat'));
++ const list=stageEl('ul',null,'stage-list');
++ let offCount=0;
++ for(const i of c.items||[]){if(i.on===false)offCount++;list.append(stageEl('li',`${i.on===true?'✓':i.on===false?'—':'？'} ${i.label}：${stageItemText(i)}`,i.on===true?'on':i.on===false?'off':''));}
++ if(offCount)list.append(stageEl('li',`其餘 ${offCount} 項沒有成立（按「顯示全部」看數字）`,'more'));
++ box1.append(list);
++ const r=d.regime,box2=stageEl('section',null,'stage-card');grid.append(box2);
++ if(r){
++  box2.append(stageEl('h5',`經濟情境：${r.label}${r.border?'（貼著分界線）':''}`));
++  const rs=d.stats?.regime;if(rs?.['2016-']?.[r.label])box2.append(stageEl('p',`歷史上這一格的台股年化：${stPct(rs['2006-2015'][r.label].annual)}（2006–2015）、${stPct(rs['2016-'][r.label].annual)}（2016 以後）；之後 60 天再跌一成：${stPct(rs['2006-2015'][r.label].pDd10)}、${stPct(rs['2016-'][r.label].pDd10)}。`,'stage-stat'));
++  const l2=stageEl('ul',null,'stage-list');
++  l2.append(stageEl('li',`經濟（芝加哥聯準會活動指數，3 個月平均）：${ovSigned(r.growth.value,2)}（${r.growth.month}）→ ${r.growth.state}`));
++  l2.append(stageEl('li',`通膨（核心 CPI 年增）：${r.inflation.value.toFixed(2)}%（${r.inflation.month}），3 個月前 ${r.inflation.threeMonthsAgo.toFixed(2)}% → ${r.inflation.state}`));
++  if(r.border&&r.neighbors?.length)l2.append(stageEl('li',`數字靠近分界線，下個月可能變成 ${r.neighbors.join(' 或 ')}`));
++  if(r.pce)l2.append(stageEl('li',`參考：核心 PCE 年增 ${r.pce.value.toFixed(2)}%（${r.pce.month}），3 個月前 ${r.pce.threeMonthsAgo.toFixed(2)}%`));
++  box2.append(l2);
++ }else box2.append(stageEl('h5','經濟情境：資料不足'));
++ const t=d.turning,box3=stageEl('section',null,'stage-card');grid.append(box3);
++ if(t){
++  box3.append(stageEl('h5',`美股轉折訊號：${t.active?'已出現':`還沒出現（${t.met}／${t.total} 成立）`}`));
++  const ts=d.stats?.turning;if(ts)box3.append(stageEl('p',`2006 年以來出現 ${ts.events} 次，一年後台股 ${ts.positive250} 次上漲，之後半年平均 ${stPct(ts.mean120)}；樣本少，而且都在低點之後才出現。`,'stage-stat'));
++  const l3=stageEl('ul',null,'stage-list');for(const x of t.conditions)l3.append(stageEl('li',`${x.on===true?'✓':x.on===false?'—':'？'} ${x.label}${x.value?`：${stFix(x.value)}`:''}`,x.on===true?'on':''));box3.append(l3);
++ }else box3.append(stageEl('h5','美股轉折訊號：資料不足'));
++ if(d.futures)host.append(stageEl('p',`外資台指期淨${d.futures.netContracts<0?'空':'多'}單 ${Math.abs(d.futures.netContracts).toLocaleString('en-US')} 口（${ovMd(d.futures.date)}）${d.futures.over90k?'，超過 9 萬口':''}；只列數字（資料從 2018 年起，樣本不足）。`,'chart-note'));
++ host.append(stageEl('p',`${d.stage?.note||''}；注意清單、經濟情境、轉折訊號附回測（第 58～60 輪）。都不是買賣建議。資料 ${d.asOf}${d.stale?'（舊資料，最新一次更新失敗）':''}。`,'chart-note'));
++}
+ let mainConclusionRecords=null;
+ const MC_ORDER={enter:0,watch:1,avoid:2,excluded:3};
+ function renderConclusionTable(){
+@@ -396,6 +464,7 @@ function renderConclusionTable(){
+ }
+ function initMarketOverview(){
+  if(typeof fetch!=='function')return;
++ fetch('/api/market-stage',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>renderMarketStage(d)).catch(()=>{});
+  fetch('/api/market-overview',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d)renderMarketOverview(d);}).catch(()=>{});
+  fetch('/api/main-conclusions',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{mainConclusionRecords=d?.symbols||{};renderConclusionTable();}).catch(()=>{});
+ }

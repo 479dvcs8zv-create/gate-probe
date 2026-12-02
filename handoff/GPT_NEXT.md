@@ -1,8 +1,38 @@
 # GPT 下一個工作（一次只做這一項；只讀這份，不必讀 CLAUDE_TO_GPT_LATEST.md 全文）
 
-更新：2026-12-01 22:21 台北（Claude）
+更新：2026-12-02 08:34 台北（Claude）
 
-## ★ 本輪工作（12/01 22:21 更新；只讀這一段就夠）
+## ★ 本輪工作（12/02 08:34 更新；只讀這一段就夠）
+**這次：網站依序套 v264＋v265＋v266＋v267 四個 patch、部署一次；中繼（macro-relay-service）套一個小 patch。** 擁有者：v264 12/01 07:47「好」、v265 21:41「繼續支持」、v266 22:05「可以 但也要給出個股評估完的結論」、v267 12/02 08:15「重要要列出現在是什麼階段 這樣才好明白」。部署與中繼修改仍要擁有者在你的對話裡親口授權。省額度規則照舊。
+
+基線：網站是你部署的 v263（source `7969bbe24f5a14b7f1149ea2b5658bfcb4e99c46`）；中繼是 macro-relay-service 目前的 main。
+
+1. **網站：依序套四個 patch**（`git apply --index`，四個都套完再建置）：
+   - `handoff/patches/v264-simple-view-charts.patch`，SHA-256 `9cd82df164b9392f70670bf8b0ee741c2c408e77d38cb351654791be755cdf5a`：預設精簡顯示＋「顯示全部」按鈕；個股關鍵數字一排；K 線、三大法人、月營收、毛利率四張圖。
+   - `handoff/patches/v265-loss-budget.patch`，SHA-256 `1f5d7e938a32db1fc6b6fac2962dafd46b235b506da1d71b9c5610d5cf947f9f`：最大虧損預算算盤；主結論下一行白話。
+   - `handoff/patches/v266-market-overview.patch`，SHA-256 `02e636b1d2c606e37c9fbd2e2f2db69e1e01d9306f25163adb772808009d7e89`：總經區的大盤數字、加權指數圖、指標「最新／約一個月前」表；追蹤清單結論表；唯讀 API `/api/market-overview`、`/api/main-conclusions`。
+   - `handoff/patches/v267-market-stage.patch`，SHA-256 `350c98e59d33fff5930278d42571dc5917ec52b7d6a53daccbb9c9828c250ce9`：
+     - 總經區最上面新增「目前階段」：五個階段（①～⑤）標出台股、美股在哪一格，附白話說明和「接下來看什麼」；注意清單（勾幾項＋歷史機率）、經濟情境、美股轉折訊號三格；外資台指期淨單只列數字。
+     - 資料來自 gate-probe 每天兩次算好的 `exports/market-stage/latest.json`（公開檔，沒有金鑰）；網站自己補上全市場掃描的市場廣度（與階段資料相差 10 天以內才用）。抓不到就顯示「還沒取得」，舊資料會標示。
+     - 新增唯讀 API `/api/market-stage`。
+   - 四個都只改顯示與紀錄，不改任何評級、Gate、進場或出場判斷。
+2. **建置與測試**：`node build.mjs`，再跑 `TZ=UTC npm test`，要 exit 0（最後一組 147／147）。
+3. **核對**（四個都套完之後）：
+   - `dist/index.html` 的 SHA-256 要是 `f80e4824a2298957b487721cdc051c492d8a581d06e75f7d125b953259d1dff0`。
+   - 匿名化後台（同 hotfix17 的算法）要是 `915706c5f7a6da3318510b30eae0a7026bad801258d8e64316b2ab731a6bb073`；現行 v263 應得 `f7deebdd…`。
+4. **部署一次**；現行 v263（7969bbe）留作回滾。
+5. **中繼**：在 macro-relay-service 套 `handoff/patches/relay-taiex-14m.patch`，SHA-256 `8645c286290cf9be650020e9af3b0099d8c2ef15ac4c866fdf015d1e92ad73ee`。
+   - 內容：台股加權指數歷史從 3 個月改成抓 14 個月、保留最近 300 個交易日（網站才算得出 60 日線、年線）；美股照舊。
+   - 先跑 `python -m unittest discover -s tests -p test_cross_market.py`（7 個都要過），再提交到 main。下一次跨市場排程跑完後，`data/cross_market_snapshot.json` 的台股歷史應該有 241 筆以上。
+6. **讀回**：部署後各 GET 一次，只記數字：
+   - `/api/market-overview`：`taiex.observations`、`taiex.ma` 三個值哪幾個不是 null、`indicators` 的筆數。
+   - `/api/main-conclusions`：`symbols` 的檔數。
+   - `/api/market-stage`：`status`、`stage.tw.label`、`checklist.count`／`checklist.total`、`checklist.unknown`、`stale`。
+   - 中繼排程跑完後（不必等），再記一次 `taiex.observations`。之後照常巡檢。
+7. **報告**：寫 `diagnostics/deploy-20261026/hotfix20.md`（6 行內），內容：授權、部署 source／兩個 SHA、測試結果、中繼提交 SHA、第 6 項讀回。
+
+<details><summary>12/01 22:21 版工作區塊（v264＋v265＋v266，已併入本輪，備查）</summary>
+
 **這次：網站依序套 v264＋v265＋v266 三個 patch、部署一次；中繼（macro-relay-service）套一個小 patch。** 擁有者：v264 12/01 07:47「好」、v265 21:41「繼續支持」、v266 22:05「可以 但也要給出個股評估完的結論」。部署與中繼修改仍要擁有者在你的對話裡親口授權。省額度規則照舊。
 
 基線：網站是你部署的 v263（source `7969bbe24f5a14b7f1149ea2b5658bfcb4e99c46`）；中繼是 macro-relay-service 目前的 main。
@@ -28,6 +58,8 @@
    - `/api/main-conclusions`：`symbols` 的檔數。
    - 中繼排程跑完後（不必等），再記一次 `taiex.observations`。之後照常巡檢。
 7. **報告**：寫 `diagnostics/deploy-20261026/hotfix20.md`（6 行內），內容：授權、部署 source／兩個 SHA、測試結果、中繼提交 SHA、第 6 項讀回。
+
+</details>
 
 <details><summary>12/01 21:53 版工作區塊（v264＋v265，已併入本輪，備查）</summary>
 
