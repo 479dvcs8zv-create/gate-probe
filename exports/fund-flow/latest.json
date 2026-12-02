@@ -1,0 +1,295 @@
+{
+ "version": "fund-flow-v1",
+ "generatedAt": "2026-12-02T19:07:31+08:00",
+ "asOf": "2026-12-02",
+ "window": {
+  "days": 20,
+  "from": "2026-11-05",
+  "to": "2026-12-02"
+ },
+ "totals": {
+  "foreign20": -7367.9,
+  "trust20": 2804.7,
+  "foreign5": -383.5,
+  "trust5": 697.8,
+  "foreignElectronicsShare": 0.911,
+  "foreignTsmcShare": 0.494,
+  "unclassifiedForeign": 0.0
+ },
+ "groups": [
+  {
+   "id": "semi",
+   "name": "半導體",
+   "kind": "electronics",
+   "foreign20": -4865.2,
+   "trust20": 1378.5,
+   "foreign5": -251.7,
+   "trust5": 319.7,
+   "rel20": 4.002682214758247,
+   "rel5": 0.4177479922763627,
+   "tsmc": {
+    "foreign20": -3643.1,
+    "trust20": 738.0
+   }
+  },
+  {
+   "id": "parts",
+   "name": "電子零組件",
+   "kind": "electronics",
+   "foreign20": -1200.4,
+   "trust20": 295.7,
+   "foreign5": -354.1,
+   "trust5": 201.5,
+   "rel20": -7.588459554010852,
+   "rel5": 8.352386709308135
+  },
+  {
+   "id": "computer",
+   "name": "電腦及週邊",
+   "kind": "electronics",
+   "foreign20": -379.4,
+   "trust20": 198.9,
+   "foreign5": -21.7,
+   "trust5": 62.9,
+   "rel20": -5.372837074979653,
+   "rel5": -0.3664803184751486
+  },
+  {
+   "id": "opto",
+   "name": "光電",
+   "kind": "electronics",
+   "foreign20": 90.2,
+   "trust20": 8.5,
+   "foreign5": 27.6,
+   "trust5": -8.5,
+   "rel20": -7.297311944920947,
+   "rel5": 3.6990397533182895
+  },
+  {
+   "id": "otherElec",
+   "name": "其他電子",
+   "kind": "electronics",
+   "foreign20": -357.1,
+   "trust20": 252.9,
+   "foreign5": 19.2,
+   "trust5": 54.3,
+   "rel20": -3.1539457269903703,
+   "rel5": 1.7109001073328356
+  },
+  {
+   "id": "comm",
+   "name": "通信網路",
+   "kind": "cash",
+   "foreign20": -271.0,
+   "trust20": 412.7,
+   "foreign5": -141.4,
+   "trust5": 213.8,
+   "rel20": 2.4853339867193514,
+   "rel5": -4.725917467283347
+  },
+  {
+   "id": "fin",
+   "name": "金融保險",
+   "kind": "cash",
+   "foreign20": -120.0,
+   "trust20": 42.2,
+   "foreign5": -50.6,
+   "trust5": -17.9,
+   "rel20": -6.428603006928169,
+   "rel5": -6.162515824302672
+  },
+  {
+   "id": "food",
+   "name": "食品",
+   "kind": "cash",
+   "foreign20": -25.9,
+   "trust20": 48.6,
+   "foreign5": -25.3,
+   "trust5": 24.3,
+   "rel20": -1.110922025711203,
+   "rel5": -9.923149031987888
+  },
+  {
+   "id": "oil",
+   "name": "油電燃氣",
+   "kind": "cash",
+   "foreign20": 21.7,
+   "trust20": -14.8,
+   "foreign5": 9.7,
+   "trust5": -0.1,
+   "rel20": -7.67475761671359,
+   "rel5": -2.0475350512835666
+  },
+  {
+   "id": "ship",
+   "name": "航運",
+   "kind": "other",
+   "foreign20": 326.1,
+   "trust20": -227.8,
+   "foreign5": 180.8,
+   "trust5": -185.4,
+   "rel20": 0.012585626101058178,
+   "rel5": -5.894632551590595
+  },
+  {
+   "id": "etf",
+   "name": "ETF",
+   "kind": "other",
+   "foreign20": -390.2,
+   "trust20": 141.6,
+   "foreign5": 233.5,
+   "trust5": 38.8,
+   "rel20": null,
+   "rel5": null
+  },
+  {
+   "id": "oldEcon",
+   "name": "其他傳產",
+   "kind": "other",
+   "foreign20": -196.7,
+   "trust20": 267.7,
+   "foreign5": -9.5,
+   "trust5": -5.9,
+   "rel20": null,
+   "rel5": null
+  }
+ ],
+ "attackDefense": {
+  "tw20": -0.6997372515703124,
+  "tw5": 8.477498192466463,
+  "highDividend20": -5.941725102930029,
+  "highDividend5": -2.612913091154412
+ },
+ "top": {
+  "foreignBuy": [
+   {
+    "code": "2603",
+    "name": "長榮",
+    "value": 210.2
+   },
+   {
+    "code": "2408",
+    "name": "南亞科",
+    "value": 175.7
+   },
+   {
+    "code": "1802",
+    "name": "台玻",
+    "value": 86.5
+   },
+   {
+    "code": "2882",
+    "name": "國泰金",
+    "value": 86.4
+   },
+   {
+    "code": "2379",
+    "name": "瑞昱",
+    "value": 80.8
+   }
+  ],
+  "foreignSell": [
+   {
+    "code": "2330",
+    "name": "台積電",
+    "value": -3643.1
+   },
+   {
+    "code": "2454",
+    "name": "聯發科",
+    "value": -743.3
+   },
+   {
+    "code": "3711",
+    "name": "日月光投控",
+    "value": -465.4
+   },
+   {
+    "code": "2383",
+    "name": "台光電",
+    "value": -384.9
+   },
+   {
+    "code": "2308",
+    "name": "台達電",
+    "value": -383.4
+   }
+  ],
+  "trustBuy": [
+   {
+    "code": "2330",
+    "name": "台積電",
+    "value": 738.0
+   },
+   {
+    "code": "2454",
+    "name": "聯發科",
+    "value": 343.1
+   },
+   {
+    "code": "3711",
+    "name": "日月光投控",
+    "value": 226.5
+   },
+   {
+    "code": "3665",
+    "name": "貿聯-KY",
+    "value": 212.9
+   },
+   {
+    "code": "2383",
+    "name": "台光電",
+    "value": 207.8
+   }
+  ],
+  "trustSell": [
+   {
+    "code": "2603",
+    "name": "長榮",
+    "value": -237.5
+   },
+   {
+    "code": "8046",
+    "name": "南電",
+    "value": -145.2
+   },
+   {
+    "code": "2327",
+    "name": "國巨*",
+    "value": -120.7
+   },
+   {
+    "code": "2882",
+    "name": "國泰金",
+    "value": -97.8
+   },
+   {
+    "code": "5871",
+    "name": "中租-KY",
+    "value": -81.9
+   }
+  ]
+ },
+ "stats": {
+  "round62": {
+   "corr2016": 0.54,
+   "corr2007": 0.26,
+   "heavySellTw2016": -2.7,
+   "heavySellTw2007": -2.4,
+   "otherwiseTw2016": 2.3,
+   "otherwiseTw2007": 0.2
+  },
+  "round63": {
+   "heavyHit": [
+    0.55,
+    0.46
+   ],
+   "normalHit": [
+    0.65,
+    0.67
+   ],
+   "decision": "not_supported"
+  }
+ },
+ "errors": []
+}
