@@ -155,7 +155,7 @@ def turnover_view(turn_rows):
     for c in cats:
         s5 = sum(r["turnover"][c] for r in last5) / t5; s60 = sum(r["turnover"][c] for r in prev60) / t60
         if s60 > 0:
-            rows.append({"name": c[:-1] if c.endswith("業") and len(c) >= 3 else c, "share5": round(s5 * 100, 2), "share60": round(s60 * 100, 2), "change": round((s5 / s60 - 1) * 100, 1)})
+            rows.append({"name": c[:-1] if c.endswith("業") and not c.endswith("工業") and len(c) >= 3 else c, "share5": round(s5 * 100, 2), "share60": round(s60 * 100, 2), "change": round((s5 / s60 - 1) * 100, 1)})
     if len(rows) < 15:
         return None
     by_change = sorted(rows, key=lambda r: -r["change"])
