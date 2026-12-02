@@ -1,0 +1,35 @@
+name: gate-probe-fund-flow
+# 網站 v269「台股資金流向」用的小 JSON（擁有者 2026-12-02 19:04）：外資、投信最近 20 天在各族群的買賣超，電子 vs 現金流族群強弱。
+# 只抓證交所公開資料（T86、MI_INDEX、FMTQIK）和 FinMind 產業分類（免金鑰），不使用任何金鑰；只寫入 exports/fund-flow/。
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 10 * * 1-5'  # 台北 18:17（法人買賣超公布後）
+    - cron: '37 23 * * 0-4'  # 台北隔天 07:37（補前一晚沒抓到的）
+permissions:
+  contents: write
+concurrency:
+  group: gate-probe-fund-flow
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build
+        run: python3 -I tools/build_fund_flow.py exports/fund-flow
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add exports/fund-flow
+          git commit -m "fund flow ${GITHUB_RUN_ID}" || exit 0
+          for n in 1 2 3 4 5; do
+            if git pull --rebase -q && git push -q; then exit 0; fi
+            sleep 10
+          done
+          exit 1
