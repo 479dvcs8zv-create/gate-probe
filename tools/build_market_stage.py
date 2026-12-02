@@ -93,6 +93,12 @@ def fetch_live(today):
             data["yahoo"][s] = parse_yahoo(get(f"https://query1.finance.yahoo.com/v8/finance/chart/{s.replace('^', '%5E')}?period1={p1}&period2={p2}&interval=1d", UA_WEB), close_hours=5 if s == "^TWII" else 7)
         except Exception as e:
             data["errors"].append(f"Yahoo {s}: {str(e)[:80]}")
+    # 加權指數：用中繼站的證交所官方收盤（FMTQIK）蓋過 Yahoo 同一天的值、補上較新的日子，和網站大盤數字區一致。
+    try:
+        relay = json.loads(get("https://raw.githubusercontent.com/wcr0936531039-png/macro-relay-service/main/data/cross_market_snapshot.json", UA_WEB))
+        merge_official_taiex(data, relay)
+    except Exception as e:
+        data["errors"].append(f"relay TAIEX: {str(e)[:80]}")
     for y in range(today.year - 4, today.year + 1):
         try:
             parse_foreign(json.loads(get(f"https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockTotalInstitutionalInvestors&start_date={y}-01-01&end_date={y}-12-31", UA_WEB)).get("data") or [], data["foreign"])
@@ -103,6 +109,20 @@ def fetch_live(today):
     except Exception as e:
         data["errors"].append(f"FinMind futures: {str(e)[:80]}")
     return data
+
+
+def merge_official_taiex(data, relay):
+    hist = (relay.get("markets") or {}).get("TWSE_TAIEX", {}).get("history") or []
+    now = dt.datetime.now(dt.timezone.utc)
+    tw = dict(data["yahoo"].get("^TWII", []))
+    for r in hist:
+        try:
+            d = D.fromisoformat(r["date"]); v = float(r["value"])
+            if v > 0 and dt.datetime.fromisoformat(r["available_at"].replace("Z", "+00:00")) <= now:
+                tw[d] = v
+        except (KeyError, TypeError, ValueError):
+            pass
+    data["yahoo"]["^TWII"] = sorted(tw.items())
 
 
 def load_probe(folders):
