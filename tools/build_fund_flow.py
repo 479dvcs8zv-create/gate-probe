@@ -55,19 +55,41 @@ def num(s):
     return float(s) if s not in ("", "--", "-") else 0.0
 
 
-def trading_days(today):
-    days = []
-    for back in (1, 0):
-        y, m = (today.year, today.month - back) if today.month - back >= 1 else (today.year - 1, 12)
+def trading_days(today, need=70):
+    days = set(); back = 0
+    while len(days) < need and back < 8:
+        k = today.year * 12 + today.month - 1 - back; y, m = k // 12, k % 12 + 1
         d = get(f"https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?date={y}{m:02d}01&response=json"); time.sleep(3)
         for r in d.get("data") or []:
             a, b, c = str(r[0]).split("/")
-            days.append(D(int(a) + 1911, int(b), int(c)))
-    if len(days) < 21:  # 月初：再往前一個月
-        y, m = (today.year, today.month - 2) if today.month > 2 else (today.year - 1, today.month + 10)
-        d = get(f"https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?date={y}{m:02d}01&response=json"); time.sleep(3)
-        days += [D(int(a) + 1911, int(b), int(c)) for a, b, c in (str(r[0]).split("/") for r in d.get("data") or [])]
-    return sorted(set(d for d in days if d <= today))
+            days.add(D(int(a) + 1911, int(b), int(c)))
+        back += 1
+    return sorted(x for x in days if x <= today)
+
+
+SYN = {"金融業": "金融保險", "其他電子類": "其他電子業", "電子通路類": "電子通路業", "數位雲端類": "數位雲端", "綠能環保類": "綠能環保", "居家生活類": "居家生活",
+       "運動休閒類": "運動休閒", "農業科技業": "農業科技", "觀光事業": "觀光餐旅", "化學生技醫療": "生技醫療業"}
+NOT_GROUP = {"ETF", "其他", "所有證券", "Index", "大盤", "ETN", "存託憑證", "受益證券", "創新板股票", "創新版股票", "電子工業"}
+
+
+def build_turnover(day, ind):
+    """當天各產業（第 64、65 輪的分類）成交金額（億元），只有上市普通股。"""
+    mi = get(f"https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date={day:%Y%m%d}&type=ALLBUT0999&response=json"); time.sleep(3)
+    if mi.get("stat") != "OK":
+        return None, None
+    quotes = next((t for t in mi.get("tables") or [] if "每日收盤行情" in (t.get("title") or "")), None)
+    if not quotes:
+        return None, None
+    by = defaultdict(float); counts = defaultdict(int); total = 0.0
+    for r in quotes["data"]:
+        code = str(r[0]).strip()
+        if not (len(code) == 4 and code[0] in "123456789"):
+            continue
+        v = num(r[4]) / 1e8; total += v
+        cat = SYN.get(ind.get(code), ind.get(code))
+        if cat and cat not in NOT_GROUP:
+            by[cat] += v; counts[cat] += 1
+    return {k: round(v, 3) for k, v in by.items() if counts[k] >= 8}, round(total, 3)
 
 
 def build_day(day):
@@ -122,7 +144,26 @@ def group_of(code, ind):
     return CAT_TO_GROUP.get(cat, "oldEcon") if cat is not None else None
 
 
-def summarize(day_rows, ind, generated_at):
+def turnover_view(turn_rows):
+    """turn_rows：最近 65 天（由舊到新），每天 {"turnover": {產業: 億}, "turnoverTotal": 億}。"""
+    if len(turn_rows) < 65:
+        return None
+    last5, prev60 = turn_rows[-5:], turn_rows[-65:-5]
+    t5 = sum(r["turnoverTotal"] for r in last5); t60 = sum(r["turnoverTotal"] for r in prev60)
+    cats = set.intersection(*[set(r["turnover"]) for r in turn_rows[-65:]])
+    rows = []
+    for c in cats:
+        s5 = sum(r["turnover"][c] for r in last5) / t5; s60 = sum(r["turnover"][c] for r in prev60) / t60
+        if s60 > 0:
+            rows.append({"name": c[:-1] if c.endswith("業") and len(c) >= 3 else c, "share5": round(s5 * 100, 2), "share60": round(s60 * 100, 2), "change": round((s5 / s60 - 1) * 100, 1)})
+    if len(rows) < 15:
+        return None
+    by_change = sorted(rows, key=lambda r: -r["change"])
+    return {"from": turn_rows[-5]["date"], "to": turn_rows[-1]["date"], "groups": len(rows),
+            "top": sorted(rows, key=lambda r: -r["share5"])[:5], "inflow": by_change[:3], "outflow": by_change[-3:][::-1]}
+
+
+def summarize(day_rows, ind, generated_at, turn_rows=None):
     """day_rows：最近 21 天（第一天只用來當指數起點），由舊到新。"""
     base, win = day_rows[0], day_rows[1:]
     w5 = win[-5:]; base5 = win[-6] if len(win) >= 6 else None
@@ -179,8 +220,11 @@ def summarize(day_rows, ind, generated_at):
         "attackDefense": {"tw20": ad(base, win[-1]), "tw5": ad(base5, win[-1]) if base5 else None,
                           "highDividend20": rel(HIGH_DIV, base, win[-1]), "highDividend5": rel(HIGH_DIV, base5, win[-1]) if base5 else None},
         "top": {"foreignBuy": stocks(fper, True), "foreignSell": stocks(fper, False), "trustBuy": stocks(tper, True), "trustSell": stocks(tper, False)},
+        "turnover": turnover_view(turn_rows or []),
         "stats": {"round62": {"corr2016": 0.54, "corr2007": 0.26, "heavySellTw2016": -2.7, "heavySellTw2007": -2.4, "otherwiseTw2016": 2.3, "otherwiseTw2007": 0.2},
-                  "round63": {"heavyHit": [0.55, 0.46], "normalHit": [0.65, 0.67], "decision": "not_supported"}},
+                  "round63": {"heavyHit": [0.55, 0.46], "normalHit": [0.65, 0.67], "decision": "not_supported"},
+                  "round64": {"inflowHit5": [0.495, 0.484], "inflowMean5": [0.06, 0.08], "decision": "not_supported"},
+                  "round65": {"outflowWeak10": [0.595, 0.626], "outflowMean10": [-0.29, -0.32], "decision": "supported_in_sample"}},
         "errors": [],
     }
 
@@ -189,33 +233,52 @@ def main(out):
     out = Path(out); (out / "days").mkdir(parents=True, exist_ok=True)
     now = dt.datetime.now(TZ); today = now.date()
     errors = []
+    ind = industry_map()
     days = trading_days(today)
-    need = days[-22:]  # 多抓一天：當天的 T86 還沒出時，仍湊得到 21 天
+    need_turn = days[-66:]; need_flow = set(days[-22:])  # 多抓一天：當天資料還沒出時，仍湊得到天數
     rows = []
-    for d in need:
+    for d in need_turn:
         p = out / "days" / f"{d:%Y%m%d}.json"
-        if p.exists():
-            rows.append(json.loads(p.read_text())); continue
+        r = json.loads(p.read_text()) if p.exists() else {"date": d.isoformat()}
+        changed = False
         try:
-            r = build_day(d)
+            if d in need_flow and "foreign" not in r:
+                full = build_day(d)
+                if full:
+                    r.update(full); changed = True
+            if "turnover" not in r:
+                turn, total = build_turnover(d, ind)
+                if turn:
+                    r["turnover"], r["turnoverTotal"] = turn, total; changed = True
         except Exception as e:
-            errors.append(f"{d}: {str(e)[:80]}"); r = None
-        if r:
-            p.write_text(json.dumps(r, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"); rows.append(r)
+            errors.append(f"{d}: {str(e)[:80]}")
+        if changed:
+            p.write_text(json.dumps(r, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        if len(r) > 1:
+            rows.append(r)
         elif d != today:
             errors.append(f"{d}: 證交所資料不完整")
     rows.sort(key=lambda r: r["date"])
-    rows = rows[-21:]
-    keep = {f"{d:%Y%m%d}.json" for d in days[-30:]}
+    flow_rows = [r for r in rows if "foreign" in r][-21:]
+    turn_rows = [r for r in rows if "turnover" in r]
+    keep = {f"{d:%Y%m%d}.json" for d in days[-70:]}
     for p in (out / "days").glob("*.json"):
         if p.name not in keep:
             p.unlink()
-    if len(rows) < 6:
-        raise SystemExit(f"資料不足：{len(rows)} 天；{errors}")
-    result = summarize(rows, industry_map(), now.isoformat(timespec="seconds"))
+    if len(flow_rows) < 6:
+        raise SystemExit(f"資料不足：{len(flow_rows)} 天；{errors}")
+    result = summarize(flow_rows, ind, now.isoformat(timespec="seconds"), turn_rows)
     result["errors"] = errors
     (out / "latest.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(json.dumps({k: result[k] for k in ("asOf", "window", "totals", "attackDefense")}, ensure_ascii=False))
+    # 每天記錄訊號（第 65 輪：之後用新資料檢查）
+    tv = result.get("turnover")
+    if tv:
+        log = out / "signal-log.csv"
+        old = log.read_text().splitlines() if log.exists() else ["date,inflow,outflow"]
+        if not any(line.startswith(tv["to"] + ",") for line in old):
+            old.append(f'{tv["to"]},{"|".join(r["name"] for r in tv["inflow"])},{"|".join(r["name"] for r in tv["outflow"])}')
+            log.write_text("\n".join(old) + "\n", encoding="utf-8")
+    print(json.dumps({k: result[k] for k in ("asOf", "window", "totals", "attackDefense", "turnover")}, ensure_ascii=False))
 
 
 if __name__ == "__main__":
