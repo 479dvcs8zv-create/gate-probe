@@ -1,18 +1,19 @@
 diff --git a/dist/index.html b/dist/index.html
-index ad6396f..af6b0f3 100644
+index ad6396f..1e30c4c 100644
 --- a/dist/index.html
 +++ b/dist/index.html
-@@ -98,6 +98,9 @@ html:not(.full-view) #qualifiedChecklist{font-size:.88rem;line-height:1.65}
+@@ -98,6 +98,10 @@ html:not(.full-view) #qualifiedChecklist{font-size:.88rem;line-height:1.65}
  .stage-stat{font-size:.8rem;color:#f5d27a;margin:0 0 6px}.stage-list{list-style:none;margin:0;padding:0;font-size:.8rem;color:var(--muted);line-height:1.6}.stage-list li.on{color:#ffb3b3}
  .macro ol.stage-track{list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:10px 0 6px;padding:0}.macro .stage-track li{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:6px 2px;border-radius:8px;background:#0d1824;border:1px solid #23384d;color:var(--muted);font-size:.78rem;text-align:center;line-height:1.3}
  .stage-track li.tw{background:#3a2a10;border-color:#f5d27a;color:#fff;font-weight:700}.stage-track li.us:not(.tw){border-color:#7fb0e0;color:#d5e4ef}.stage-track li b{font-size:1rem;font-weight:inherit}.stage-track em{display:block;font-style:normal;font-size:.7rem;color:#f5d27a}.stage-track li.us:not(.tw) em{color:#7fb0e0}
 +.stage-note{margin:6px 0;color:var(--muted);font-size:.78rem;line-height:1.6}.fund-flow{margin:14px 0;padding:14px;border:1px solid #2a4a66;border-radius:14px;background:#0b1826}.flow-table{width:100%;border-collapse:collapse;font-size:.86rem;margin:4px 0 8px;table-layout:fixed}.flow-table th{color:var(--muted);font-weight:500;text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}.flow-table th:first-child,.flow-table td:first-child{text-align:left;width:38%}.flow-table td{padding:6px 4px;border-bottom:1px solid #18304a;text-align:right;font-variant-numeric:tabular-nums}.flow-name b{display:block;font-weight:600}.flow-name small{display:block;color:var(--muted);font-size:.72rem}.flow-table tr.flow-cash td:first-child{border-left:3px solid #7fb0e0;padding-left:6px}.flow-table tr.flow-electronics td:first-child{border-left:3px solid #f5d27a;padding-left:6px}.flow-table tr.flow-other td:first-child{border-left:3px solid #4a6178;padding-left:6px}
++.flow-turnover{margin:8px 0;padding:10px 12px;border:1px solid #1f3a55;border-radius:10px;background:#0d1c2c}.flow-turnover h5{margin:0 0 6px;font-size:.82rem;color:#cfe0ef}.flow-turnover p{margin:4px 0;font-size:.84rem;line-height:1.6;color:#d5e4ef}.flow-turnover .flow-in{color:#bfe8d4}.flow-turnover .flow-out{color:#ffcdcd}
 +.flow-lists{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0}.flow-list{background:#0d1c2c;border:1px solid #1f3a55;border-radius:10px;padding:8px 10px}.flow-list h5{margin:0 0 4px;font-size:.8rem;color:#cfe0ef}.flow-list ol{margin:0;padding-left:18px;font-size:.8rem;line-height:1.6;color:#c2d1de}.flow-list li span{display:flex;justify-content:space-between;gap:6px}.flow-list li b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.flow-list li em{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
 +@media (max-width:760px){.flow-lists{grid-template-columns:repeat(2,minmax(0,1fr))}.flow-table{font-size:.8rem}}
  .us-sector-summary{margin:6px 0 8px;font-size:.85rem;line-height:1.6;color:#f5e3b0}.us-sector-summary:empty{display:none}
  .stage-meaning{margin:4px 0 6px;font-size:.88rem;color:#f5e3b0}.stage-list li.more{display:none}
  html:not(.full-view) .stage-list li.off{display:none}html:not(.full-view) .stage-list li.more{display:list-item}
-@@ -1257,7 +1260,7 @@ function drawTaiexChart(card,t){
+@@ -1257,7 +1261,7 @@ function drawTaiexChart(card,t){
  }
  function renderMarketOverview(data){
   const panel=typeof document.querySelector==='function'?document.querySelector('section.panel.macro'):null,title=panel?.children?.[0];
@@ -21,7 +22,7 @@ index ad6396f..af6b0f3 100644
   const t=data?.taiex,strip=document.createElement('div');strip.className='key-strip';
   const months=t?.windowFrom?Math.max(1,Math.round((Date.parse(t.date)-Date.parse(t.windowFrom))/(30.44*86400000))):null;
   const items=[];
-@@ -1314,6 +1317,39 @@ function stageNext(code,f){
+@@ -1314,6 +1318,48 @@ function stageNext(code,f){
   if(code===4)return `接下來看：站回 60 日線和年線、離高點不到 5% → ⑤；跌破 ${low} → 回到 ①。`;
   return '';
  }
@@ -38,6 +39,15 @@ index ad6396f..af6b0f3 100644
 + host.append(stageEl('p',`最近 5 天：外資 ${ffYi(t.foreign5)} 億、投信 ${ffYi(t.trust5)} 億。${share.length?share.join('，')+'。':''}`,'stage-facts'));
 + const side=x=>!Number.isFinite(x)?'缺值':x>0?'電子比較強（偏積極）':x<0?'現金流族群比較強（偏保守）':'一樣強';
 + host.append(stageEl('p',`電子 vs 現金流族群（金融、食品、電信網通、油電）：${Number.isFinite(ad.tw20)?`20 天 ${ovSigned(ad.tw20,1)} 個百分點 → ${side(ad.tw20)}`:'20 天缺值'}；${Number.isFinite(ad.tw5)?`5 天 ${ovSigned(ad.tw5,1)} → ${side(ad.tw5)}`:'5 天缺值'}。${Number.isFinite(ad.highDividend20)?`高股息指數比加權：20 天 ${ovSigned(ad.highDividend20,1)}、5 天 ${ovSigned(ad.highDividend5,1)} 個百分點。`:''}`,'stage-meaning'));
++ const tv=d.turnover;
++ if(tv){
++  const box=stageEl('div',null,'flow-turnover'),pct=x=>`${x.toFixed(1)}%`,chg=r=>`${r.name}（比重 ${pct(r.share5)}，${ovSigned(r.change,0)}%）`;
++  box.append(stageEl('h5',`成交比重：資金集中在哪（最近 5 天 ${ovMd(tv.from)}～${ovMd(tv.to)}，和前 60 天比，上市）`));
++  box.append(stageEl('p',`成交最集中：${tv.top.map(r=>`${r.name} ${pct(r.share5)}`).join('、')}`));
++  box.append(stageEl('p',`資金湧入最多：${tv.inflow.map(chg).join('、')}。歷史上跟進之後 5 天沒有比較強（贏大盤約一半，第 64 輪）。`,'flow-in'));
++  box.append(stageEl('p',`資金流出最多：${tv.outflow.map(chg).join('、')}。歷史上之後 10 天比大盤弱的次數約 6 成、平均弱 0.3 個百分點（第 65 輪；同一批資料驗證，還在用新資料追蹤）。`,'flow-out'));
++  host.append(box);
++ }
 + const table=stageEl('table',null,'flow-table'),thead=stageEl('thead'),hr=stageEl('tr');
 + for(const h of ['族群','外資','投信','比大盤'])hr.append(stageEl('th',h));thead.append(hr);table.append(thead);
 + const body=stageEl('tbody'),kinds={electronics:'電子',cash:'現金流',other:'其他'};
@@ -56,12 +66,12 @@ index ad6396f..af6b0f3 100644
 + }
 + host.append(lists);
 + const r62=d.stats?.round62;
-+ host.append(stageEl('p',`${r62?`過去：外資大賣的那幾段，電子通常比現金流族群弱 2～3 個百分點（2016 以後同期相關 ${r62.corr2016}；第 62 輪），是同時發生，不是預告。`:''}外資大賣時逆勢買的股票，之後沒有比較強（第 63 輪）。只列數字，不是買賣建議。資料 ${d.asOf}，證交所。${d.stale?'（暫時抓不到新資料，這是之前的資料）':''}`,'stage-note'));
++ host.append(stageEl('p',`${r62?`過去：外資大賣的那幾段，電子通常比現金流族群弱 2～3 個百分點（2016 以後同期相關 ${r62.corr2016}；第 62 輪），是同時發生，不是預告。`:''}外資大賣時逆勢買的股票，之後沒有比較強（第 63 輪）。跟著法人買最多的族群或個股，2019 年以後之後 5 天沒有比較強（第 66 輪）。只列數字，不是買賣建議。資料 ${d.asOf}，證交所。${d.stale?'（暫時抓不到新資料，這是之前的資料）':''}`,'stage-note'));
 +}
  function renderMarketStage(d){
   const panel=typeof document.querySelector==='function'?document.querySelector('section.panel.macro'):null,title=panel?.children?.[0];
   const host=overviewSlot('marketStage',title);if(!host)return;host.className='market-stage';host.replaceChildren();
-@@ -1393,6 +1429,7 @@ function renderConclusionTable(){
+@@ -1393,6 +1439,7 @@ function renderConclusionTable(){
  function initMarketOverview(){
   if(typeof fetch!=='function')return;
   fetch('/api/market-stage',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>renderMarketStage(d)).catch(()=>{});
@@ -84,10 +94,10 @@ index e2c6385..734b0c2 100644
      "drizzle-kit": "0.31.10",
 diff --git a/tests/v269-fund-flow.test.mjs b/tests/v269-fund-flow.test.mjs
 new file mode 100644
-index 0000000..cdea223
+index 0000000..9dfabe2
 --- /dev/null
 +++ b/tests/v269-fund-flow.test.mjs
-@@ -0,0 +1,105 @@
+@@ -0,0 +1,119 @@
 +import test from 'node:test';
 +import assert from 'node:assert/strict';
 +import vm from 'node:vm';
@@ -110,6 +120,9 @@ index 0000000..cdea223
 +    totals:{foreign20:-7367.9,trust20:2804.7,foreign5:-383.5,trust5:697.8,foreignElectronicsShare:0.911,foreignTsmcShare:0.494,unclassifiedForeign:0},
 +    groups,attackDefense:{tw20:-0.6997,tw5:8.4775,highDividend20:-5.9417,highDividend5:-2.6129},
 +    top:{foreignBuy:[{code:'2603',name:'長榮',value:210.2},{code:'2408',name:'南亞科',value:175.7}],foreignSell:[{code:'2330',name:'台積電',value:-3643.1}],trustBuy:[{code:'2330',name:'台積電',value:738}],trustSell:[{code:'2603',name:'長榮',value:-237.5},{code:'00981A',name:'不是普通股',value:-1}]},
++    turnover:{from:'2026-11-26',to:'2026-12-02',groups:27,top:[{name:'半導體',share5:36.3,share60:36.61,change:-0.8},{name:'電子零組件',share5:26.46,share60:25.13,change:5.3}],
++      inflow:[{name:'資訊服務',share5:0.58,share60:0.3,change:93.3},{name:'金融保險',share5:5.02,share60:3.0,change:67.2},{name:'航運',share5:2.0,share60:1.26,change:58.7}],
++      outflow:[{name:'化學工業',share5:0.26,share60:0.66,change:-60.5},{name:'油電燃氣',share5:0.16,share60:0.38,change:-58.2},{name:'光電',share5:3.74,share60:7.49,change:-50.0}]},
 +    stats:{round62:{corr2016:0.54}},errors:[]};
 +}
 +
@@ -126,6 +139,9 @@ index 0000000..cdea223
 +  assert.equal(bad(d=>{d.totals.trust20='2804';}),null,'合計要是數字');
 +  assert.equal(bad(d=>{d.groups[3].kind='risk';}),null);
 +  assert.equal(bad(d=>{d.attackDefense.tw20='x';}).attackDefense.tw20,null,'攻守數字不對就當缺值');
++  assert.equal(ok.turnover.outflow[0].name,'化學工業');
++  assert.equal(bad(d=>{d.turnover.inflow[1].change=null;}).turnover,null,'成交比重有一列不對，整塊不用（其他照常）');
++  assert.equal(bad(d=>{delete d.turnover;}).turnover,null);
 +});
 +
 +test('API：沒資料→說還沒取得；舊資料→標示舊；有資料→照樣給',async()=>{
@@ -172,6 +188,11 @@ index 0000000..cdea223
 +  assert.match(text,/台股資金流向\n外資 −7,368 億　投信 \+2,805 億\n最近 20 個交易日（11\/05～12\/02，上市）/);
 +  assert.match(text,/最近 5 天：外資 −384 億、投信 \+698 億。外資賣的 91% 是電子，台積電一檔占 49%。/);
 +  assert.match(text,/20 天 −0\.7 個百分點 → 現金流族群比較強（偏保守）；5 天 \+8\.5 → 電子比較強（偏積極）。高股息指數比加權：20 天 −5\.9、5 天 −2\.6 個百分點。/);
++  const tv=all(host,e=>e.className==='flow-turnover')[0];
++  assert.match(tv.textContent,/成交比重：資金集中在哪（最近 5 天 11\/26～12\/02，和前 60 天比，上市）\n成交最集中：半導體 36\.3%、電子零組件 26\.5%/);
++  assert.match(tv.textContent,/資金湧入最多：資訊服務（比重 0\.6%，\+93%）、金融保險（比重 5\.0%，\+67%）、航運（比重 2\.0%，\+59%）。歷史上跟進之後 5 天沒有比較強（贏大盤約一半，第 64 輪）。/);
++  assert.match(tv.textContent,/資金流出最多：化學工業（比重 0\.3%，−61%）、油電燃氣（比重 0\.2%，−58%）、光電（比重 3\.7%，−50%）。歷史上之後 10 天比大盤弱的次數約 6 成、平均弱 0\.3 個百分點（第 65 輪；同一批資料驗證，還在用新資料追蹤）。/);
++  assert.ok(host.children.indexOf(tv)<host.children.indexOf(all(host,e=>e.tagName==='TABLE')[0]),'成交比重放在族群表上面');
 +  const rows=all(host,e=>e.tagName==='TR'&&/^flow-/.test(e.className));
 +  assert.equal(rows.length,12);assert.deepEqual([...new Set(rows.map(r=>r.className))],['flow-electronics','flow-cash','flow-other']);
 +  assert.match(rows[0].textContent,/半導體\n電子｜台積電 −3,643／\+738\n−4,865\n\+1,379\n\+4\.0/);
@@ -180,7 +201,7 @@ index 0000000..cdea223
 +  const lists=all(host,e=>/^flow-list /.test(e.className));assert.equal(lists.length,4);
 +  assert.match(lists[0].textContent,/外資買最多（億元）\n長榮\n\+210\n南亞科\n\+176/);
 +  assert.match(lists[3].textContent,/投信賣最多（億元）\n長榮\n−238$/);
-+  assert.match(text,/第 62 輪.*不是預告。外資大賣時逆勢買的股票，之後沒有比較強（第 63 輪）。只列數字，不是買賣建議。資料 2026-12-02，證交所。$/);
++  assert.match(text,/第 62 輪.*不是預告。外資大賣時逆勢買的股票，之後沒有比較強（第 63 輪）。跟著法人買最多的族群或個股，2019 年以後之後 5 天沒有比較強（第 66 輪）。只列數字，不是買賣建議。資料 2026-12-02，證交所。$/);
 +  assert.doesNotMatch(text,/買進|賣出建議|加碼|減碼/);
 +});
 +
@@ -192,12 +213,15 @@ index 0000000..cdea223
 +  const text=p.panel.children[1].textContent;
 +  assert.match(text,/（暫時抓不到新資料，這是之前的資料）/);assert.match(text,/：20 天缺值；5 天缺值。/);assert.doesNotMatch(text,/高股息指數/);
 +  assert.equal(all(p.panel.children[1],e=>e.tagName==='LI'&&e.textContent==='缺值').length,4);
++  assert.equal(all(p.panel.children[1],e=>e.className==='flow-turnover').length,1,'有成交比重就照樣顯示');
++  d.turnover=null;p.context.f=d;vm.runInContext('renderFundFlow(f)',p.context);
++  assert.equal(all(p.panel.children[1],e=>e.className==='flow-turnover').length,0,'沒有成交比重就不顯示那一塊');
 +});
 diff --git a/worker/macro.js b/worker/macro.js
-index 7a5c96a..637d5cb 100644
+index 7a5c96a..aba1d14 100644
 --- a/worker/macro.js
 +++ b/worker/macro.js
-@@ -1642,6 +1642,43 @@ async function marketStageResponse(env,ctx){
+@@ -1642,6 +1642,46 @@ async function marketStageResponse(env,ctx){
    return Response.json({...stage,status:'ok',checklist:{...stage.checklist,items,count:on,total:items.length,unknown,bucket,
      history:hist?{'2006-2015':hist['2006-2015']?.[bucket]||null,'2016-':hist['2016-']?.[bucket]||null,low:{'2006-2015':hist['2006-2015']?.['0-2']||null,'2016-':hist['2016-']?.['0-2']||null}}:null}},{headers:jsonHeaders});
  }
@@ -215,7 +239,10 @@ index 7a5c96a..637d5cb 100644
 +  if(groups.length!==d.groups.length||new Set(groups.map(g=>g.id)).size!==groups.length)return null;
 +  const list=x=>Array.isArray(x)?x.filter(s=>/^\d{4}$/.test(String(s?.code||''))&&typeof s.name==='string'&&Number.isFinite(s.value)).slice(0,5):[];
 +  const ad=d.attackDefense||{};
-+  return {version:d.version,generatedAt:d.generatedAt||null,asOf:d.asOf,window:{days:d.window.days,from:d.window.from,to:d.window.to},
++  // 成交比重（第 64、65 輪）：每一列要有名稱和三個數字；任何一列不對整塊不用。
++  const tv=d.turnover,trow=r=>typeof r?.name==='string'&&['share5','share60','change'].every(k=>Number.isFinite(r[k]));
++  const turnover=tv&&day(tv.from)&&day(tv.to)&&['top','inflow','outflow'].every(k=>Array.isArray(tv[k])&&tv[k].length&&tv[k].every(trow))?{from:tv.from,to:tv.to,groups:Number.isInteger(tv.groups)?tv.groups:null,top:tv.top.slice(0,5),inflow:tv.inflow.slice(0,3),outflow:tv.outflow.slice(0,3)}:null;
++  return {version:d.version,turnover,generatedAt:d.generatedAt||null,asOf:d.asOf,window:{days:d.window.days,from:d.window.from,to:d.window.to},
 +    totals:{foreign20:t.foreign20,trust20:t.trust20,foreign5:t.foreign5,trust5:t.trust5,foreignElectronicsShare:Number.isFinite(t.foreignElectronicsShare)?t.foreignElectronicsShare:null,foreignTsmcShare:Number.isFinite(t.foreignTsmcShare)?t.foreignTsmcShare:null},
 +    groups:groups.map(g=>({id:g.id,name:g.name,kind:g.kind,foreign20:g.foreign20,trust20:g.trust20,foreign5:g.foreign5,trust5:g.trust5,rel20:g.rel20??null,rel5:g.rel5??null,tsmc:g.tsmc&&Number.isFinite(g.tsmc.foreign20)&&Number.isFinite(g.tsmc.trust20)?g.tsmc:null})),
 +    attackDefense:Object.fromEntries(['tw20','tw5','highDividend20','highDividend5'].map(k=>[k,Number.isFinite(ad[k])?ad[k]:null])),
@@ -241,7 +268,7 @@ index 7a5c96a..637d5cb 100644
  // v266（擁有者 2026-12-01 22:05「可以」）：大盤只放數字。全部用網站已經抓的資料；缺的就不給，不補預設值。
  const MARKET_OVERVIEW_ROW_IDS=[['VIXCLS','美國 VIX'],['BAMLH0A0HYM2','美國高收益債利差'],['DGS10','美國 10 年期公債殖利率'],['DCOILWTICO','WTI 油價'],['DTWEXBGS','美元指數（廣義）'],['DEXJPUS','日圓兌美元']];
  function marketOverviewTaiex(entry){
-@@ -2012,6 +2049,7 @@ export default {
+@@ -2012,6 +2052,7 @@ export default {
      if (path === '/api/automation/history' && request.method === 'GET') return Response.json(await siteAutoRefreshHistory(env), { headers: jsonHeaders });
      if (path === '/api/market-overview' && request.method === 'GET') return marketOverviewResponse(env, ctx);
      if (path === '/api/market-stage' && request.method === 'GET') return marketStageResponse(env, ctx);
@@ -250,7 +277,7 @@ index 7a5c96a..637d5cb 100644
      if (path === '/api/market-scanner' && request.method === 'GET') return Response.json((await readRuntimeCache(env, MARKET_SCANNER_LATEST_KEY))?.payload || { status: 'waiting', sessions: 0, message: '首次整站排程抓取全市場行情快照後開始累積。' }, { headers: jsonHeaders });
      if (path === '/api/official-data-tools' && request.method === 'GET') return Response.json(OFFICIAL_UPDATE_TOOLS,{headers:jsonHeaders});
 diff --git a/worker/panel-display.js b/worker/panel-display.js
-index cdbb73f..f97d146 100644
+index cdbb73f..96946cc 100644
 --- a/worker/panel-display.js
 +++ b/worker/panel-display.js
 @@ -344,7 +344,7 @@ function drawTaiexChart(card,t){
@@ -262,7 +289,7 @@ index cdbb73f..f97d146 100644
   const t=data?.taiex,strip=document.createElement('div');strip.className='key-strip';
   const months=t?.windowFrom?Math.max(1,Math.round((Date.parse(t.date)-Date.parse(t.windowFrom))/(30.44*86400000))):null;
   const items=[];
-@@ -401,6 +401,39 @@ function stageNext(code,f){
+@@ -401,6 +401,48 @@ function stageNext(code,f){
   if(code===4)return `接下來看：站回 60 日線和年線、離高點不到 5% → ⑤；跌破 ${low} → 回到 ①。`;
   return '';
  }
@@ -279,6 +306,15 @@ index cdbb73f..f97d146 100644
 + host.append(stageEl('p',`最近 5 天：外資 ${ffYi(t.foreign5)} 億、投信 ${ffYi(t.trust5)} 億。${share.length?share.join('，')+'。':''}`,'stage-facts'));
 + const side=x=>!Number.isFinite(x)?'缺值':x>0?'電子比較強（偏積極）':x<0?'現金流族群比較強（偏保守）':'一樣強';
 + host.append(stageEl('p',`電子 vs 現金流族群（金融、食品、電信網通、油電）：${Number.isFinite(ad.tw20)?`20 天 ${ovSigned(ad.tw20,1)} 個百分點 → ${side(ad.tw20)}`:'20 天缺值'}；${Number.isFinite(ad.tw5)?`5 天 ${ovSigned(ad.tw5,1)} → ${side(ad.tw5)}`:'5 天缺值'}。${Number.isFinite(ad.highDividend20)?`高股息指數比加權：20 天 ${ovSigned(ad.highDividend20,1)}、5 天 ${ovSigned(ad.highDividend5,1)} 個百分點。`:''}`,'stage-meaning'));
++ const tv=d.turnover;
++ if(tv){
++  const box=stageEl('div',null,'flow-turnover'),pct=x=>`${x.toFixed(1)}%`,chg=r=>`${r.name}（比重 ${pct(r.share5)}，${ovSigned(r.change,0)}%）`;
++  box.append(stageEl('h5',`成交比重：資金集中在哪（最近 5 天 ${ovMd(tv.from)}～${ovMd(tv.to)}，和前 60 天比，上市）`));
++  box.append(stageEl('p',`成交最集中：${tv.top.map(r=>`${r.name} ${pct(r.share5)}`).join('、')}`));
++  box.append(stageEl('p',`資金湧入最多：${tv.inflow.map(chg).join('、')}。歷史上跟進之後 5 天沒有比較強（贏大盤約一半，第 64 輪）。`,'flow-in'));
++  box.append(stageEl('p',`資金流出最多：${tv.outflow.map(chg).join('、')}。歷史上之後 10 天比大盤弱的次數約 6 成、平均弱 0.3 個百分點（第 65 輪；同一批資料驗證，還在用新資料追蹤）。`,'flow-out'));
++  host.append(box);
++ }
 + const table=stageEl('table',null,'flow-table'),thead=stageEl('thead'),hr=stageEl('tr');
 + for(const h of ['族群','外資','投信','比大盤'])hr.append(stageEl('th',h));thead.append(hr);table.append(thead);
 + const body=stageEl('tbody'),kinds={electronics:'電子',cash:'現金流',other:'其他'};
@@ -297,12 +333,12 @@ index cdbb73f..f97d146 100644
 + }
 + host.append(lists);
 + const r62=d.stats?.round62;
-+ host.append(stageEl('p',`${r62?`過去：外資大賣的那幾段，電子通常比現金流族群弱 2～3 個百分點（2016 以後同期相關 ${r62.corr2016}；第 62 輪），是同時發生，不是預告。`:''}外資大賣時逆勢買的股票，之後沒有比較強（第 63 輪）。只列數字，不是買賣建議。資料 ${d.asOf}，證交所。${d.stale?'（暫時抓不到新資料，這是之前的資料）':''}`,'stage-note'));
++ host.append(stageEl('p',`${r62?`過去：外資大賣的那幾段，電子通常比現金流族群弱 2～3 個百分點（2016 以後同期相關 ${r62.corr2016}；第 62 輪），是同時發生，不是預告。`:''}外資大賣時逆勢買的股票，之後沒有比較強（第 63 輪）。跟著法人買最多的族群或個股，2019 年以後之後 5 天沒有比較強（第 66 輪）。只列數字，不是買賣建議。資料 ${d.asOf}，證交所。${d.stale?'（暫時抓不到新資料，這是之前的資料）':''}`,'stage-note'));
 +}
  function renderMarketStage(d){
   const panel=typeof document.querySelector==='function'?document.querySelector('section.panel.macro'):null,title=panel?.children?.[0];
   const host=overviewSlot('marketStage',title);if(!host)return;host.className='market-stage';host.replaceChildren();
-@@ -480,6 +513,7 @@ function renderConclusionTable(){
+@@ -480,6 +522,7 @@ function renderConclusionTable(){
  function initMarketOverview(){
   if(typeof fetch!=='function')return;
   fetch('/api/market-stage',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>renderMarketStage(d)).catch(()=>{});
