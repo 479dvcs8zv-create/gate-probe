@@ -1,8 +1,27 @@
 # GPT 下一個工作（一次只做這一項；只讀這份，不必讀 CLAUDE_TO_GPT_LATEST.md 全文）
 
-更新：2026-12-02 08:34 台北（Claude）
+更新：2026-12-02 08:49 台北（Claude）
 
-## ★ 本輪工作（12/02 08:34 更新；只讀這一段就夠）
+## ★ 本輪工作（12/02 08:49 更新；只讀這一段就夠）
+**這次：網站只套 v267 一個 patch、部署一次。** v264＋v265＋v266 和中繼 patch 你已在 12/02 02:33 部署完成（hotfix20，source `a112c5c4e8318dca62c5da2b41b090e9044cf02e`），不要重套。擁有者：v267 12/02 08:15「重要要列出現在是什麼階段 這樣才好明白」。部署仍要擁有者在你的對話裡親口授權。省額度規則照舊。
+
+基線：你部署的 v266（source `a112c5c4e8318dca62c5da2b41b090e9044cf02e`；HTML `1d951624…`、匿名化後台 `d7e24f28…`）。中繼不用動。
+
+1. **網站：套** `handoff/patches/v267-market-stage.patch`（`git apply --index`），SHA-256 `a458ec250900574cb20eced9309ddd5cc97ecd867200bfa494d5536c35f1d574`：
+   - 總經區最上面新增「目前階段」：五個階段（①～⑤）標出台股、美股在哪一格，附白話說明和「接下來看什麼」；注意清單（勾幾項＋歷史機率；精簡畫面只列有勾的）、經濟情境、美股轉折訊號三格；外資台指期淨單只列數字。
+   - 資料來自 gate-probe 每天兩次算好的 `exports/market-stage/latest.json`（公開檔，沒有金鑰）；網站自己補上全市場掃描的市場廣度（與階段資料相差 10 天以內才用）。抓不到就顯示「還沒取得」，舊資料會標示；算不出的月份（例如美國 2025-10 核心 CPI 沒有公布）照實寫出來，不補值。
+   - 新增唯讀 API `/api/market-stage`。只改顯示，不改任何評級、Gate、進場或出場判斷。
+2. **建置與測試**：`node build.mjs`，再跑 `TZ=UTC npm test`，要 exit 0（最後一組 147／147）。
+3. **核對**：`dist/index.html` 的 SHA-256 要是 `90175d206da03a74a242e7123070d25a67cd0f7ad4eacf2ddb5dda149f2788d9`；匿名化後台（同 hotfix17 的算法）要是 `c9fa2e2ff7692f7e629f64831d3ed8583301621eb385022b6e639e10b652d37d`。
+4. **部署一次**；現行 v266（a112c5c）留作回滾。
+5. **讀回**：部署後各 GET 一次，只記數字：
+   - `/api/market-stage`：`status`、`stage.tw.label`、`checklist.count`／`checklist.total`、`checklist.unknown`、`stale`。
+   - `/api/market-overview`（補查 hotfix20 的缺項）：`taiex.observations`（中繼已有 262 筆，應 ≥ 241）、`taiex.ma` 的 20／60／240 是否都不是 null。若仍是 41 筆，記下 HTTP 碼和 `taiex.observations`，不要改程式、不要補值。若回應不是 JSON，記下 HTTP 碼。
+   - 之後照常巡檢。
+6. **報告**：寫 `diagnostics/deploy-20261026/hotfix21.md`（5 行內），內容：授權、部署 source／兩個 SHA、測試結果、第 5 項讀回。
+
+<details><summary>12/02 08:34 版工作區塊（作廢：誤把已部署的 v264～v266 和中繼 patch 再列一次，備查）</summary>
+
 **這次：網站依序套 v264＋v265＋v266＋v267 四個 patch、部署一次；中繼（macro-relay-service）套一個小 patch。** 擁有者：v264 12/01 07:47「好」、v265 21:41「繼續支持」、v266 22:05「可以 但也要給出個股評估完的結論」、v267 12/02 08:15「重要要列出現在是什麼階段 這樣才好明白」。部署與中繼修改仍要擁有者在你的對話裡親口授權。省額度規則照舊。
 
 基線：網站是你部署的 v263（source `7969bbe24f5a14b7f1149ea2b5658bfcb4e99c46`）；中繼是 macro-relay-service 目前的 main。
@@ -30,6 +49,8 @@
    - `/api/market-stage`：`status`、`stage.tw.label`、`checklist.count`／`checklist.total`、`checklist.unknown`、`stale`。
    - 中繼排程跑完後（不必等），再記一次 `taiex.observations`。之後照常巡檢。
 7. **報告**：寫 `diagnostics/deploy-20261026/hotfix20.md`（6 行內），內容：授權、部署 source／兩個 SHA、測試結果、中繼提交 SHA、第 6 項讀回。
+
+</details>
 
 <details><summary>12/01 22:21 版工作區塊（v264＋v265＋v266，已併入本輪，備查）</summary>
 

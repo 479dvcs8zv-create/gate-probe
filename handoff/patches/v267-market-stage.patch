@@ -1,5 +1,5 @@
 diff --git a/dist/index.html b/dist/index.html
-index 5e16246..8507a65 100644
+index 5e16246..a61d29e 100644
 --- a/dist/index.html
 +++ b/dist/index.html
 @@ -91,6 +91,15 @@ html:not(.full-view) #qualifiedChecklist{font-size:.88rem;line-height:1.65}
@@ -27,7 +27,7 @@ index 5e16246..8507a65 100644
   const t=data?.taiex,strip=document.createElement('div');strip.className='key-strip';
   const months=t?.windowFrom?Math.max(1,Math.round((Date.parse(t.date)-Date.parse(t.windowFrom))/(30.44*86400000))):null;
   const items=[];
-@@ -1277,6 +1286,74 @@ function renderMarketOverview(data){
+@@ -1277,6 +1286,75 @@ function renderMarketOverview(data){
   }
   host.hidden=!host.children?.length;
  }
@@ -86,6 +86,7 @@ index 5e16246..8507a65 100644
 +  const l2=stageEl('ul',null,'stage-list');
 +  l2.append(stageEl('li',`經濟（芝加哥聯準會活動指數，3 個月平均）：${ovSigned(r.growth.value,2)}（${r.growth.month}）→ ${r.growth.state}`));
 +  l2.append(stageEl('li',`通膨（核心 CPI 年增）：${r.inflation.value.toFixed(2)}%（${r.inflation.month}），3 個月前 ${r.inflation.threeMonthsAgo.toFixed(2)}% → ${r.inflation.state}`));
++  for(const k of Array.isArray(r.inflation.skipped)?r.inflation.skipped:[])if(k?.month&&k?.reason)l2.append(stageEl('li',`${k.month} 的核心 CPI 已公布，但${k.reason}，所以先用 ${r.inflation.month}`));
 +  if(r.border&&r.neighbors?.length)l2.append(stageEl('li',`數字靠近分界線，下個月可能變成 ${r.neighbors.join(' 或 ')}`));
 +  if(r.pce)l2.append(stageEl('li',`參考：核心 PCE 年增 ${r.pce.value.toFixed(2)}%（${r.pce.month}），3 個月前 ${r.pce.threeMonthsAgo.toFixed(2)}%`));
 +  box2.append(l2);
@@ -102,7 +103,7 @@ index 5e16246..8507a65 100644
  let mainConclusionRecords=null;
  const MC_ORDER={enter:0,watch:1,avoid:2,excluded:3};
  function renderConclusionTable(){
-@@ -1298,6 +1375,7 @@ function renderConclusionTable(){
+@@ -1298,6 +1376,7 @@ function renderConclusionTable(){
  }
  function initMarketOverview(){
   if(typeof fetch!=='function')return;
@@ -125,10 +126,10 @@ index 982e21c..6d73984 100644
      "drizzle-kit": "0.31.10",
 diff --git a/tests/v267-market-stage.test.mjs b/tests/v267-market-stage.test.mjs
 new file mode 100644
-index 0000000..555b0f3
+index 0000000..48429d4
 --- /dev/null
 +++ b/tests/v267-market-stage.test.mjs
-@@ -0,0 +1,136 @@
+@@ -0,0 +1,137 @@
 +import test from 'node:test';
 +import assert from 'node:assert/strict';
 +import vm from 'node:vm';
@@ -151,7 +152,7 @@ index 0000000..555b0f3
 +  return {version:'market-stage-v1',generatedAt:'2026-12-02T00:22:18+00:00',asOf:'2026-12-02',
 +    stage:{tw:{code:3,label:'③ 初步反彈',facts},us:{code:3,label:'③ 初步反彈',facts:{}},note:'照「大叔美股筆記」五階段的定義用數字判定；沒有回測，只描述位置'},
 +    checklist:{items,note:'第 59 輪'},futures:{date:'2026-12-01',netContracts:-110584,over90k:true},
-+    regime:{label:'停滯性通膨',border:true,neighbors:['過熱','衰退'],growth:{series:'CFNAIMA3',month:'2026-10',value:-0.05,state:'放緩'},inflation:{series:'核心 CPI 年增',month:'2026-09',value:2.5658,threeMonthsAgo:2.5657,state:'升溫'}},
++    regime:{label:'停滯性通膨',border:true,neighbors:['過熱','衰退'],growth:{series:'CFNAIMA3',month:'2026-10',value:-0.05,state:'放緩'},inflation:{series:'核心 CPI 年增',month:'2026-09',value:2.5658,threeMonthsAgo:2.5657,state:'升溫',skipped:[{month:'2026-10',reason:'去年同月（2025-10）沒有公布，算不出年增'}]}},
 +    turning:{conditions:[{label:'標普 500 站上 50 日線和 200 日線',on:false,value:'7404.20（50 日線 7582.40、200 日線 7359.67）'},{label:'VIX 回到 25 以下',on:true,value:'21.96'}],met:1,total:2,active:false},
 +    stats:{checklist:{'2006-2015':{'0-2':{pDd10:0.187},'3-4':{pDd10:0.240},'5-6':{pDd10:0.353}},'2016-':{'0-2':{pDd10:0.125},'3-4':{pDd10:0.153},'5-6':{pDd10:0.232}}},
 +      regime:{'2006-2015':{停滯性通膨:{annual:-0.101,pDd10:0.325}},'2016-':{停滯性通膨:{annual:0.205,pDd10:0.109}}},turning:{events:10,positive250:10,mean120:0.13}},errors:[]};
@@ -243,6 +244,7 @@ index 0000000..555b0f3
 +  assert.match(text,/其餘 7 項沒有成立（按「顯示全部」看數字）/);
 +  assert.match(text,/經濟情境：停滯性通膨（貼著分界線）/);assert.match(text,/台股年化：−10.1%（2006–2015）、20.5%（2016 以後）/);
 +  assert.match(text,/經濟（芝加哥聯準會活動指數，3 個月平均）：−0.05（2026-10）→ 放緩/);assert.match(text,/下個月可能變成 過熱 或 衰退/);
++  assert.match(text,/2026-10 的核心 CPI 已公布，但去年同月（2025-10）沒有公布，算不出年增，所以先用 2026-09/,'缺的月份要講出來，不補值');
 +  assert.match(text,/美股轉折訊號：還沒出現（1／2 成立）/);assert.match(text,/7,404（50 日線 7,582、200 日線 7,360）/);
 +  assert.match(text,/外資台指期淨空單 110,584 口（12\/01），超過 9 萬口/);
 +  assert.match(text,/都不是買賣建議。資料 2026-12-02。/);
@@ -324,7 +326,7 @@ index 4ea40e6..7a5c96a 100644
      if (path === '/api/market-scanner' && request.method === 'GET') return Response.json((await readRuntimeCache(env, MARKET_SCANNER_LATEST_KEY))?.payload || { status: 'waiting', sessions: 0, message: '首次整站排程抓取全市場行情快照後開始累積。' }, { headers: jsonHeaders });
      if (path === '/api/official-data-tools' && request.method === 'GET') return Response.json(OFFICIAL_UPDATE_TOOLS,{headers:jsonHeaders});
 diff --git a/worker/panel-display.js b/worker/panel-display.js
-index cf53537..7142105 100644
+index cf53537..26eb109 100644
 --- a/worker/panel-display.js
 +++ b/worker/panel-display.js
 @@ -344,7 +344,7 @@ function drawTaiexChart(card,t){
@@ -336,7 +338,7 @@ index cf53537..7142105 100644
   const t=data?.taiex,strip=document.createElement('div');strip.className='key-strip';
   const months=t?.windowFrom?Math.max(1,Math.round((Date.parse(t.date)-Date.parse(t.windowFrom))/(30.44*86400000))):null;
   const items=[];
-@@ -375,6 +375,74 @@ function renderMarketOverview(data){
+@@ -375,6 +375,75 @@ function renderMarketOverview(data){
   }
   host.hidden=!host.children?.length;
  }
@@ -395,6 +397,7 @@ index cf53537..7142105 100644
 +  const l2=stageEl('ul',null,'stage-list');
 +  l2.append(stageEl('li',`經濟（芝加哥聯準會活動指數，3 個月平均）：${ovSigned(r.growth.value,2)}（${r.growth.month}）→ ${r.growth.state}`));
 +  l2.append(stageEl('li',`通膨（核心 CPI 年增）：${r.inflation.value.toFixed(2)}%（${r.inflation.month}），3 個月前 ${r.inflation.threeMonthsAgo.toFixed(2)}% → ${r.inflation.state}`));
++  for(const k of Array.isArray(r.inflation.skipped)?r.inflation.skipped:[])if(k?.month&&k?.reason)l2.append(stageEl('li',`${k.month} 的核心 CPI 已公布，但${k.reason}，所以先用 ${r.inflation.month}`));
 +  if(r.border&&r.neighbors?.length)l2.append(stageEl('li',`數字靠近分界線，下個月可能變成 ${r.neighbors.join(' 或 ')}`));
 +  if(r.pce)l2.append(stageEl('li',`參考：核心 PCE 年增 ${r.pce.value.toFixed(2)}%（${r.pce.month}），3 個月前 ${r.pce.threeMonthsAgo.toFixed(2)}%`));
 +  box2.append(l2);
@@ -411,7 +414,7 @@ index cf53537..7142105 100644
  let mainConclusionRecords=null;
  const MC_ORDER={enter:0,watch:1,avoid:2,excluded:3};
  function renderConclusionTable(){
-@@ -396,6 +464,7 @@ function renderConclusionTable(){
+@@ -396,6 +465,7 @@ function renderConclusionTable(){
  }
  function initMarketOverview(){
   if(typeof fetch!=='function')return;
