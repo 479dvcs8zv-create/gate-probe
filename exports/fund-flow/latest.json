@@ -1,6 +1,6 @@
 {
  "version": "fund-flow-v1",
- "generatedAt": "2026-12-02T20:16:40+08:00",
+ "generatedAt": "2026-12-02T20:22:38+08:00",
  "asOf": "2026-12-02",
  "window": {
   "days": 20,
@@ -328,7 +328,7 @@
   ],
   "outflow": [
    {
-    "name": "化學工",
+    "name": "化學工業",
     "share5": 0.26,
     "share60": 0.66,
     "change": -60.5
