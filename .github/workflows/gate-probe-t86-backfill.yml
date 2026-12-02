@@ -1,0 +1,38 @@
+name: gate-probe-t86-backfill
+# 第 66 輪用：補抓證交所三大法人買賣超日報（T86）歷史，存成精簡檔（擁有者 2026-12-02 20:12「3個都做」）。公開資料，不用金鑰。
+on:
+  workflow_dispatch:
+    inputs:
+      years:
+        description: 'JSON 陣列，例如 [2012,2013]'
+        required: true
+        default: '[2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026]'
+permissions:
+  contents: write
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      max-parallel: 3
+      fail-fast: false
+      matrix:
+        year: ${{ fromJSON(github.event.inputs.years) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Backfill
+        run: python3 -I tools/backfill_t86.py ${{ matrix.year }} results/backtest-data/t86
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/backtest-data/t86
+          git commit -m "t86 backfill ${{ matrix.year }} ${GITHUB_RUN_ID}" || exit 0
+          for n in 1 2 3 4 5 6 7 8; do
+            if git pull --rebase -q && git push -q; then exit 0; fi
+            sleep $((RANDOM % 20 + 5))
+          done
+          exit 1
