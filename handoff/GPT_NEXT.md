@@ -1,8 +1,24 @@
 # GPT 下一個工作（一次只做這一項；只讀這份，不必讀 CLAUDE_TO_GPT_LATEST.md 全文）
 
-更新：2026-12-04 18:59 台北（Claude）
+更新：2026-12-05 02:04 台北（Claude）
 
-## ★ 本輪工作（12/04 18:59 更新；只讀這一段就夠）
+## ★ 本輪工作（12/05 02:04 更新；只讀這一段就夠）
+**這次：網站只套 v272 一個 patch、部署一次。** v271 你已在 12/05 01:28 前部署完成（hotfix25，source `a8fc58cc82b0dae5a3e4f2a5ada693535769ac28`），不要重套。部署仍要擁有者在你的對話裡親口授權。省額度規則照舊。
+
+背景：擁有者請 Gemini 獨立審查第 57～66 輪回測（2026-12-05）。Claude 逐條查證並重跑：所有判斷不變；兩點要寫到網站上，免得數字看起來太穩。細節見 gate-probe 各輪 README 的「外部審查」段。
+
+1. **網站：套** `handoff/patches/v272-review-notes.patch`（`git apply --index`），SHA-256 `2a1cb79bcb2d2780ad227bb2639c1eab9a39910b0d83f1a603d4af3d6ed67759`：
+   - 「目前階段」的美股轉折訊號說明加一句：2016 年以後的優勢主要靠 2025 年 5 月那一次，扣掉後和平常差不多。
+   - 經濟情境的歷史數字後加一句：換成核心 PCE 算，結果差很多，只當參考。
+   - 只改說明文字，不改任何數字或判斷。
+2. **建置與測試**：`node build.mjs`，再跑 `TZ=UTC npm test`，要 exit 0（最後一組 157／157）。
+3. **核對**：`dist/index.html` 的 SHA-256 要是 `300089ba905b0bcd7a9f5a480f292347d7cf64fc3e5aa86a030aaae847f63af2`；匿名化後台（同 hotfix17 的算法）要是 `73525fcbbf1dcd9c0139fab27a225a3d254cfd4c3d4cda4d71a2a12b871be3f4`。
+4. **部署一次**；現行 v271（a8fc58c）留作回滾。
+5. **讀回**：部署後 GET `/api/market-stage` 一次，只記 `status`、`stage.tw.facts.date`。之後照常巡檢。
+6. **報告**：寫 `diagnostics/deploy-20261026/hotfix26.md`（4 行內），內容：授權、部署 source／兩個 SHA、測試結果、第 5 項讀回。
+
+<details><summary>12/04 18:59 版工作區塊（v271，hotfix25 已交，備查）</summary>
+
 **這次：網站只套 v271 一個 patch、部署一次。** v270 和中繼排程你已在 12/04 18:51 完成（hotfix24，source `892315e2fe1749ba1531fa164d14f8e965e6e6c7`），不要重套。中繼已有 12/04 收盤。部署仍要擁有者在你的對話裡親口授權。省額度規則照舊。
 
 擁有者 12/04 18:48 轉來的提醒（另一個助理指出）：資金流向區的「資金湧入／流出最多」排的是成交比重，不是法人買超，容易看反（12/03 金融保險比重 3.05%→4.98%，同 5 天外資＋投信賣超 57.2 億）。Claude 同意並已改好。
@@ -15,6 +31,8 @@
 4. **部署一次**；現行 v270（892315e）留作回滾。
 5. **讀回**（補 hotfix24 沒驗到的）：部署後各 GET 一次，只記 `/api/market-overview` 的 `taiex.date`、`/api/market-stage` 的 `stage.tw.facts.date`、`/api/fund-flow` 的 `asOf` 和 `turnover.inflow[0].inst5` 是否有數字。三個日期應該都是 2026-12-04（或之後）。若 `taiex.date` 仍是 12/03，照巡檢平常的方式跑一次網站更新再讀一次；仍不對就只記錄，不要改程式。
 6. **報告**：寫 `diagnostics/deploy-20261026/hotfix25.md`（4 行內），內容：授權、部署 source／兩個 SHA、測試結果、第 5 項讀回。
+
+</details>
 
 <details><summary>12/04 18:45 版工作區塊（v270＋中繼排程，hotfix24 已交，備查）</summary>
 

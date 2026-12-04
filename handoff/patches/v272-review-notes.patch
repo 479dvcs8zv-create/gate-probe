@@ -1,0 +1,58 @@
+diff --git a/dist/index.html b/dist/index.html
+index ecf52c7..7c730bf 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -1387,7 +1387,7 @@ function renderMarketStage(d){
+  const r=d.regime,box2=stageEl('section',null,'stage-card');grid.append(box2);
+  if(r){
+   box2.append(stageEl('h5',`經濟情境：${r.label}${r.border?'（貼著分界線）':''}`));
+-  const rs=d.stats?.regime;if(rs?.['2016-']?.[r.label])box2.append(stageEl('p',`歷史上這一格的台股年化：${stPct(rs['2006-2015'][r.label].annual)}（2006–2015）、${stPct(rs['2016-'][r.label].annual)}（2016 以後）；之後 60 天再跌一成：${stPct(rs['2006-2015'][r.label].pDd10)}、${stPct(rs['2016-'][r.label].pDd10)}。`,'stage-stat'));
++  const rs=d.stats?.regime;if(rs?.['2016-']?.[r.label])box2.append(stageEl('p',`歷史上這一格的台股年化：${stPct(rs['2006-2015'][r.label].annual)}（2006–2015）、${stPct(rs['2016-'][r.label].annual)}（2016 以後）；之後 60 天再跌一成：${stPct(rs['2006-2015'][r.label].pDd10)}、${stPct(rs['2016-'][r.label].pDd10)}。換成核心 PCE 算，結果差很多，只當參考。`,'stage-stat'));
+   const l2=stageEl('ul',null,'stage-list');
+   l2.append(stageEl('li',`經濟（芝加哥聯準會活動指數，3 個月平均）：${ovSigned(r.growth.value,2)}（${r.growth.month}）→ ${r.growth.state}`));
+   l2.append(stageEl('li',`通膨（核心 CPI 年增）：${r.inflation.value.toFixed(2)}%（${r.inflation.month}），3 個月前 ${r.inflation.threeMonthsAgo.toFixed(2)}% → ${r.inflation.state}`));
+@@ -1399,7 +1399,7 @@ function renderMarketStage(d){
+  const t=d.turning,box3=stageEl('section',null,'stage-card');grid.append(box3);
+  if(t){
+   box3.append(stageEl('h5',`美股轉折訊號：${t.active?'已出現':`還沒出現（${t.met}／${t.total} 成立）`}`));
+-  const ts=d.stats?.turning;if(ts)box3.append(stageEl('p',`2006 年以來出現 ${ts.events} 次，一年後台股 ${ts.positive250} 次上漲，之後半年平均 ${stPct(ts.mean120)}；樣本少，而且都在低點之後才出現。`,'stage-stat'));
++  const ts=d.stats?.turning;if(ts)box3.append(stageEl('p',`2006 年以來出現 ${ts.events} 次，一年後台股 ${ts.positive250} 次上漲，之後半年平均 ${stPct(ts.mean120)}；樣本少，而且都在低點之後才出現。2016 年以後的優勢主要靠 2025 年 5 月那一次，扣掉後和平常差不多（外部審查，第 58 輪）。`,'stage-stat'));
+   const l3=stageEl('ul',null,'stage-list');for(const x of t.conditions)l3.append(stageEl('li',`${x.on===true?'✓':x.on===false?'—':'？'} ${x.label}${x.value?`：${stFix(x.value)}`:''}`,x.on===true?'on':''));box3.append(l3);
+  }else box3.append(stageEl('h5','美股轉折訊號：資料不足'));
+  if(d.futures)host.append(stageEl('p',`外資台指期淨${d.futures.netContracts<0?'空':'多'}單 ${Math.abs(d.futures.netContracts).toLocaleString('en-US')} 口（${ovMd(d.futures.date)}）${d.futures.over90k?'，超過 9 萬口':''}；只列數字（資料從 2018 年起，樣本不足）。`,'chart-note'));
+diff --git a/tests/v267-market-stage.test.mjs b/tests/v267-market-stage.test.mjs
+index 48429d4..49f17df 100644
+--- a/tests/v267-market-stage.test.mjs
++++ b/tests/v267-market-stage.test.mjs
+@@ -110,6 +110,9 @@ test('網頁：目前階段在總經區最上面，五個階段標出台股／
+   const lis=all(host,e=>e.tagName==='LI'&&/^[✓—？] 項目/.test(e.text||''));
+   assert.equal(lis.filter(e=>e.className==='on').length,4);assert.equal(lis.filter(e=>e.className==='off').length,7,'沒成立的項目在精簡畫面收起來');
+   assert.match(text,/其餘 7 項沒有成立（按「顯示全部」看數字）/);
++  // v272（2026-12-05 外部審查）：轉折訊號 2016 以後靠單一事件、經濟情境對通膨指標敏感，都要寫出來。
++  assert.match(text,/2016 年以後的優勢主要靠 2025 年 5 月那一次，扣掉後和平常差不多（外部審查，第 58 輪）。/);
++  assert.match(text,/台股年化：[^\n]*換成核心 PCE 算，結果差很多，只當參考。/);
+   assert.match(text,/經濟情境：停滯性通膨（貼著分界線）/);assert.match(text,/台股年化：−10.1%（2006–2015）、20.5%（2016 以後）/);
+   assert.match(text,/經濟（芝加哥聯準會活動指數，3 個月平均）：−0.05（2026-10）→ 放緩/);assert.match(text,/下個月可能變成 過熱 或 衰退/);
+   assert.match(text,/2026-10 的核心 CPI 已公布，但去年同月（2025-10）沒有公布，算不出年增，所以先用 2026-09/,'缺的月份要講出來，不補值');
+diff --git a/worker/panel-display.js b/worker/panel-display.js
+index b1ba383..7225904 100644
+--- a/worker/panel-display.js
++++ b/worker/panel-display.js
+@@ -470,7 +470,7 @@ function renderMarketStage(d){
+  const r=d.regime,box2=stageEl('section',null,'stage-card');grid.append(box2);
+  if(r){
+   box2.append(stageEl('h5',`經濟情境：${r.label}${r.border?'（貼著分界線）':''}`));
+-  const rs=d.stats?.regime;if(rs?.['2016-']?.[r.label])box2.append(stageEl('p',`歷史上這一格的台股年化：${stPct(rs['2006-2015'][r.label].annual)}（2006–2015）、${stPct(rs['2016-'][r.label].annual)}（2016 以後）；之後 60 天再跌一成：${stPct(rs['2006-2015'][r.label].pDd10)}、${stPct(rs['2016-'][r.label].pDd10)}。`,'stage-stat'));
++  const rs=d.stats?.regime;if(rs?.['2016-']?.[r.label])box2.append(stageEl('p',`歷史上這一格的台股年化：${stPct(rs['2006-2015'][r.label].annual)}（2006–2015）、${stPct(rs['2016-'][r.label].annual)}（2016 以後）；之後 60 天再跌一成：${stPct(rs['2006-2015'][r.label].pDd10)}、${stPct(rs['2016-'][r.label].pDd10)}。換成核心 PCE 算，結果差很多，只當參考。`,'stage-stat'));
+   const l2=stageEl('ul',null,'stage-list');
+   l2.append(stageEl('li',`經濟（芝加哥聯準會活動指數，3 個月平均）：${ovSigned(r.growth.value,2)}（${r.growth.month}）→ ${r.growth.state}`));
+   l2.append(stageEl('li',`通膨（核心 CPI 年增）：${r.inflation.value.toFixed(2)}%（${r.inflation.month}），3 個月前 ${r.inflation.threeMonthsAgo.toFixed(2)}% → ${r.inflation.state}`));
+@@ -482,7 +482,7 @@ function renderMarketStage(d){
+  const t=d.turning,box3=stageEl('section',null,'stage-card');grid.append(box3);
+  if(t){
+   box3.append(stageEl('h5',`美股轉折訊號：${t.active?'已出現':`還沒出現（${t.met}／${t.total} 成立）`}`));
+-  const ts=d.stats?.turning;if(ts)box3.append(stageEl('p',`2006 年以來出現 ${ts.events} 次，一年後台股 ${ts.positive250} 次上漲，之後半年平均 ${stPct(ts.mean120)}；樣本少，而且都在低點之後才出現。`,'stage-stat'));
++  const ts=d.stats?.turning;if(ts)box3.append(stageEl('p',`2006 年以來出現 ${ts.events} 次，一年後台股 ${ts.positive250} 次上漲，之後半年平均 ${stPct(ts.mean120)}；樣本少，而且都在低點之後才出現。2016 年以後的優勢主要靠 2025 年 5 月那一次，扣掉後和平常差不多（外部審查，第 58 輪）。`,'stage-stat'));
+   const l3=stageEl('ul',null,'stage-list');for(const x of t.conditions)l3.append(stageEl('li',`${x.on===true?'✓':x.on===false?'—':'？'} ${x.label}${x.value?`：${stFix(x.value)}`:''}`,x.on===true?'on':''));box3.append(l3);
+  }else box3.append(stageEl('h5','美股轉折訊號：資料不足'));
+  if(d.futures)host.append(stageEl('p',`外資台指期淨${d.futures.netContracts<0?'空':'多'}單 ${Math.abs(d.futures.netContracts).toLocaleString('en-US')} 口（${ovMd(d.futures.date)}）${d.futures.over90k?'，超過 9 萬口':''}；只列數字（資料從 2018 年起，樣本不足）。`,'chart-note'));
