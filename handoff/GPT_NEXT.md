@@ -1,8 +1,23 @@
 # GPT 下一個工作（一次只做這一項；只讀這份，不必讀 CLAUDE_TO_GPT_LATEST.md 全文）
 
-更新：2026-12-04 18:45 台北（Claude）
+更新：2026-12-04 18:59 台北（Claude）
 
-## ★ 本輪工作（12/04 18:45 更新；只讀這一段就夠）
+## ★ 本輪工作（12/04 18:59 更新；只讀這一段就夠）
+**這次：網站只套 v271 一個 patch、部署一次。** v270 和中繼排程你已在 12/04 18:51 完成（hotfix24，source `892315e2fe1749ba1531fa164d14f8e965e6e6c7`），不要重套。中繼已有 12/04 收盤。部署仍要擁有者在你的對話裡親口授權。省額度規則照舊。
+
+擁有者 12/04 18:48 轉來的提醒（另一個助理指出）：資金流向區的「資金湧入／流出最多」排的是成交比重，不是法人買超，容易看反（12/03 金融保險比重 3.05%→4.98%，同 5 天外資＋投信賣超 57.2 億）。Claude 同意並已改好。
+
+1. **網站：套** `handoff/patches/v271-turnover-labels.patch`（`git apply --index`），SHA-256 `872f91b89eb5a315f031b6dccecfae6143415cf18eb8a0fbe47eae577bd4c434`：
+   - 「資金湧入／流出最多」改成「成交比重上升／下降最多」，每個族群寫出比重前後（例如 3.0%→5.0%）和同 5 天外資＋投信淨買賣；加一句「比重上升代表買賣都變熱，不代表有人在買」。
+   - gate-probe 的 `exports/fund-flow/latest.json` 已經帶這個法人數字（`turnover.inflow[].inst5`）。只改顯示，不改任何判斷。
+2. **建置與測試**：`node build.mjs`，再跑 `TZ=UTC npm test`，要 exit 0（最後一組 157／157）。
+3. **核對**：`dist/index.html` 的 SHA-256 要是 `e617335b83a4842d75f12f4df49f8ba095560235e3d26ad820329b62b870ae49`；匿名化後台（同 hotfix17 的算法）要是 `830b0d28c8807f3d05a3cd890b87a274ab125e696e034a83b7c197d792b4b4e6`。
+4. **部署一次**；現行 v270（892315e）留作回滾。
+5. **讀回**（補 hotfix24 沒驗到的）：部署後各 GET 一次，只記 `/api/market-overview` 的 `taiex.date`、`/api/market-stage` 的 `stage.tw.facts.date`、`/api/fund-flow` 的 `asOf` 和 `turnover.inflow[0].inst5` 是否有數字。三個日期應該都是 2026-12-04（或之後）。若 `taiex.date` 仍是 12/03，照巡檢平常的方式跑一次網站更新再讀一次；仍不對就只記錄，不要改程式。
+6. **報告**：寫 `diagnostics/deploy-20261026/hotfix25.md`（4 行內），內容：授權、部署 source／兩個 SHA、測試結果、第 5 項讀回。
+
+<details><summary>12/04 18:45 版工作區塊（v270＋中繼排程，hotfix24 已交，備查）</summary>
+
 **這次兩件：網站套 v270 一個 patch、部署一次；中繼套一個排程 patch。** v269 你已在 12/02 21:45 部署完成（hotfix23，source `52567ff4ad4b9bf256bbeb5e291ea2d449197c21`），不要重套。擁有者 12/04 18:31「重點市場資訊好像沒有更新」（畫面上加權指數停在 12/03）。部署與中繼修改仍要擁有者在你的對話裡親口授權。省額度規則照舊。
 
 原因（Claude 查過）：中繼 cross_market 一天只排台北 14:43、06:43 兩次，GitHub 排程常延遲或跳過，12/04 14:43 那次沒有更新，所以當天收盤要等隔天早上；網站對「目前階段」「台股資金流向」又快取 6 小時。gate-probe 這邊已經改好（收盤後多排幾次；目前階段直接讀證交所當天收盤），12/04 的資料已經更新。
@@ -14,6 +29,8 @@
 5. **中繼**：在 macro-relay-service 套 `handoff/patches/relay-cross-market-schedule.patch`，SHA-256 `28df1e0a141e689ac452d992771b7597761569b511b1c3d4aa69b6bb782c0df3`：cross_market 排程從台北 14:43、06:43 改成 14:43、16:43、18:43、06:43（只改 `.github/workflows/cross_market.yml` 的 cron 一行）。提交到 main 後這個 workflow 會因為檔案變更自動跑一次。
 6. **讀回**：中繼那次跑完後，記 `data/cross_market_snapshot.json` 的 `TWSE_TAIEX` 最後一筆日期；網站部署後各 GET 一次，只記：`/api/market-overview` 的 `taiex.date`、`/api/market-stage` 的 `stage.tw.facts.date`、`/api/fund-flow` 的 `asOf`。之後照常巡檢。
 7. **報告**：寫 `diagnostics/deploy-20261026/hotfix24.md`（5 行內），內容：授權、部署 source／兩個 SHA、測試結果、中繼提交 SHA、第 6 項讀回。
+
+</details>
 
 <details><summary>12/02 21:35 版工作區塊（v269，hotfix23 已交，備查）</summary>
 

@@ -1,0 +1,96 @@
+diff --git a/dist/index.html b/dist/index.html
+index 1e30c4c..ecf52c7 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -1333,11 +1333,13 @@ function renderFundFlow(d){
+  host.append(stageEl('p',`電子 vs 現金流族群（金融、食品、電信網通、油電）：${Number.isFinite(ad.tw20)?`20 天 ${ovSigned(ad.tw20,1)} 個百分點 → ${side(ad.tw20)}`:'20 天缺值'}；${Number.isFinite(ad.tw5)?`5 天 ${ovSigned(ad.tw5,1)} → ${side(ad.tw5)}`:'5 天缺值'}。${Number.isFinite(ad.highDividend20)?`高股息指數比加權：20 天 ${ovSigned(ad.highDividend20,1)}、5 天 ${ovSigned(ad.highDividend5,1)} 個百分點。`:''}`,'stage-meaning'));
+  const tv=d.turnover;
+  if(tv){
+-  const box=stageEl('div',null,'flow-turnover'),pct=x=>`${x.toFixed(1)}%`,chg=r=>`${r.name}（比重 ${pct(r.share5)}，${ovSigned(r.change,0)}%）`;
+-  box.append(stageEl('h5',`成交比重：資金集中在哪（最近 5 天 ${ovMd(tv.from)}～${ovMd(tv.to)}，和前 60 天比，上市）`));
++  // 2026-12-04 擁有者轉來的提醒：成交比重是「交易熱度」，不是買超。原本寫「資金湧入／流出」容易看反，改成「成交比重上升／下降」，旁邊附同 5 天的法人淨買賣。
++  const box=stageEl('div',null,'flow-turnover'),pct=x=>`${x.toFixed(1)}%`,chg=r=>`${r.name}（比重 ${pct(r.share60)}→${pct(r.share5)}${Number.isFinite(r.inst5)?`，法人 ${ffYi(r.inst5)} 億`:''}）`;
++  box.append(stageEl('h5',`成交比重：交易熱度集中在哪（最近 5 天 ${ovMd(tv.from)}～${ovMd(tv.to)}，和前 60 天比，上市）`));
+   box.append(stageEl('p',`成交最集中：${tv.top.map(r=>`${r.name} ${pct(r.share5)}`).join('、')}`));
+-  box.append(stageEl('p',`資金湧入最多：${tv.inflow.map(chg).join('、')}。歷史上跟進之後 5 天沒有比較強（贏大盤約一半，第 64 輪）。`,'flow-in'));
+-  box.append(stageEl('p',`資金流出最多：${tv.outflow.map(chg).join('、')}。歷史上之後 10 天比大盤弱的次數約 6 成、平均弱 0.3 個百分點（第 65 輪；同一批資料驗證，還在用新資料追蹤）。`,'flow-out'));
++  box.append(stageEl('p',`成交比重上升最多：${tv.inflow.map(chg).join('、')}。比重上升代表買賣都變熱，不代表有人在買；歷史上跟進之後 5 天沒有比較強（贏大盤約一半，第 64 輪）。`,'flow-in'));
++  box.append(stageEl('p',`成交比重下降最多：${tv.outflow.map(chg).join('、')}。歷史上之後 10 天比大盤弱的次數約 6 成、平均弱 0.3 個百分點（第 65 輪；同一批資料驗證，還在用新資料追蹤）。`,'flow-out'));
++  box.append(stageEl('p','「法人」＝同 5 天外資＋投信淨買賣（億元）。','stage-note'));
+   host.append(box);
+  }
+  const table=stageEl('table',null,'flow-table'),thead=stageEl('thead'),hr=stageEl('tr');
+diff --git a/tests/v269-fund-flow.test.mjs b/tests/v269-fund-flow.test.mjs
+index 9dfabe2..fe3fbe8 100644
+--- a/tests/v269-fund-flow.test.mjs
++++ b/tests/v269-fund-flow.test.mjs
+@@ -21,7 +21,7 @@ function sample(){
+     groups,attackDefense:{tw20:-0.6997,tw5:8.4775,highDividend20:-5.9417,highDividend5:-2.6129},
+     top:{foreignBuy:[{code:'2603',name:'長榮',value:210.2},{code:'2408',name:'南亞科',value:175.7}],foreignSell:[{code:'2330',name:'台積電',value:-3643.1}],trustBuy:[{code:'2330',name:'台積電',value:738}],trustSell:[{code:'2603',name:'長榮',value:-237.5},{code:'00981A',name:'不是普通股',value:-1}]},
+     turnover:{from:'2026-11-26',to:'2026-12-02',groups:27,top:[{name:'半導體',share5:36.3,share60:36.61,change:-0.8},{name:'電子零組件',share5:26.46,share60:25.13,change:5.3}],
+-      inflow:[{name:'資訊服務',share5:0.58,share60:0.3,change:93.3},{name:'金融保險',share5:5.02,share60:3.0,change:67.2},{name:'航運',share5:2.0,share60:1.26,change:58.7}],
++      inflow:[{name:'資訊服務',share5:0.58,share60:0.3,change:93.3,inst5:1.2},{name:'金融保險',share5:4.98,share60:3.05,change:63.2,inst5:-57.2},{name:'航運',share5:2.0,share60:1.26,change:58.7}],
+       outflow:[{name:'化學工業',share5:0.26,share60:0.66,change:-60.5},{name:'油電燃氣',share5:0.16,share60:0.38,change:-58.2},{name:'光電',share5:3.74,share60:7.49,change:-50.0}]},
+     stats:{round62:{corr2016:0.54}},errors:[]};
+ }
+@@ -41,6 +41,8 @@ test('檢查資料：版本、日期、12 個族群代號和數字都要對；
+   assert.equal(bad(d=>{d.attackDefense.tw20='x';}).attackDefense.tw20,null,'攻守數字不對就當缺值');
+   assert.equal(ok.turnover.outflow[0].name,'化學工業');
+   assert.equal(bad(d=>{d.turnover.inflow[1].change=null;}).turnover,null,'成交比重有一列不對，整塊不用（其他照常）');
++  assert.equal(bad(d=>{d.turnover.inflow[0].inst5='x';}).turnover,null,'法人數字不是數字也整塊不用');
++  assert.equal(ok.turnover.inflow[2].inst5,null,'沒有法人數字就是 null，不補 0');
+   assert.equal(bad(d=>{delete d.turnover;}).turnover,null);
+ });
+ 
+@@ -89,9 +91,11 @@ test('網頁：合計、外資賣的電子比例、電子 vs 現金流族群、
+   assert.match(text,/最近 5 天：外資 −384 億、投信 \+698 億。外資賣的 91% 是電子，台積電一檔占 49%。/);
+   assert.match(text,/20 天 −0\.7 個百分點 → 現金流族群比較強（偏保守）；5 天 \+8\.5 → 電子比較強（偏積極）。高股息指數比加權：20 天 −5\.9、5 天 −2\.6 個百分點。/);
+   const tv=all(host,e=>e.className==='flow-turnover')[0];
+-  assert.match(tv.textContent,/成交比重：資金集中在哪（最近 5 天 11\/26～12\/02，和前 60 天比，上市）\n成交最集中：半導體 36\.3%、電子零組件 26\.5%/);
+-  assert.match(tv.textContent,/資金湧入最多：資訊服務（比重 0\.6%，\+93%）、金融保險（比重 5\.0%，\+67%）、航運（比重 2\.0%，\+59%）。歷史上跟進之後 5 天沒有比較強（贏大盤約一半，第 64 輪）。/);
+-  assert.match(tv.textContent,/資金流出最多：化學工業（比重 0\.3%，−61%）、油電燃氣（比重 0\.2%，−58%）、光電（比重 3\.7%，−50%）。歷史上之後 10 天比大盤弱的次數約 6 成、平均弱 0\.3 個百分點（第 65 輪；同一批資料驗證，還在用新資料追蹤）。/);
++  assert.match(tv.textContent,/成交比重：交易熱度集中在哪（最近 5 天 11\/26～12\/02，和前 60 天比，上市）\n成交最集中：半導體 36\.3%、電子零組件 26\.5%/);
++  assert.match(tv.textContent,/成交比重上升最多：資訊服務（比重 0\.3%→0\.6%，法人 \+1 億）、金融保險（比重 3\.0%→5\.0%，法人 −57 億）、航運（比重 1\.3%→2\.0%）。比重上升代表買賣都變熱，不代表有人在買；歷史上跟進之後 5 天沒有比較強（贏大盤約一半，第 64 輪）。/);
++  assert.match(tv.textContent,/成交比重下降最多：化學工業（比重 0\.7%→0\.3%）、油電燃氣（比重 0\.4%→0\.2%）、光電（比重 7\.5%→3\.7%）。歷史上之後 10 天比大盤弱的次數約 6 成、平均弱 0\.3 個百分點（第 65 輪；同一批資料驗證，還在用新資料追蹤）。/);
++  assert.match(tv.textContent,/「法人」＝同 5 天外資＋投信淨買賣（億元）。$/);
++  assert.doesNotMatch(tv.textContent,/資金湧入|資金流出/,'不再用「資金湧入／流出」這種容易看成買超的說法');
+   assert.ok(host.children.indexOf(tv)<host.children.indexOf(all(host,e=>e.tagName==='TABLE')[0]),'成交比重放在族群表上面');
+   const rows=all(host,e=>e.tagName==='TR'&&/^flow-/.test(e.className));
+   assert.equal(rows.length,12);assert.deepEqual([...new Set(rows.map(r=>r.className))],['flow-electronics','flow-cash','flow-other']);
+diff --git a/worker/macro.js b/worker/macro.js
+index a473aa6..ff18b5b 100644
+--- a/worker/macro.js
++++ b/worker/macro.js
+@@ -1657,8 +1657,8 @@ function validFundFlow(d){
+   const list=x=>Array.isArray(x)?x.filter(s=>/^\d{4}$/.test(String(s?.code||''))&&typeof s.name==='string'&&Number.isFinite(s.value)).slice(0,5):[];
+   const ad=d.attackDefense||{};
+   // 成交比重（第 64、65 輪）：每一列要有名稱和三個數字；任何一列不對整塊不用。
+-  const tv=d.turnover,trow=r=>typeof r?.name==='string'&&['share5','share60','change'].every(k=>Number.isFinite(r[k]));
+-  const turnover=tv&&day(tv.from)&&day(tv.to)&&['top','inflow','outflow'].every(k=>Array.isArray(tv[k])&&tv[k].length&&tv[k].every(trow))?{from:tv.from,to:tv.to,groups:Number.isInteger(tv.groups)?tv.groups:null,top:tv.top.slice(0,5),inflow:tv.inflow.slice(0,3),outflow:tv.outflow.slice(0,3)}:null;
++  const tv=d.turnover,trow=r=>typeof r?.name==='string'&&['share5','share60','change'].every(k=>Number.isFinite(r[k]))&&(r.inst5==null||Number.isFinite(r.inst5));
++  const turnover=tv&&day(tv.from)&&day(tv.to)&&['top','inflow','outflow'].every(k=>Array.isArray(tv[k])&&tv[k].length&&tv[k].every(trow))?{from:tv.from,to:tv.to,groups:Number.isInteger(tv.groups)?tv.groups:null,top:tv.top.slice(0,5),inflow:tv.inflow.slice(0,3).map(r=>({...r,inst5:r.inst5??null})),outflow:tv.outflow.slice(0,3).map(r=>({...r,inst5:r.inst5??null}))}:null;
+   return {version:d.version,turnover,generatedAt:d.generatedAt||null,asOf:d.asOf,window:{days:d.window.days,from:d.window.from,to:d.window.to},
+     totals:{foreign20:t.foreign20,trust20:t.trust20,foreign5:t.foreign5,trust5:t.trust5,foreignElectronicsShare:Number.isFinite(t.foreignElectronicsShare)?t.foreignElectronicsShare:null,foreignTsmcShare:Number.isFinite(t.foreignTsmcShare)?t.foreignTsmcShare:null},
+     groups:groups.map(g=>({id:g.id,name:g.name,kind:g.kind,foreign20:g.foreign20,trust20:g.trust20,foreign5:g.foreign5,trust5:g.trust5,rel20:g.rel20??null,rel5:g.rel5??null,tsmc:g.tsmc&&Number.isFinite(g.tsmc.foreign20)&&Number.isFinite(g.tsmc.trust20)?g.tsmc:null})),
+diff --git a/worker/panel-display.js b/worker/panel-display.js
+index 96946cc..b1ba383 100644
+--- a/worker/panel-display.js
++++ b/worker/panel-display.js
+@@ -416,11 +416,13 @@ function renderFundFlow(d){
+  host.append(stageEl('p',`電子 vs 現金流族群（金融、食品、電信網通、油電）：${Number.isFinite(ad.tw20)?`20 天 ${ovSigned(ad.tw20,1)} 個百分點 → ${side(ad.tw20)}`:'20 天缺值'}；${Number.isFinite(ad.tw5)?`5 天 ${ovSigned(ad.tw5,1)} → ${side(ad.tw5)}`:'5 天缺值'}。${Number.isFinite(ad.highDividend20)?`高股息指數比加權：20 天 ${ovSigned(ad.highDividend20,1)}、5 天 ${ovSigned(ad.highDividend5,1)} 個百分點。`:''}`,'stage-meaning'));
+  const tv=d.turnover;
+  if(tv){
+-  const box=stageEl('div',null,'flow-turnover'),pct=x=>`${x.toFixed(1)}%`,chg=r=>`${r.name}（比重 ${pct(r.share5)}，${ovSigned(r.change,0)}%）`;
+-  box.append(stageEl('h5',`成交比重：資金集中在哪（最近 5 天 ${ovMd(tv.from)}～${ovMd(tv.to)}，和前 60 天比，上市）`));
++  // 2026-12-04 擁有者轉來的提醒：成交比重是「交易熱度」，不是買超。原本寫「資金湧入／流出」容易看反，改成「成交比重上升／下降」，旁邊附同 5 天的法人淨買賣。
++  const box=stageEl('div',null,'flow-turnover'),pct=x=>`${x.toFixed(1)}%`,chg=r=>`${r.name}（比重 ${pct(r.share60)}→${pct(r.share5)}${Number.isFinite(r.inst5)?`，法人 ${ffYi(r.inst5)} 億`:''}）`;
++  box.append(stageEl('h5',`成交比重：交易熱度集中在哪（最近 5 天 ${ovMd(tv.from)}～${ovMd(tv.to)}，和前 60 天比，上市）`));
+   box.append(stageEl('p',`成交最集中：${tv.top.map(r=>`${r.name} ${pct(r.share5)}`).join('、')}`));
+-  box.append(stageEl('p',`資金湧入最多：${tv.inflow.map(chg).join('、')}。歷史上跟進之後 5 天沒有比較強（贏大盤約一半，第 64 輪）。`,'flow-in'));
+-  box.append(stageEl('p',`資金流出最多：${tv.outflow.map(chg).join('、')}。歷史上之後 10 天比大盤弱的次數約 6 成、平均弱 0.3 個百分點（第 65 輪；同一批資料驗證，還在用新資料追蹤）。`,'flow-out'));
++  box.append(stageEl('p',`成交比重上升最多：${tv.inflow.map(chg).join('、')}。比重上升代表買賣都變熱，不代表有人在買；歷史上跟進之後 5 天沒有比較強（贏大盤約一半，第 64 輪）。`,'flow-in'));
++  box.append(stageEl('p',`成交比重下降最多：${tv.outflow.map(chg).join('、')}。歷史上之後 10 天比大盤弱的次數約 6 成、平均弱 0.3 個百分點（第 65 輪；同一批資料驗證，還在用新資料追蹤）。`,'flow-out'));
++  box.append(stageEl('p','「法人」＝同 5 天外資＋投信淨買賣（億元）。','stage-note'));
+   host.append(box);
+  }
+  const table=stageEl('table',null,'flow-table'),thead=stageEl('thead'),hr=stageEl('tr');
