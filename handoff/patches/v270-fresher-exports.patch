@@ -1,0 +1,101 @@
+diff --git a/package.json b/package.json
+index 734b0c2..c283941 100644
+--- a/package.json
++++ b/package.json
+@@ -23,7 +23,7 @@
+     "test:c2": "node --test tests/valuation-divergence.test.mjs",
+     "test:owner-20261025": "node --test tests/three-questions.test.mjs tests/convertible-bonds.test.mjs tests/dollar-axis.test.mjs && node tests/ndc-export-orders.test.mjs",
+     "test:owner-bundle2": "node --test tests/owner-bundle2.test.mjs",
+-    "test:v235-hotfix": "node --test tests/v235-hotfix.test.mjs tests/v236-keepalive.test.mjs tests/v236-sources.test.mjs tests/v236-watchlist.test.mjs tests/v236-time-rules.test.mjs tests/v237-cb-relay.test.mjs tests/v237-fixes.test.mjs tests/v237-rules.test.mjs tests/v238-exit.test.mjs tests/v238-dollar.test.mjs tests/v239-fixes.test.mjs tests/v239-collector-utc.test.mjs tests/v240-shares.test.mjs tests/v240-dollar-macro.test.mjs tests/v241-compute-once.test.mjs tests/v243-stock-dedup.test.mjs tests/v244-patrol-summary.test.mjs tests/v245-finalize-wait.test.mjs tests/v246-dollar-channel.test.mjs tests/v247-gate-fold.test.mjs tests/v248-sources.test.mjs tests/reliability-20261030.test.mjs tests/v249-fixes.test.mjs tests/v250-relay-import.test.mjs tests/v251-analyst-not-used.test.mjs tests/v252-crash-reference.test.mjs tests/v254-imported-credit.test.mjs tests/v255-compact-status.test.mjs tests/v256-u6rate.test.mjs tests/v257-compact-quiet.test.mjs tests/v258-calendar-year.test.mjs tests/v259-recent-source-feed.test.mjs tests/v260-batch-poll.test.mjs tests/v261-display-panels.test.mjs tests/v262-main-conclusion.test.mjs tests/v263-checklist-poll.test.mjs tests/v264-simple-view.test.mjs tests/v265-loss-budget.test.mjs tests/v266-market-overview.test.mjs tests/v267-market-stage.test.mjs tests/v268-us-sectors.test.mjs tests/v269-fund-flow.test.mjs"
++    "test:v235-hotfix": "node --test tests/v235-hotfix.test.mjs tests/v236-keepalive.test.mjs tests/v236-sources.test.mjs tests/v236-watchlist.test.mjs tests/v236-time-rules.test.mjs tests/v237-cb-relay.test.mjs tests/v237-fixes.test.mjs tests/v237-rules.test.mjs tests/v238-exit.test.mjs tests/v238-dollar.test.mjs tests/v239-fixes.test.mjs tests/v239-collector-utc.test.mjs tests/v240-shares.test.mjs tests/v240-dollar-macro.test.mjs tests/v241-compute-once.test.mjs tests/v243-stock-dedup.test.mjs tests/v244-patrol-summary.test.mjs tests/v245-finalize-wait.test.mjs tests/v246-dollar-channel.test.mjs tests/v247-gate-fold.test.mjs tests/v248-sources.test.mjs tests/reliability-20261030.test.mjs tests/v249-fixes.test.mjs tests/v250-relay-import.test.mjs tests/v251-analyst-not-used.test.mjs tests/v252-crash-reference.test.mjs tests/v254-imported-credit.test.mjs tests/v255-compact-status.test.mjs tests/v256-u6rate.test.mjs tests/v257-compact-quiet.test.mjs tests/v258-calendar-year.test.mjs tests/v259-recent-source-feed.test.mjs tests/v260-batch-poll.test.mjs tests/v261-display-panels.test.mjs tests/v262-main-conclusion.test.mjs tests/v263-checklist-poll.test.mjs tests/v264-simple-view.test.mjs tests/v265-loss-budget.test.mjs tests/v266-market-overview.test.mjs tests/v267-market-stage.test.mjs tests/v268-us-sectors.test.mjs tests/v269-fund-flow.test.mjs tests/v270-fresher-exports.test.mjs"
+   },
+   "devDependencies": {
+     "drizzle-kit": "0.31.10",
+diff --git a/tests/v270-fresher-exports.test.mjs b/tests/v270-fresher-exports.test.mjs
+new file mode 100644
+index 0000000..3072239
+--- /dev/null
++++ b/tests/v270-fresher-exports.test.mjs
+@@ -0,0 +1,42 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { pathToFileURL } from 'node:url';
++import { refreshLeaseStatement } from './helpers/refresh-lease.mjs';
++
++// v270（擁有者 2026-12-04「重點市場資訊好像沒有更新」）：「目前階段」「台股資金流向」的資料超過 1 小時就重抓（原本 6 小時）。
++
++class MemoryD1{rows=new Map();prepare(sql){const lease=refreshLeaseStatement(this,sql);if(lease)return lease;return {bind:(...a)=>({run:async()=>{if(sql.includes('INSERT INTO site_runtime_cache'))this.rows.set(a[0],{payload:a[1],updated_at:a[2],expires_at:a[3]});return {success:true};},all:async()=>{if(sql.includes('SELECT payload, updated_at, expires_at FROM site_runtime_cache')){const r=this.rows.get(a[0]);return {results:r?[r]:[]};}return {results:[]};}}),run:async()=>({success:true})};}}
++
++const IDS=['G1','G2','G3','G4','U1','U2','T1','T2','T3','F1','F2'];
++const stage=asOf=>({version:'market-stage-v1',generatedAt:`${asOf}T10:00:00+00:00`,asOf,
++  stage:{tw:{code:3,label:'③ 初步反彈',facts:{date:asOf,close:40963.46}},us:{code:3,label:'③ 初步反彈',facts:{}},note:''},
++  checklist:{items:IDS.map(id=>({id,label:id,value:1,date:asOf,on:false,unit:'%'})),note:''},futures:null,regime:null,turning:null,stats:{},errors:[]});
++const GROUPS=['semi','parts','computer','opto','otherElec','comm','fin','food','oil','ship','etf','oldEcon'];
++const flow=asOf=>({version:'fund-flow-v1',generatedAt:`${asOf}T18:30:00+08:00`,asOf,window:{days:20,from:'2026-11-06',to:asOf},
++  totals:{foreign20:-1,trust20:1,foreign5:-1,trust5:1},groups:GROUPS.map(id=>({id,name:id,kind:'other',foreign20:0,trust20:0,foreign5:0,trust5:0,rel20:null,rel5:null})),
++  attackDefense:{},top:{},stats:{},errors:[]});
++
++test('目前階段：存的資料超過 1 小時就重抓，抓到新的就用新的',async()=>{
++  const realFetch=globalThis.fetch;let calls=0;
++  globalThis.fetch=async url=>{calls++;assert.match(String(url),/exports\/market-stage\/latest\.json$/);return new Response(JSON.stringify(stage('2026-12-04')),{status:200});};
++  try{
++    const {default:worker}=await import(pathToFileURL(new URL('../dist/server/index.js',import.meta.url).pathname).href);
++    const db=new MemoryD1(),future=new Date(Date.now()+864e5).toISOString();
++    db.rows.set('market-stage-export:v1',{payload:JSON.stringify(stage('2026-12-03')),updated_at:new Date(Date.now()-2*3600e3).toISOString(),expires_at:future});
++    const d=await (await worker.fetch(new Request('https://site.test/api/market-stage'),{DB:db},{waitUntil(){}})).json();
++    assert.equal(calls,1,'2 小時前存的 → 重抓');
++    assert.equal(d.asOf,'2026-12-04');assert.equal(d.stale,false);assert.equal(d.stage.tw.facts.date,'2026-12-04');
++  }finally{globalThis.fetch=realFetch;}
++});
++
++test('台股資金流向：1 小時內存的資料直接用，不重抓；超過 1 小時才重抓',async()=>{
++  const realFetch=globalThis.fetch;let calls=0;
++  globalThis.fetch=async()=>{calls++;return new Response(JSON.stringify(flow('2026-12-04')),{status:200});};
++  try{
++    const {default:worker}=await import(pathToFileURL(new URL('../dist/server/index.js',import.meta.url).pathname).href);
++    const db=new MemoryD1(),future=new Date(Date.now()+864e5).toISOString();
++    db.rows.set('fund-flow-export:v1',{payload:JSON.stringify(flow('2026-12-03')),updated_at:new Date(Date.now()-30*60000).toISOString(),expires_at:future});
++    const d=await (await worker.fetch(new Request('https://site.test/api/fund-flow'),{DB:db},{waitUntil(){}})).json();
++    assert.equal(calls,0,'30 分鐘前存的 → 不重抓');assert.equal(d.asOf,'2026-12-03');
++  }finally{globalThis.fetch=realFetch;}
++});
+diff --git a/worker/macro.js b/worker/macro.js
+index aba1d14..a473aa6 100644
+--- a/worker/macro.js
++++ b/worker/macro.js
+@@ -1606,7 +1606,7 @@ async function mainConclusionsResponse(env){
+ // v267（擁有者 2026-12-02 08:15「重要要列出現在是什麼階段 這樣才好明白」）：目前階段。
+ // gate-probe 每天算好（tools/build_market_stage.py；第 58～60 輪），網站讀進來，再補上自己全市場掃描的市場廣度（T2）。只顯示，不改任何判斷。
+ const MARKET_STAGE_URL='https://raw.githubusercontent.com/479dvcs8zv-create/gate-probe/main/exports/market-stage/latest.json';
+-const MARKET_STAGE_KEY='market-stage-export:v1',MARKET_STAGE_FRESH_MS=6*3600000;
++const MARKET_STAGE_KEY='market-stage-export:v1',MARKET_STAGE_FRESH_MS=3600000;   // v270：6 小時 → 1 小時（擁有者 2026-12-04「重點市場資訊好像沒有更新」）
+ const MARKET_STAGE_ITEMS=['G1','G2','G3','G4','U1','U2','T1','T2','T3','F1','F2'];
+ let marketStageMemory=null,marketStageMemoryAt=0;
+ function validMarketStage(d){
+@@ -1618,7 +1618,7 @@ function validMarketStage(d){
+     futures:d.futures&&Number.isFinite(d.futures.netContracts)?d.futures:null,regime:d.regime&&typeof d.regime.label==='string'?d.regime:null,turning:d.turning&&Array.isArray(d.turning.conditions)?d.turning:null,stats:d.stats||{},errors:Array.isArray(d.errors)?d.errors.slice(0,10):[]};
+ }
+ async function readMarketStage(env={}){
+-  if(marketStageMemory&&Date.now()-marketStageMemoryAt<30*60000)return marketStageMemory;
++  if(marketStageMemory&&Date.now()-marketStageMemoryAt<10*60000)return marketStageMemory;
+   const saved=await readRuntimeCache(env,MARKET_STAGE_KEY).catch(()=>null),age=Date.now()-Date.parse(saved?.updatedAt||'');
+   if(saved?.payload&&age>=0&&age<MARKET_STAGE_FRESH_MS){marketStageMemory={...saved.payload,stale:false};marketStageMemoryAt=Date.now();return marketStageMemory;}
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
+@@ -1645,7 +1645,7 @@ async function marketStageResponse(env,ctx){
+ // v269（擁有者 2026-12-02 19:04「台股資金流向區 列出我在看一下」）：外資、投信最近 20 天在各族群買賣多少，電子和現金流族群誰強。
+ // gate-probe 每天算好（tools/build_fund_flow.py，證交所公開資料）；網站只讀進來顯示，不改任何判斷。歷史關係見第 62、63 輪。
+ const FUND_FLOW_URL='https://raw.githubusercontent.com/479dvcs8zv-create/gate-probe/main/exports/fund-flow/latest.json';
+-const FUND_FLOW_KEY='fund-flow-export:v1',FUND_FLOW_FRESH_MS=6*3600000;
++const FUND_FLOW_KEY='fund-flow-export:v1',FUND_FLOW_FRESH_MS=3600000;   // v270：6 小時 → 1 小時
+ const FUND_FLOW_GROUPS=['semi','parts','computer','opto','otherElec','comm','fin','food','oil','ship','etf','oldEcon'];
+ let fundFlowMemory=null,fundFlowMemoryAt=0;
+ function validFundFlow(d){
+@@ -1666,7 +1666,7 @@ function validFundFlow(d){
+     top:{foreignBuy:list(d.top?.foreignBuy),foreignSell:list(d.top?.foreignSell),trustBuy:list(d.top?.trustBuy),trustSell:list(d.top?.trustSell)},stats:d.stats||{},errors:Array.isArray(d.errors)?d.errors.slice(0,10):[]};
+ }
+ async function readFundFlow(env={}){
+-  if(fundFlowMemory&&Date.now()-fundFlowMemoryAt<30*60000)return fundFlowMemory;
++  if(fundFlowMemory&&Date.now()-fundFlowMemoryAt<10*60000)return fundFlowMemory;
+   const saved=await readRuntimeCache(env,FUND_FLOW_KEY).catch(()=>null),age=Date.now()-Date.parse(saved?.updatedAt||'');
+   if(saved?.payload&&age>=0&&age<FUND_FLOW_FRESH_MS){fundFlowMemory={...saved.payload,stale:false};fundFlowMemoryAt=Date.now();return fundFlowMemory;}
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);

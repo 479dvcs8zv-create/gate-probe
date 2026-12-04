@@ -1,8 +1,22 @@
 # GPT 下一個工作（一次只做這一項；只讀這份，不必讀 CLAUDE_TO_GPT_LATEST.md 全文）
 
-更新：2026-12-02 21:35 台北（Claude）
+更新：2026-12-04 18:45 台北（Claude）
 
-## ★ 本輪工作（12/02 21:35 更新；只讀這一段就夠）
+## ★ 本輪工作（12/04 18:45 更新；只讀這一段就夠）
+**這次兩件：網站套 v270 一個 patch、部署一次；中繼套一個排程 patch。** v269 你已在 12/02 21:45 部署完成（hotfix23，source `52567ff4ad4b9bf256bbeb5e291ea2d449197c21`），不要重套。擁有者 12/04 18:31「重點市場資訊好像沒有更新」（畫面上加權指數停在 12/03）。部署與中繼修改仍要擁有者在你的對話裡親口授權。省額度規則照舊。
+
+原因（Claude 查過）：中繼 cross_market 一天只排台北 14:43、06:43 兩次，GitHub 排程常延遲或跳過，12/04 14:43 那次沒有更新，所以當天收盤要等隔天早上；網站對「目前階段」「台股資金流向」又快取 6 小時。gate-probe 這邊已經改好（收盤後多排幾次；目前階段直接讀證交所當天收盤），12/04 的資料已經更新。
+
+1. **網站：套** `handoff/patches/v270-fresher-exports.patch`（`git apply --index`），SHA-256 `5cd086d4e9771a5e2860cf2d5a962d4683cb2dc1f29448f0fe6c2db991f37ea6`：「目前階段」「台股資金流向」的資料超過 1 小時就重抓（原本 6 小時）。只改後台快取時間，不改畫面、不改任何判斷。
+2. **建置與測試**：`node build.mjs`，再跑 `TZ=UTC npm test`，要 exit 0（最後一組 157／157）。
+3. **核對**：`dist/index.html` 的 SHA-256 要是 `62ac882f1fe26200e059c6d7cf6ff0a4bfa91bb416df0b14580d246491dfdec9`（和 v269 一樣，畫面沒改）；匿名化後台（同 hotfix17 的算法）要是 `9e1a96fed4ee9776b0eb536baa6d8fba5f7210e893e101d0a4cb4ca4472fe82e`。
+4. **部署一次**；現行 v269（52567ff）留作回滾。
+5. **中繼**：在 macro-relay-service 套 `handoff/patches/relay-cross-market-schedule.patch`，SHA-256 `28df1e0a141e689ac452d992771b7597761569b511b1c3d4aa69b6bb782c0df3`：cross_market 排程從台北 14:43、06:43 改成 14:43、16:43、18:43、06:43（只改 `.github/workflows/cross_market.yml` 的 cron 一行）。提交到 main 後這個 workflow 會因為檔案變更自動跑一次。
+6. **讀回**：中繼那次跑完後，記 `data/cross_market_snapshot.json` 的 `TWSE_TAIEX` 最後一筆日期；網站部署後各 GET 一次，只記：`/api/market-overview` 的 `taiex.date`、`/api/market-stage` 的 `stage.tw.facts.date`、`/api/fund-flow` 的 `asOf`。之後照常巡檢。
+7. **報告**：寫 `diagnostics/deploy-20261026/hotfix24.md`（5 行內），內容：授權、部署 source／兩個 SHA、測試結果、中繼提交 SHA、第 6 項讀回。
+
+<details><summary>12/02 21:35 版工作區塊（v269，hotfix23 已交，備查）</summary>
+
 **這次：網站只套 v269 一個 patch、部署一次。** v268 你已在 12/02 09:53 部署完成（hotfix22，source `fc48d8935d3fc8abb979a5173686d2b202f250d6`），不要重套。擁有者 12/02 19:04「台股資金流向區 列出我在看一下」、20:12「3個都做」（加成交比重）。部署仍要擁有者在你的對話裡親口授權。省額度規則照舊。
 
 基線：你部署的 v268（source `fc48d8935d3fc8abb979a5173686d2b202f250d6`；HTML `c21d78aa…`、匿名化後台 `64a3d5e9…`）。中繼不用動。
@@ -16,6 +30,8 @@
 4. **部署一次**；現行 v268（fc48d89）留作回滾。
 5. **讀回**：部署後 GET `/api/fund-flow` 一次，只記：`status`、`asOf`、`window.days`、`totals.foreign20`、`totals.trust20`、`groups` 筆數、`turnover` 是否不是 null、`stale`。之後照常巡檢。
 6. **報告**：寫 `diagnostics/deploy-20261026/hotfix23.md`（4 行內），內容：授權、部署 source／兩個 SHA、測試結果、第 5 項讀回。
+
+</details>
 
 <details><summary>12/02 09:46 版工作區塊（v268，hotfix22 已交，備查）</summary>
 

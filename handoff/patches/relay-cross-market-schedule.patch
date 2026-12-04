@@ -1,0 +1,14 @@
+diff --git a/.github/workflows/cross_market.yml b/.github/workflows/cross_market.yml
+index c3894ae..0a69f10 100644
+--- a/.github/workflows/cross_market.yml
++++ b/.github/workflows/cross_market.yml
+@@ -5,7 +5,8 @@ on:
+     paths: ['scripts/sync_cross_market.py', 'tests/test_cross_market.py', '.github/workflows/cross_market.yml']
+   workflow_dispatch:
+   schedule:
+-    - cron: '43 6,22 * * 1-5'
++    # 台北 14:43、16:43、18:43 和隔天 06:43。GitHub 排程常延遲或跳過，證交所收盤資料也可能 14:43 還沒出，所以收盤後多排兩次（2026-12-04 擁有者「重點市場資訊好像沒有更新」）。
++    - cron: '43 6,8,10,22 * * 1-5'
+ permissions:
+   contents: write
+ concurrency:
