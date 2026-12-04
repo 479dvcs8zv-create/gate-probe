@@ -38,6 +38,7 @@ import csv
 import datetime as dt
 import gzip
 import json
+import os
 import statistics
 import sys
 from bisect import bisect_right
@@ -133,6 +134,10 @@ def main(taiex_csv, tri_folders, price_folder, revenue_path, score_csv, out):
         c = [pv[i] < ma60, pv[i] < ma240, v > 25, b < 0.40]
         j = bisect_right(rdates, t) - 1
         state.append({"count": sum(c), "conds": c, "vix": v, "breadth": b, "rev": rev[j][2] if j >= 0 else None})
+    if os.environ.get("STRICT_TIMING") == "1":
+        # 2026-12-05 外部審查（Gemini）後加的穩健性檢查，預設不啟用：第 i 天只用第 i−1 天的狀態
+        # （原本用當天收盤和同一日期的 VIX；美股同日期的 VIX 要台北隔天清晨才知道）。
+        state = [None] + state[:-1]
     tv = [tri[d] for d in days]; n = len(days)
     fwd = [tv[i + H] / tv[i] - 1 if i + H < n else None for i in range(n)]
     dd10 = [min(tv[i + 1:i + H + 1]) / tv[i] - 1 <= -0.10 if i + H < n else None for i in range(n)]

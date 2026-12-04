@@ -30,6 +30,7 @@
 """
 import datetime as dt
 import json
+import os
 import statistics
 import sys
 from collections import defaultdict
@@ -63,6 +64,15 @@ def industries(folder):
         if cs:
             out[code] = spec[0] if spec else cs[0]
     return out
+
+
+def nmean(a):
+    v = a[~np.isnan(a)]
+    return float(v.mean()) if len(v) else None
+
+
+def diff(a, b):
+    return None if a is None or b is None else a - b
 
 
 def main(price_folder, info_folder, out):
@@ -120,15 +130,16 @@ def main(price_folder, info_folder, out):
             if ok.sum() < 15:
                 continue
             fwd = cum(gret, t + 1, t + 1 + h) - cum(mret, t + 1, t + 1 + h)
-            okf = ok & ~np.isnan(fwd)
+            # 2026-12-05 外部審查（Gemini）後加的穩健性檢查，預設不啟用：先用訊號當時就知道的資料排名，之後報酬缺值的才在算平均時拿掉（原本排名前就先拿掉）。
+            okf = ok if os.environ.get("STRICT_TIMING") == "1" else ok & ~np.isnan(fwd)
             idx = np.where(okf)[0]
             if len(idx) < 15:
                 continue
             o1 = idx[np.argsort(-s1[idx])]; top1, bot1 = o1[:3], o1[-3:]
             pos = idx[rel5[idx] > 0]; o3 = pos[np.argsort(-s1[pos])]; top3 = o3[:3]
             o2 = idx[np.argsort(-rel5[idx])]; top2, bot2 = o2[:3], o2[-3:]
-            rows.append({"t": days[t], "S1": float(fwd[top1].mean()), "S1spread": float(fwd[top1].mean() - fwd[bot1].mean()),
-                         "S3": float(fwd[top3].mean()) if len(top3) == 3 else None, "S2": float(fwd[top2].mean()), "S2spread": float(fwd[top2].mean() - fwd[bot2].mean())})
+            rows.append({"t": days[t], "S1": nmean(fwd[top1]), "S1spread": diff(nmean(fwd[top1]), nmean(fwd[bot1])),
+                         "S3": nmean(fwd[top3]) if len(top3) == 3 else None, "S2": nmean(fwd[top2]), "S2spread": diff(nmean(fwd[top2]), nmean(fwd[bot2]))})
         for pname, lo, hi in PERIODS:
             sel = [r for r in rows if lo <= r["t"] < hi]; st = {"n": len(sel)}
             for k in ("S1", "S1spread", "S3", "S2", "S2spread"):

@@ -22,6 +22,7 @@
 """
 import datetime as dt
 import json
+import os
 import statistics
 import sys
 from pathlib import Path
@@ -34,6 +35,15 @@ from stock_signal_backtest import load  # noqa: E402
 
 REGISTERED_AT = "2026-12-02 20:14 台北"
 D = dt.date
+
+
+def nmean(a):
+    v = a[~np.isnan(a)]
+    return float(v.mean()) if len(v) else None
+
+
+def diff(a, b):
+    return None if a is None or b is None else a - b
 
 
 def main(price_folder, info_folder, out):
@@ -79,7 +89,8 @@ def main(price_folder, info_folder, out):
             rel5 = cum(gret, t - 5, t) - cum(mret, t - 5, t)
             ok = (cnt[t - 4:t + 1].min(0) >= 8) & (s60 > 0) & ~np.isnan(rel5)
             fwd = cum(gret, t + 1, t + 1 + h) - cum(mret, t + 1, t + 1 + h)
-            idx = np.where(ok & ~np.isnan(fwd))[0]
+            # 2026-12-05 外部審查（Gemini）後加的穩健性檢查，預設不啟用：先用訊號當時就知道的資料排名，之後報酬缺值的才在算平均時拿掉（原本排名前就先拿掉）。
+            idx = np.where(ok if os.environ.get("STRICT_TIMING") == "1" else ok & ~np.isnan(fwd))[0]
             if len(idx) < 15:
                 continue
             s1 = s5 / np.where(s60 > 0, s60, 1) - 1
@@ -90,7 +101,9 @@ def main(price_folder, info_folder, out):
             seg = slice(t + 2, t + 2 + h)
             ex_daily = (gsum[seg][:, keep].sum(1)) / np.maximum(cnt[seg][:, keep].sum(1), 1)
             ex = float(np.prod(1 + ex_daily) - 1 - (np.prod(1 + mret[seg]) - 1))
-            rows.append({"t": days[t], "bot": float(fwd[bot].mean()), "bot2": float(fwd[bot2].mean()) if len(bot2) == 3 else None, "ex": ex})
+            if nmean(fwd[bot]) is None:
+                continue
+            rows.append({"t": days[t], "bot": nmean(fwd[bot]), "bot2": nmean(fwd[bot2]) if len(bot2) == 3 else None, "ex": ex})
         for pname, lo, hi in PERIODS:
             sel = [r for r in rows if lo <= r["t"] < hi]; st = {"n": len(sel)}
             for k in ("bot", "bot2", "ex"):

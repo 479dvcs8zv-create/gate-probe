@@ -31,6 +31,7 @@
 """
 import datetime as dt
 import json
+import os
 import statistics
 import sys
 from collections import defaultdict
@@ -115,7 +116,12 @@ def main_run(fi_folder, price_folder, hold_folders, out):
         if not s or e not in s:
             return None
         v = 1.0
-        for d in days[i + 1:i + 1 + h]:
+        # 2026-12-05 外部審查（Gemini）後加的穩健性檢查，預設不啟用：外資持股統計在段最後一天盤後才公布，改成隔天收盤才進場。
+        k = 2 if os.environ.get("STRICT_TIMING") == "1" else 1
+        seg = days[i + k:i + k + h]
+        if len(seg) < h:
+            return None
+        for d in seg:
             r = s.get(d)
             if r is None:
                 return None

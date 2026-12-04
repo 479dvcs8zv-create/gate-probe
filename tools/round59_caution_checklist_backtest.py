@@ -40,6 +40,7 @@ import csv
 import datetime as dt
 import gzip
 import json
+import os
 import math
 import statistics
 import sys
@@ -172,6 +173,15 @@ def main(probes, taiex_csv, tri_folders, price_folder, revenue_path, out):
     summary["f3"] = {"from": next((days[i].isoformat() for i in range(n) if futnet[i] is not None), None), "on_days": len(on), "p_on": mean([dd10[i] for i in on]), "p_off": mean([dd10[i] for i in off]),
                      "min_net": min((x for x in futnet if x is not None), default=None)}
     summary["decision"] = "supported" if all(passes) else "not_supported"
+    if os.environ.get("REVIEW_EPISODES") == "1":
+        # 2026-12-05 外部審查（Gemini）後加的報表，預設不啟用：每組的天數集中在幾段（相隔超過 20 個交易日算新的一段）。
+        ep = {}
+        for pname, lo, hi in (("2006-2015", D(1900, 1, 1), SPLIT), ("2016-", SPLIT, D(2100, 1, 1))):
+            for name, a, b in BUCKETS:
+                ids = [i for i in range(n) if lo <= days[i] < hi and cnt[i] is not None and a <= cnt[i] <= b and dd10[i] is not None]
+                k = sum(1 for p0, p1 in zip([None] + ids, ids) if p0 is None or p1 - p0 > 20)
+                ep.setdefault(pname, {})[name] = {"days": len(ids), "episodes": k}
+        summary["episodes"] = ep
     last = max(i for i in range(n) if cnt[i] is not None)
     summary["latest"] = {"date": days[last].isoformat(), "count": cnt[last], "items": {k: bool(items[last][k]) for k in ITEMS}, "fut_net": futnet[last]}
     (out / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1, default=lambda o: o.item() if hasattr(o, "item") else str(o)), encoding="utf-8")

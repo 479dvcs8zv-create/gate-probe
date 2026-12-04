@@ -28,6 +28,7 @@ import csv
 import datetime as dt
 import gzip
 import json
+import os
 import statistics
 import sys
 from pathlib import Path
@@ -50,6 +51,15 @@ def load_t86(folder):
             for r in csv.DictReader(fh):
                 out[(D.fromisoformat(r["date"]), r["code"])] = (int(r["foreign"]), int(r["trust"]))
     return out
+
+
+def nmean(a):
+    v = a[~np.isnan(a)]
+    return float(v.mean()) if len(v) else None
+
+
+def diff(a, b):
+    return None if a is None or b is None else a - b
 
 
 def main(price_folder, t86_folder, info_folder, out):
@@ -103,26 +113,28 @@ def main(price_folder, t86_folder, info_folder, out):
                 continue
             fwd_g = cum(gret, t + 1, t + 1 + h) - cum(mret, t + 1, t + 1 + h)
             g5v = gval[t - 4:t + 1].sum(0); g5f = gflow[t - 4:t + 1].sum(0)
-            okg = (cnt[t - 4:t + 1].min(0) >= 8) & (g5v > 0) & ~np.isnan(fwd_g)
+            # 2026-12-05 外部審查（Gemini）後加的穩健性檢查，預設不啟用：先用訊號當時就知道的資料排名，之後報酬缺值的才在算平均時拿掉（原本排名前就先拿掉）。
+            strict = os.environ.get("STRICT_TIMING") == "1"
+            okg = (cnt[t - 4:t + 1].min(0) >= 8) & (g5v > 0) & (True if strict else ~np.isnan(fwd_g))
             row = {"t": days[t]}
             gidx = np.where(okg)[0]
             if len(gidx) >= 15:
                 sc = g5f[gidx] / g5v[gidx]; o = gidx[np.argsort(-sc)]
-                row["A"] = float(fwd_g[o[:3]].mean()); row["A_sell"] = float(fwd_g[o[-3:]].mean())
+                row["A"] = nmean(fwd_g[o[:3]]); row["A_sell"] = nmean(fwd_g[o[-3:]])
             avg20 = V[t - 19:t + 1].mean(0)
             fs = cum(R, t + 1, t + 1 + h)
-            ok = (avg20 >= 0.5e8) & ~np.isnan(fs) & (V[t - 19:t + 1] > 0).all(0)
+            ok = (avg20 >= 0.5e8) & (True if strict else ~np.isnan(fs)) & (V[t - 19:t + 1] > 0).all(0)
             idx = np.where(ok)[0]
             if len(idx) >= 100:
-                base = fs[idx].mean()
+                base = nmean(fs[idx])
                 for key, flow in (("B", F + Q), ("C", Q), ("F", F)):
                     sc = flow[t - 4:t + 1, idx].sum(0) / avg20[idx]; o = idx[np.argsort(-sc)]
-                    row[key] = float(fs[o[:20]].mean() - base); row[key + "_sell"] = float(fs[o[-20:]].mean() - base)
+                    row[key] = diff(nmean(fs[o[:20]]), base); row[key + "_sell"] = diff(nmean(fs[o[-20:]]), base)
             rows.append(row)
         for pname, lo, hi in PERIODS:
             sel = [r for r in rows if lo <= r["t"] < hi]; st = {}
             for k in ("A", "A_sell", "B", "B_sell", "C", "C_sell", "F", "F_sell"):
-                v = [r[k] for r in sel if k in r]
+                v = [r[k] for r in sel if r.get(k) is not None]
                 st[k] = {"n": len(v), "mean": statistics.fmean(v) if v else None, "hit": sum(1 for x in v if x > 0) / len(v) if v else None}
             res.setdefault(f"h{h}", {})[pname] = st
     dec = {}
