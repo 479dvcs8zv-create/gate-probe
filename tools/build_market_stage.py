@@ -99,6 +99,11 @@ def fetch_live(today):
         merge_official_taiex(data, relay)
     except Exception as e:
         data["errors"].append(f"relay TAIEX: {str(e)[:80]}")
+    # 中繼站一天只更新兩次（台北 14:43、06:43），當天收盤常要隔天早上才有；這裡直接讀證交所本月的官方收盤（同一個來源 FMTQIK）補上。
+    try:
+        merge_fmtqik(data, json.loads(get(f"https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?date={today:%Y%m}01&response=json", UA_WEB)))
+    except Exception as e:
+        data["errors"].append(f"FMTQIK: {str(e)[:80]}")
     for y in range(today.year - 4, today.year + 1):
         try:
             parse_foreign(json.loads(get(f"https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockTotalInstitutionalInvestors&start_date={y}-01-01&end_date={y}-12-31", UA_WEB)).get("data") or [], data["foreign"])
@@ -129,6 +134,20 @@ def merge_official_taiex(data, relay):
             if v > 0 and dt.datetime.fromisoformat(r["available_at"].replace("Z", "+00:00")) <= now:
                 tw[d] = v
         except (KeyError, TypeError, ValueError):
+            pass
+    data["yahoo"]["^TWII"] = sorted(tw.items())
+
+
+def merge_fmtqik(data, d):
+    if d.get("stat") != "OK":
+        return
+    tw = dict(data["yahoo"].get("^TWII", []))
+    for r in d.get("data") or []:
+        try:
+            y, m, dd = str(r[0]).split("/"); v = float(str(r[4]).replace(",", ""))
+            if v > 0:
+                tw[D(int(y) + 1911, int(m), int(dd))] = v
+        except (IndexError, TypeError, ValueError):
             pass
     data["yahoo"]["^TWII"] = sorted(tw.items())
 
