@@ -144,7 +144,7 @@ def group_of(code, ind):
     return CAT_TO_GROUP.get(cat, "oldEcon") if cat is not None else None
 
 
-def turnover_view(turn_rows):
+def turnover_view(turn_rows, inst5=None):
     """turn_rows：最近 65 天（由舊到新），每天 {"turnover": {產業: 億}, "turnoverTotal": 億}。"""
     if len(turn_rows) < 65:
         return None
@@ -155,12 +155,24 @@ def turnover_view(turn_rows):
     for c in cats:
         s5 = sum(r["turnover"][c] for r in last5) / t5; s60 = sum(r["turnover"][c] for r in prev60) / t60
         if s60 > 0:
-            rows.append({"name": c[:-1] if c.endswith("業") and not c.endswith("工業") and len(c) >= 3 else c, "share5": round(s5 * 100, 2), "share60": round(s60 * 100, 2), "change": round((s5 / s60 - 1) * 100, 1)})
+            rows.append({"name": c[:-1] if c.endswith("業") and not c.endswith("工業") and len(c) >= 3 else c, "share5": round(s5 * 100, 2), "share60": round(s60 * 100, 2), "change": round((s5 / s60 - 1) * 100, 1),
+                         "inst5": round((inst5 or {}).get(c, 0.0), 1) if inst5 is not None else None})  # 同 5 天外資＋投信淨買賣（億）：成交比重上升不等於有人在買
     if len(rows) < 15:
         return None
     by_change = sorted(rows, key=lambda r: -r["change"])
     return {"from": turn_rows[-5]["date"], "to": turn_rows[-1]["date"], "groups": len(rows),
             "top": sorted(rows, key=lambda r: -r["share5"])[:5], "inflow": by_change[:3], "outflow": by_change[-3:][::-1]}
+
+
+def inst_by_cat(rows, ind):
+    out = defaultdict(float)
+    for d in rows:
+        for key in ("foreign", "trust"):
+            for code, v in d[key].items():
+                cat = SYN.get(ind.get(code), ind.get(code))
+                if cat:
+                    out[cat] += v
+    return out
 
 
 def summarize(day_rows, ind, generated_at, turn_rows=None):
@@ -220,7 +232,7 @@ def summarize(day_rows, ind, generated_at, turn_rows=None):
         "attackDefense": {"tw20": ad(base, win[-1]), "tw5": ad(base5, win[-1]) if base5 else None,
                           "highDividend20": rel(HIGH_DIV, base, win[-1]), "highDividend5": rel(HIGH_DIV, base5, win[-1]) if base5 else None},
         "top": {"foreignBuy": stocks(fper, True), "foreignSell": stocks(fper, False), "trustBuy": stocks(tper, True), "trustSell": stocks(tper, False)},
-        "turnover": turnover_view(turn_rows or []),
+        "turnover": turnover_view(turn_rows or [], inst_by_cat(w5, ind)),
         "stats": {"round62": {"corr2016": 0.54, "corr2007": 0.26, "heavySellTw2016": -2.7, "heavySellTw2007": -2.4, "otherwiseTw2016": 2.3, "otherwiseTw2007": 0.2},
                   "round63": {"heavyHit": [0.55, 0.46], "normalHit": [0.65, 0.67], "decision": "not_supported"},
                   "round64": {"inflowHit5": [0.495, 0.484], "inflowMean5": [0.06, 0.08], "decision": "not_supported"},
@@ -260,7 +272,7 @@ def main(out):
             errors.append(f"{d}: 證交所資料不完整")
     rows.sort(key=lambda r: r["date"])
     flow_rows = [r for r in rows if "foreign" in r][-21:]
-    turn_rows = [r for r in rows if "turnover" in r]
+    turn_rows = [r for r in rows if "turnover" in r and (not flow_rows or r["date"] <= flow_rows[-1]["date"])]  # 和法人資料對齊同一天
     keep = {f"{d:%Y%m%d}.json" for d in days[-70:]}
     for p in (out / "days").glob("*.json"):
         if p.name not in keep:
