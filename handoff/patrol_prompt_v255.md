@@ -5,7 +5,7 @@
 2. 每 10 秒 GET `/api/automation/status?compact=1&batch=1`，直到回應有 `completedAt`。最多查 90 次。
    - 每次只看 `runId`、`status`、`checkpoint`、`completedAt`，不要分析其他內容（`batch` 欄位也不用看）。
    - `batch=1`（v260，擁有者 2026-11-25「額度用太快」）讓網站一次輪詢連做幾步，查詢次數會少很多；網站還沒部署 v260 時這個參數會被忽略，照舊一步一步跑。
-   - 回 403、409、503 時，等 10 秒再查；同一種錯誤連續 3 次就停止，照實記錄。
+   - 回 403、409、503 時，等 10 秒再查；同一種錯誤連續 3 次就停止，照實記錄。403 時把回應裡的 `reason`、`startedAt`、`lastProgressAt` 原文抄進紀錄（v273 起，別的身分卡住超過 30 分鐘的巡檢，再送一次全站更新就會自動接手）。
 3. 完成後 GET `/api/automation/history` 一次，確認第一筆的 runId、completedAt 和第 2 步相同。
 4. 不要做：
    - 逐檔讀回、比對 Gate 格子、檢查分享設定、讀其他頁面；

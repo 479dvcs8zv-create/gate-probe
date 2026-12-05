@@ -1,0 +1,109 @@
+diff --git a/package.json b/package.json
+index c283941..fe77ed4 100644
+--- a/package.json
++++ b/package.json
+@@ -23,7 +23,7 @@
+     "test:c2": "node --test tests/valuation-divergence.test.mjs",
+     "test:owner-20261025": "node --test tests/three-questions.test.mjs tests/convertible-bonds.test.mjs tests/dollar-axis.test.mjs && node tests/ndc-export-orders.test.mjs",
+     "test:owner-bundle2": "node --test tests/owner-bundle2.test.mjs",
+-    "test:v235-hotfix": "node --test tests/v235-hotfix.test.mjs tests/v236-keepalive.test.mjs tests/v236-sources.test.mjs tests/v236-watchlist.test.mjs tests/v236-time-rules.test.mjs tests/v237-cb-relay.test.mjs tests/v237-fixes.test.mjs tests/v237-rules.test.mjs tests/v238-exit.test.mjs tests/v238-dollar.test.mjs tests/v239-fixes.test.mjs tests/v239-collector-utc.test.mjs tests/v240-shares.test.mjs tests/v240-dollar-macro.test.mjs tests/v241-compute-once.test.mjs tests/v243-stock-dedup.test.mjs tests/v244-patrol-summary.test.mjs tests/v245-finalize-wait.test.mjs tests/v246-dollar-channel.test.mjs tests/v247-gate-fold.test.mjs tests/v248-sources.test.mjs tests/reliability-20261030.test.mjs tests/v249-fixes.test.mjs tests/v250-relay-import.test.mjs tests/v251-analyst-not-used.test.mjs tests/v252-crash-reference.test.mjs tests/v254-imported-credit.test.mjs tests/v255-compact-status.test.mjs tests/v256-u6rate.test.mjs tests/v257-compact-quiet.test.mjs tests/v258-calendar-year.test.mjs tests/v259-recent-source-feed.test.mjs tests/v260-batch-poll.test.mjs tests/v261-display-panels.test.mjs tests/v262-main-conclusion.test.mjs tests/v263-checklist-poll.test.mjs tests/v264-simple-view.test.mjs tests/v265-loss-budget.test.mjs tests/v266-market-overview.test.mjs tests/v267-market-stage.test.mjs tests/v268-us-sectors.test.mjs tests/v269-fund-flow.test.mjs tests/v270-fresher-exports.test.mjs"
++    "test:v235-hotfix": "node --test tests/v235-hotfix.test.mjs tests/v236-keepalive.test.mjs tests/v236-sources.test.mjs tests/v236-watchlist.test.mjs tests/v236-time-rules.test.mjs tests/v237-cb-relay.test.mjs tests/v237-fixes.test.mjs tests/v237-rules.test.mjs tests/v238-exit.test.mjs tests/v238-dollar.test.mjs tests/v239-fixes.test.mjs tests/v239-collector-utc.test.mjs tests/v240-shares.test.mjs tests/v240-dollar-macro.test.mjs tests/v241-compute-once.test.mjs tests/v243-stock-dedup.test.mjs tests/v244-patrol-summary.test.mjs tests/v245-finalize-wait.test.mjs tests/v246-dollar-channel.test.mjs tests/v247-gate-fold.test.mjs tests/v248-sources.test.mjs tests/reliability-20261030.test.mjs tests/v249-fixes.test.mjs tests/v250-relay-import.test.mjs tests/v251-analyst-not-used.test.mjs tests/v252-crash-reference.test.mjs tests/v254-imported-credit.test.mjs tests/v255-compact-status.test.mjs tests/v256-u6rate.test.mjs tests/v257-compact-quiet.test.mjs tests/v258-calendar-year.test.mjs tests/v259-recent-source-feed.test.mjs tests/v260-batch-poll.test.mjs tests/v261-display-panels.test.mjs tests/v262-main-conclusion.test.mjs tests/v263-checklist-poll.test.mjs tests/v264-simple-view.test.mjs tests/v265-loss-budget.test.mjs tests/v266-market-overview.test.mjs tests/v267-market-stage.test.mjs tests/v268-us-sectors.test.mjs tests/v269-fund-flow.test.mjs tests/v270-fresher-exports.test.mjs tests/v273-refresh-takeover.test.mjs"
+   },
+   "devDependencies": {
+     "drizzle-kit": "0.31.10",
+diff --git a/tests/v273-refresh-takeover.test.mjs b/tests/v273-refresh-takeover.test.mjs
+new file mode 100644
+index 0000000..2dfa5b4
+--- /dev/null
++++ b/tests/v273-refresh-takeover.test.mjs
+@@ -0,0 +1,50 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import fs from 'node:fs';
++import {refreshLeaseStatement} from './helpers/refresh-lease.mjs';
++const source=fs.readFileSync(new URL('../dist/server/index.js',import.meta.url),'utf8');
++class DB{
++ rows=new Map();leases=new Map();failKey=null;
++ prepare(sql){const lease=refreshLeaseStatement(this,sql);if(lease)return lease;return {run:async()=>({success:true}),bind:(...args)=>({all:async()=>({results:this.rows.has(args[0])?[this.rows.get(args[0])]:[]}),run:async()=>{if(this.failKey===args[0])throw Error('synthetic write failure');this.rows.set(args[0],{payload:args[1],updated_at:args[2],expires_at:args[3]});return {success:true};}})}};
++}
++let serial=0;
++async function api(extra=''){
++ const hooks=`
++ captureFullMarketSnapshot=async env=>{env.calls.push('scanner');if(env.holdScanner)await env.holdScanner;return {status:'collecting_history',date:'2026-10-21',sessions:71,captured:{total:600},universe:{total:600}};};
++ runSiteModule=async id=>({id,status:'ok',observations:[]});
++ refreshSiteStock=async(row,env)=>{env.calls.push('stock:'+row.id);return {id:row.id,status:'ok'};};
++ stockSourceResearchResponse=async(request,env)=>{const id=new URL(request.url).searchParams.get('id');env.calls.push('research:'+id);if(env.failResearch===id)throw Error('synthetic source failure');return Response.json({status:'ok',records:[{symbol:id}]});};
++ masterModelResponse=async(request,env)=>{const id=new URL(request.url).searchParams.get('id');env.calls.push('gate:'+id);return Response.json({status:'partial',symbol:id,gates:[{id:'gate6',status:'warning'}],riskPermission:'not_cleared'});};
++ export {boundedSiteRefreshStep,claimSiteRefreshLease};
++ // isolated-module-${serial++}`;
++ return import('data:text/javascript;base64,'+Buffer.from(source+hooks+'\n'+extra).toString('base64'));
++}
++const request=(path='status',headers)=>new Request('https://site.test/api/automation/'+path,{method:path==='refresh-all'?'POST':'GET',headers});
++const env=()=>({DB:new DB(),calls:[]});
++async function poll(module,e,headers){const response=await module.default.fetch(request('status',headers),e,{});return {http:response.status,data:await response.json()};}
++async function finish(e,headers){for(let i=0;i<60;i++){const result=await poll(await api(),e,headers);assert.equal(result.http,200,JSON.stringify(result.data));if(result.data.completedAt)return result.data;}throw Error('not finished');}
++
++
++// v273（2026-12-05 排程巡檢 HTTP 403）：別的登入身分起跑、超過 30 分鐘沒有進度的巡檢，新的巡檢可以接手；還在進行中的照舊不能。
++const A={'oai-authenticated-user-id':'owner-a'},B={'oai-authenticated-user-id':'owner-b'};
++const age=(e,minutes)=>{const row=e.DB.rows.get('site-auto-refresh:v1'),p=JSON.parse(row.payload),t=new Date(Date.now()-minutes*60000).toISOString();p.startedAt=t;if(p.updatedAt)p.updatedAt=t;row.payload=JSON.stringify(p);e.DB.rows.set('site-auto-refresh:v1',row);return p.runId;};
++test('別的身分起跑、10 分鐘前還有進度：不能接手，403 會說明何時可以接手',async()=>{
++ const e=env();await(await api()).default.fetch(request('refresh-all',A),e,{});age(e,10);
++ const response=await(await api()).default.fetch(request('refresh-all',B),e,{}),data=await response.json();
++ assert.equal(response.status,403);assert.equal(data.status,'auth_required');assert.match(data.reason,/30 分鐘/);assert.ok(data.startedAt&&data.lastProgressAt);assert.deepEqual(e.calls,[]);
++ const denied=await poll(await api(),e,B);assert.equal(denied.http,403);assert.match(denied.data.reason,/另一個登入身分/);
++});
++test('別的身分起跑、超過 30 分鐘沒有進度：標成已放棄記進歷史，新的巡檢用自己的身分起跑並能跑完',async()=>{
++ const e=env();await(await api()).default.fetch(request('refresh-all',A),e,{});const oldId=age(e,31);
++ const response=await(await api()).default.fetch(request('refresh-all',B),e,{}),started=await response.json();
++ assert.equal(response.status,202);assert.notEqual(started.runId,oldId);assert.equal(started.userScope,'owner-b');assert.equal(started.checkpoint.stage,'initialize');
++ const abandoned=JSON.parse(e.DB.rows.get(`site-auto-refresh-run:v1:${oldId}`).payload);
++ assert.equal(abandoned.status,'abandoned');assert.ok(abandoned.completedAt);assert.match(abandoned.abandonedReason,/30 分鐘/);
++ const done=await finish(e,B);assert.equal(done.runId,started.runId);assert.ok(done.completedAt);
++ assert.equal((await poll(await api(),e,A)).http,200,'跑完之後任何身分都能看結果');
++});
++test('同一個身分：照舊接續原本那一次（不會因為 30 分鐘規則重開）',async()=>{
++ const e=env();const first=await(await(await api()).default.fetch(request('refresh-all',A),e,{})).json();age(e,45);
++ const again=await(await(await api()).default.fetch(request('refresh-all',A),e,{})).json();
++ assert.equal(again.runId,first.runId);assert.equal(again.alreadyRunning,true);
++});
+diff --git a/worker/macro.js b/worker/macro.js
+index ff18b5b..ab21998 100644
+--- a/worker/macro.js
++++ b/worker/macro.js
+@@ -1962,7 +1962,7 @@ async function pollSiteRefresh(request,env,ctx){
+   const shape=wantsCompactRefresh(request)?compactSiteRefresh:value=>value;
+   const saved=await siteAutoRefreshStatus(env);
+   if(saved.completedAt||saved.checkpoint?.version!==1)return Response.json(shape(saved),{headers:jsonHeaders});
+-  if((researchUserId(request)||null)!==(saved.userScope||null))return Response.json({runId:saved.runId,status:'auth_required',reason:'巡檢接續需維持啟動時的實際使用者身分。'},{status:403,headers:jsonHeaders});
++  const other=siteRefreshOtherUserBlock(saved,request);if(other)return Response.json(other.body,{status:403,headers:jsonHeaders});
+   let token;
+   try{
+     token=await claimSiteRefreshLease(env,saved.runId);
+@@ -2028,9 +2028,24 @@ async function siteAutoRefreshResponse(request, env = {}, ctx = {}) {
+   }catch(error){return Response.json({status:'storage_error',persisted:false,reason:String(error?.message||error).slice(0,240)},{status:503,headers:jsonHeaders});}
+   finally{if(token)await releaseSiteRefreshLease(env,'__start__',token);}
+ }
++// v273（2026-12-05 巡檢 HTTP 403）：網站「立即更新」用擁有者登入身分起跑、瀏覽器只等 90 秒，沒跑完就留下一筆別的身分的巡檢；
++// 之後排程巡檢（不同身分）不能接續也不能重開，永遠 403。改成：別的身分起跑、超過 30 分鐘沒有任何進度的巡檢，
++// 標成「已放棄」記進歷史，由新的巡檢接手（新的巡檢用自己的身分，不接續別人的進度）。還在進行中的照舊不能接手。
++const SITE_REFRESH_TAKEOVER_MS=30*60000;
++function siteRefreshOtherUserBlock(previous,request){
++  if(previous.completedAt||previous.checkpoint?.version!==1||(researchUserId(request)||null)===(previous.userScope||null))return null;
++  const lastProgressAt=previous.updatedAt||previous.startedAt||null,idle=Date.now()-Date.parse(lastProgressAt||'');
++  return {idle:Number.isFinite(idle)?idle:null,lastProgressAt,body:{runId:previous.runId,status:'auth_required',startedAt:previous.startedAt||null,lastProgressAt,
++    reason:`巡檢接續需維持啟動時的實際使用者身分。這次巡檢由另一個登入身分在 ${previous.startedAt||'未知時間'} 啟動，最後進度 ${lastProgressAt||'未知'}；沒有進度滿 30 分鐘後，再送一次全站更新就會由新的巡檢接手。`}};
++}
+ async function startSiteRefresh(request,env,ctx){
+-  const previous = await siteAutoRefreshStatus(env);
+-  if(!previous.completedAt&&previous.checkpoint?.version===1&&(researchUserId(request)||null)!==(previous.userScope||null))return Response.json({status:'auth_required',reason:'巡檢接續需維持啟動時的實際使用者身分。'},{status:403,headers:jsonHeaders});
++  let previous = await siteAutoRefreshStatus(env);
++  const other=siteRefreshOtherUserBlock(previous,request);
++  if(other){
++    if(!(other.idle>=SITE_REFRESH_TAKEOVER_MS))return Response.json(other.body,{status:403,headers:jsonHeaders});
++    previous={...previous,status:'abandoned',completedAt:new Date().toISOString(),abandonedReason:'另一個登入身分啟動的巡檢超過 30 分鐘沒有進度，由新的巡檢接手（v273）。'};
++    try{await persistSiteRefreshStatus(env,previous);}catch(error){return Response.json({runId:previous.runId,status:'storage_error',persisted:false,reason:String(error?.message||error).slice(0,240)},{status:503,headers:jsonHeaders});}
++  }
+   const previousAge = Date.now() - Date.parse(previous.startedAt || '');
+   const activeStatus = ['running', 'updating_market_modules', 'updating_stocks', 'updating_research'].includes(previous.status);
+   const storedRunFresh = activeStatus && Number.isFinite(previousAge) && previousAge < SITE_AUTO_REFRESH_LOCK_TIMEOUT_MS;

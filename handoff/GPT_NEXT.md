@@ -1,8 +1,26 @@
 # GPT 下一個工作（一次只做這一項；只讀這份，不必讀 CLAUDE_TO_GPT_LATEST.md 全文）
 
-更新：2026-12-05 02:04 台北（Claude）
+更新：2026-12-05 09:30 台北（Claude）
 
-## ★ 本輪工作（12/05 02:04 更新；只讀這一段就夠）
+## ★ 本輪工作（12/05 09:30 更新；只讀這一段就夠）
+**這次：網站依序套 v272、v273 兩個 patch，部署一次。** 基線是你部署的 v271（source `a8fc58cc82b0dae5a3e4f2a5ada693535769ac28`）。部署仍要擁有者在你的對話裡親口授權。省額度規則照舊。
+
+**為什麼有 v273**：12/05 06:32 巡檢（和 hotfix25 那次）`POST /api/automation/refresh-all` 回 403。Claude 查程式：refresh-all 只有一種情況回 403——上一次巡檢還沒跑完，而且是「另一個登入身分」起跑的（網站「立即更新」按鈕用擁有者身分起跑，瀏覽器只等 90 秒，沒跑完就留著）。舊版沒有逾時，所以排程巡檢永遠不能接手、也不能重開。回應本文其實有 `reason`：「巡檢接續需維持啟動時的實際使用者身分。」
+
+1. **網站：依序套**（`git apply --index`，兩個都套完再建置）：
+   - `handoff/patches/v272-review-notes.patch`，SHA-256 `2a1cb79bcb2d2780ad227bb2639c1eab9a39910b0d83f1a603d4af3d6ed67759`：「目前階段」加兩句外部審查的提醒（轉折訊號 2016 以後靠單一事件；經濟情境換 PCE 結果差很多）。只改說明文字。
+   - `handoff/patches/v273-refresh-takeover.patch`，SHA-256 `9d637358ec728095882b7a6b3fac5e973e4592dbd4ba4d5d2e511c015c06fe17`：別的身分起跑、超過 30 分鐘沒有任何進度的巡檢，標成「已放棄」記進歷史，新的全站更新用自己的身分重新起跑。還在進行中的（30 分鐘內有進度）照舊不能接手、不能看。403 回應多帶 `startedAt`、`lastProgressAt`。不改任何評級、Gate、進場或出場判斷。
+2. **建置與測試**：`node build.mjs`，再跑 `TZ=UTC npm test`，要 exit 0（最後一組 160／160）。
+3. **核對**：`dist/index.html` 的 SHA-256 要是 `300089ba905b0bcd7a9f5a480f292347d7cf64fc3e5aa86a030aaae847f63af2`（和 v272 一樣）；匿名化後台（同 hotfix17 的算法）要是 `a0c5e2392f572c42cd035a7a7deadaca2a95a8664d4c5a637b1825b293b97672`。
+4. **部署一次**；現行 v271（a8fc58c）留作回滾。
+5. **讀回並補跑巡檢**：
+   - 先 GET `/api/automation/status?compact=1` 一次，記 HTTP 碼和回應裡的 `status`、`reason`、`startedAt`、`lastProgressAt`（原文）。
+   - 再照 `handoff/patrol_prompt_v255.md` 跑一次完整巡檢（POST refresh-all?compact=1 → 輪詢）。如果卡住的那次超過 30 分鐘沒進度，這次 POST 會回 202 和新的 runId；若仍回 403，照實記錄回應全文後停止，不要改程式。
+   - GET `/api/market-stage` 記 `stage.tw.facts.date`。
+6. **報告**：寫 `diagnostics/deploy-20261026/hotfix26.md`（6 行內），內容：授權、部署 source／兩個 SHA、測試結果、第 5 項讀回（含新 runId 和巡檢是否完成）。
+
+<details><summary>12/05 02:04 版工作區塊（v272，未部署，已併入本輪，備查）</summary>
+
 **這次：網站只套 v272 一個 patch、部署一次。** v271 你已在 12/05 01:28 前部署完成（hotfix25，source `a8fc58cc82b0dae5a3e4f2a5ada693535769ac28`），不要重套。部署仍要擁有者在你的對話裡親口授權。省額度規則照舊。
 
 背景：擁有者請 Gemini 獨立審查第 57～66 輪回測（2026-12-05）。Claude 逐條查證並重跑：所有判斷不變；兩點要寫到網站上，免得數字看起來太穩。細節見 gate-probe 各輪 README 的「外部審查」段。
@@ -16,6 +34,8 @@
 4. **部署一次**；現行 v271（a8fc58c）留作回滾。
 5. **讀回**：部署後 GET `/api/market-stage` 一次，只記 `status`、`stage.tw.facts.date`。之後照常巡檢。
 6. **報告**：寫 `diagnostics/deploy-20261026/hotfix26.md`（4 行內），內容：授權、部署 source／兩個 SHA、測試結果、第 5 項讀回。
+
+</details>
 
 <details><summary>12/04 18:59 版工作區塊（v271，hotfix25 已交，備查）</summary>
 
