@@ -1,7 +1,7 @@
 台股 Master Model 每日巡檢（精簡版，v255 部署後使用）
 授權：擁有者 2026-10-26 21:25 授權每日 06:30／22:30 自動巡檢，只做 POST `/api/automation/refresh-all` 與 GET status／history；擁有者 2026-11-09 21:12 同意改成精簡版，節省額度。
 
-0. 每個請求都帶 `User-Agent: TaiwanMasterModelPatrol/1.0 (owner-authorized patrol)` 和 `Accept: application/json`（2026-12-05：網站前面的 Cloudflare「瀏覽器完整性檢查」會擋程式庫預設的 User-Agent，回 403／error 1010 `browser_signature_banned`）。不要用程式庫預設的 User-Agent；遇到 1010 不要用同一個 User-Agent 重試。
+0. （2026-12-05 起暫停）網站前面的 Cloudflare 擋了巡檢的 POST（error 1010）。在擁有者通知恢復之前：只做 GET status／history 並記錄，不送 POST、不改 User-Agent 重試；全站更新改由擁有者在網站按「全站更新」。
 1. POST `/api/automation/refresh-all?compact=1` 一次。回 202 就記下 runId；如果回應寫 `alreadyRunning: true`，就接續那個 runId，不另建 run。
 2. 每 10 秒 GET `/api/automation/status?compact=1&batch=1`，直到回應有 `completedAt`。最多查 90 次。
    - 每次只看 `runId`、`status`、`checkpoint`、`completedAt`，不要分析其他內容（`batch` 欄位也不用看）。

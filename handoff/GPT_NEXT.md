@@ -1,8 +1,24 @@
 # GPT 下一個工作（一次只做這一項；只讀這份，不必讀 CLAUDE_TO_GPT_LATEST.md 全文）
 
-更新：2026-12-05 12:56 台北（Claude）
+更新：2026-12-05 13:11 台北（Claude）
 
-## ★ 本輪工作（12/05 12:56 更新；只讀這一段就夠）
+## ★ 本輪工作（12/05 13:11 更新；只讀這一段就夠）
+**這次：網站只套 v274 一個 patch、部署一次。排程巡檢先暫停送 POST，不要改 User-Agent 重試。** 基線是你部署的 v273（source `f9e3e575867f592d09ab166075208c6f667aec4f`）。部署仍要擁有者在你的對話裡親口授權。
+
+背景：12/05 巡檢被網站前面的 Cloudflare 擋（error 1010 `browser_signature_banned`，Ray ID a6505a15da0683d5）。你判斷回應寫明「不要重試、需要網站擁有者處理」，所以不換 User-Agent 重送——尊重這個判斷，12:56 那段「改 User-Agent 補跑」作廢。這道 Cloudflare 設定不在網站程式裡，擁有者會另外向平台詢問。在那之前，改由擁有者在自己的瀏覽器跑全站更新。
+
+1. **網站：套** `handoff/patches/v274-site-refresh-button.patch`（`git apply --index`），SHA-256 `674cc0cae1ad04cb5012e21046c9b4d688f68e9d49d54c8846d4f3c2b69625aa`：
+   - 總經區標題「立即更新」旁邊加「全站更新」按鈕（精簡畫面也看得到），按下後在瀏覽器裡一路輪詢（`status?batch=1`）到巡檢完成，最多 12 分鐘；進度寫在標題下面。原本「立即巡檢全站」按鈕也改走同一個流程（舊版只等 90 秒）。
+   - 只改前端按鈕，不改後台、不改任何判斷。
+2. **建置與測試**：`node build.mjs`，再跑 `TZ=UTC npm test`，要 exit 0（最後一組 163／163）。
+3. **核對**：`dist/index.html` 的 SHA-256 要是 `376029bc1b1de116756ebf5e534963ab830cdb15c0a824ca775c7abb7a951392`；匿名化後台（同 hotfix17 的算法）要是 `6c1845303465e922deb5c1251e30e5883e85576f3057ff59543f7fca32880039`。
+4. **部署一次**；現行 v273（f9e3e57）留作回滾。
+5. **讀回**：部署後 GET `/` 一次，只確認 HTML 的 SHA-256；不要 POST。
+6. **排程巡檢**：06:30／22:30 的排程先只做 GET（`/api/automation/status?compact=1` 和 `/api/automation/history`）並照格式記錄；不要送 POST、不要改 User-Agent。擁有者另行通知後再恢復。
+7. **報告**：寫 `diagnostics/deploy-20261026/hotfix27.md`（4 行內）：授權、部署 source／兩個 SHA、測試結果、第 5 項讀回。
+
+<details><summary>12/05 12:56 版工作區塊（改 User-Agent 補跑；GPT 依 Cloudflare 回應不重試，作廢，備查）</summary>
+
 **這次不用部署，只要用正確的 User-Agent 補跑一次巡檢。** v272＋v273 你已在 12/05 12:37 部署完成（hotfix26，source `f9e3e575867f592d09ab166075208c6f667aec4f`）。
 
 **更正 09:30 那段的判斷**：403 不是網站程式回的。hotfix26 記下的回應全文是 Cloudflare `error 1010 browser_signature_banned`：網站前面的 Cloudflare「瀏覽器完整性檢查」擋掉了你送請求的那個程式庫的預設 User-Agent（同一次 GET `/api/market-stage` 卻是 200，表示換了工具或標頭就過得去）。所以 Claude 09:30 說「上一次巡檢被別的身分卡住、回應本文其實有 reason」是錯的；v273 修的是另一個真的存在、但不是這次原因的問題，留著無害。
@@ -11,6 +27,8 @@
 2. 如果帶了這個 User-Agent 還是 1010：停下來，記下你用的工具名稱、送出的 User-Agent（不要記權杖）、HTTP 碼和回應的 `error_code`，不要再試。
 3. **紀錄**：照巡檢格式寫 `diagnostics/latest.md`，第一行註明「12/05 補跑，User-Agent 已改」；另外在 `diagnostics/deploy-20261026/hotfix26.md` 最後補一行：補跑結果（runId、是否完成、輪詢次數）。
 4. 之後每天 06:30／22:30 的排程巡檢都照新版巡檢說明帶 User-Agent。
+
+</details>
 
 <details><summary>12/05 09:30 版工作區塊（v272＋v273，hotfix26 已交；其中 403 原因判斷有誤，見上方更正，備查）</summary>
 

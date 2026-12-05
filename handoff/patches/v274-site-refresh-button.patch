@@ -1,0 +1,201 @@
+diff --git a/dist/index.html b/dist/index.html
+index 7c730bf..6e7942d 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -102,6 +102,7 @@ html:not(.full-view) #qualifiedChecklist{font-size:.88rem;line-height:1.65}
+ .flow-turnover{margin:8px 0;padding:10px 12px;border:1px solid #1f3a55;border-radius:10px;background:#0d1c2c}.flow-turnover h5{margin:0 0 6px;font-size:.82rem;color:#cfe0ef}.flow-turnover p{margin:4px 0;font-size:.84rem;line-height:1.6;color:#d5e4ef}.flow-turnover .flow-in{color:#bfe8d4}.flow-turnover .flow-out{color:#ffcdcd}
+ .flow-lists{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0}.flow-list{background:#0d1c2c;border:1px solid #1f3a55;border-radius:10px;padding:8px 10px}.flow-list h5{margin:0 0 4px;font-size:.8rem;color:#cfe0ef}.flow-list ol{margin:0;padding-left:18px;font-size:.8rem;line-height:1.6;color:#c2d1de}.flow-list li span{display:flex;justify-content:space-between;gap:6px}.flow-list li b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.flow-list li em{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
+ @media (max-width:760px){.flow-lists{grid-template-columns:repeat(2,minmax(0,1fr))}.flow-table{font-size:.8rem}}
++.panel-title:has(.site-refresh-progress){flex-wrap:wrap}.panel-actions{display:flex;gap:8px;flex-wrap:wrap}.site-refresh-progress{flex-basis:100%;margin:2px 0 0;font-size:.8rem;color:var(--muted);line-height:1.5}.site-refresh-progress:empty{display:none}
+ .us-sector-summary{margin:6px 0 8px;font-size:.85rem;line-height:1.6;color:#f5e3b0}.us-sector-summary:empty{display:none}
+ .stage-meaning{margin:4px 0 6px;font-size:.88rem;color:#f5e3b0}.stage-list li.more{display:none}
+ html:not(.full-view) .stage-list li.off{display:none}html:not(.full-view) .stage-list li.more{display:list-item}
+@@ -1438,7 +1439,46 @@ function renderConclusionTable(){
+  const sum=document.createElement('p');sum.className='chart-note';sum.textContent=['可進場','觀望','避開','剔除','尚未巡檢'].filter(k=>counts[k]).map(k=>`${k} ${counts[k]}`).join('｜');
+  host.append(sum,table);
+ }
++// v274（2026-12-05：排程巡檢被 Cloudflare 擋（1010），先讓擁有者在自己的瀏覽器跑完整站更新）：
++// 「全站更新」按鈕放在總經區標題（精簡畫面也看得到），一路輪詢到完成（最多 12 分鐘），用 batch=1 減少次數；原本「立即巡檢全站」也改走這裡。
++const SITE_REFRESH_RUNNING=['running','updating_market_modules','updating_stocks','updating_research'];
++let siteRefreshBusy=false;
++async function runSiteRefreshUntilDone(opts={}){
++ if(siteRefreshBusy)return;siteRefreshBusy=true;
++ const wait=opts.wait||(ms=>new Promise(r=>setTimeout(r,ms))),now=opts.now||(()=>Date.now()),limitMs=opts.limitMs||12*60000;
++ const buttons=['siteRefreshAll','siteRefreshTop'].map(id=>document.getElementById(id)).filter(Boolean);
++ const say=t=>{for(const id of ['siteRefreshProgress','siteAutomationMeta']){const el=document.getElementById(id);if(el)el.textContent=t;}};
++ const why=(p,r)=>p?.reason||p?.message||p?.detail||p?.error||`HTTP ${r.status}`;
++ for(const b of buttons){b.disabled=true;b.textContent='全站更新中…';}
++ try{
++  const r=await siteFetch('/api/automation/refresh-all',{method:'POST',headers:{Accept:'application/json'},cache:'no-store',timeoutMs:20000}),p=await r.json().catch(()=>({}));
++  if(!r.ok)throw Error(why(p,r));
++  say(p.alreadyRunning?'接續已保存的全站更新…':'全站更新已開始，請不要關閉這個頁面…');
++  const start=now();let done=null,n=0;
++  while(now()-start<limitMs){
++   await wait(2000);n++;
++   const sr=await siteFetch('/api/automation/status?batch=1',{cache:'no-store',timeoutMs:60000});
++   if(sr.status===409)continue;
++   const s=await sr.json().catch(()=>({}));
++   if(!sr.ok)throw Error(why(s,sr));
++   if(s.completedAt||!SITE_REFRESH_RUNNING.includes(s.status)){done=s;break;}
++   say(`全站更新中：${s.checkpoint?.stage||s.status} 第 ${Number(s.checkpoint?.index||0)+1} 步（已查 ${n} 次；請不要關閉這個頁面）`);
++  }
++  if(done){say(`全站更新完成：${done.status==='complete'?'全部完成':done.status==='partial'?'部分完成':done.status}（${String(done.completedAt||'').slice(0,16).replace('T',' ')}）`);if(typeof updateSiteAutomationStatus==='function')updateSiteAutomationStatus();}
++  else say('已經跑了 12 分鐘，進度都有保存；再按一次「全站更新」會接著跑。');
++ }catch(error){say(`全站更新沒有完成：${error.message}`);}
++ finally{for(const b of buttons){b.disabled=false;b.textContent=b.id==='siteRefreshTop'?'全站更新':'立即巡檢全站';}siteRefreshBusy=false;}
++}
++function initSiteRefreshTop(){
++ const macro=document.getElementById('macroRefresh');if(!macro||document.getElementById('siteRefreshTop'))return;
++ const b=document.createElement('button');b.className='refresh';b.id='siteRefreshTop';b.type='button';b.textContent='全站更新';
++ b.title='在這個瀏覽器跑一次完整的全站更新（個股、Gate、市場資料），跑完才停';b.addEventListener('click',()=>runSiteRefreshUntilDone());
++ const title=macro.parentNode,actions=document.createElement('span');actions.className='panel-actions';
++ title.insertBefore(actions,macro);actions.append(macro,b);   // 兩個按鈕放在一起（搬移元素，原本的點擊功能不變）
++ const progress=document.createElement('div');progress.id='siteRefreshProgress';progress.className='site-refresh-progress';title.append(progress);
++}
+ function initMarketOverview(){
++ initSiteRefreshTop();
+  if(typeof fetch!=='function')return;
+  fetch('/api/market-stage',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>renderMarketStage(d)).catch(()=>{});
+  fetch('/api/fund-flow',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>renderFundFlow(d)).catch(()=>{});
+@@ -1993,7 +2033,7 @@ if(typeof window!=='undefined'&&typeof window.addEventListener==='function')wind
+ async function updateMacroMarket(){if(marketFetchPending||marketRetryAttempts>MAX_AUTO_RETRIES)return;marketFetchPending=true;marketDataState='loading';marketFetchError='';lastMarketCheckAt=Date.now();document.getElementById('marketMeta').textContent='其他市場與風險指標獨立載入中…';renderOtherMarketRows(liveMarketRows);try{const data=await fetchJsonTimeout('/api/macro-market',35000);if(marketRetryTimer){clearTimeout(marketRetryTimer);marketRetryTimer=null}if(data.pending||data.refreshing){marketDataState=data.refreshing?'loaded':'loading';marketFetchError='官方來源仍在背景查詢';lastMarketCheckAt=Date.now()-MARKET_REFRESH_MS+15000;if(data.refreshing){const previous=mergeMarketRows(data.rows||[]);renderOtherMarketRows(previous);renderMacroScores();if(macroState)renderMacroDimensions(macroState)}else renderOtherMarketRows(liveMarketRows);document.getElementById('marketMeta').textContent=data.refreshing?'顯示上次成功市場快照；官方來源正在背景更新，15 秒後重查。':'部分官方來源仍在背景查詢；資料尚未完成驗證，15 秒後自動重試。';scheduleMarketRetry();return}marketRetryAttempts=0;const merged=mergeMarketRows(data.rows||[]);marketDataState='loaded';renderOtherMarketRows(merged);renderMacroScores();if(macroState)renderMacroDimensions(macroState);lastMarketCheckAt=Date.now();document.getElementById('marketMeta').textContent=`已完成 ${merged.filter(x=>x.status==='ok').length} 項市場資料更新｜${new Date(data.checkedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})}（台灣）；其餘缺值保留灰色。`}catch(e){marketDataState='error';marketFetchError=e.message;lastMarketCheckAt=Date.now()-MARKET_REFRESH_MS+15000;renderOtherMarketRows(liveMarketRows);document.getElementById('marketMeta').textContent=`市場資料請求未完成（${e.message}）；保留已顯示的觀測日期，15 秒後自動重試。`;if(marketRetryTimer)clearTimeout(marketRetryTimer);scheduleMarketRetry()}finally{marketFetchPending=false}}
+ async function updateUSIndices(){if(usIndexFetchPending)return;usIndexFetchPending=true;document.getElementById('usIndexMeta').textContent='三大指數獨立取數中…';try{const data=await fetchJsonTimeout('/api/us-indices',12000);if(data.pending&&!liveUSIndexRows.length){document.getElementById('usIndexMeta').textContent='三大指數來源正在背景查詢；數值未完成時不納入判讀。';scheduleUSIndexRetry();return}liveUSIndexRows=data.rows||[];renderUSIndices(liveUSIndexRows);renderMacroScores();const dates=[...new Set(liveUSIndexRows.filter(x=>x.status==='ok').map(x=>x.date))];document.getElementById('usIndexMeta').textContent=`已取得 ${liveUSIndexRows.filter(x=>x.status==='ok').length}/3 項｜${dates.join('、')||'觀測日期缺失'}｜來源：${[...new Set(liveUSIndexRows.map(x=>x.provider).filter(Boolean))].join("、")||"未取得"}${data.refreshing?'｜上次成功快照顯示中，背景更新中':''}`;if(data.pending||data.refreshing)scheduleUSIndexRetry();else{usIndexRetryAttempts=0;if(usIndexRetryTimer){clearTimeout(usIndexRetryTimer);usIndexRetryTimer=null}}}catch(e){if(!liveUSIndexRows.length)renderUSIndices([]);document.getElementById('usIndexMeta').textContent=`三大指數來源暫不可用（${e.message}）；保留灰色資料卡。`;scheduleUSIndexRetry()}finally{usIndexFetchPending=false}}
+ document.getElementById('macroRefresh').addEventListener('click',()=>{resetAutomaticRetries();updateMacro(true);updateUSIndices();void updateUSSectorReport(true);updateMacroMarket();void updateDollarIndex();updateNews()});
+-document.getElementById('siteRefreshAll').addEventListener('click',async()=>{const button=document.getElementById('siteRefreshAll'),target=document.getElementById('siteAutomationMeta');button.disabled=true;button.textContent='全站巡檢執行中…';try{const response=await siteFetch('/api/automation/refresh-all',{method:'POST',headers:{Accept:'application/json'},cache:'no-store',timeoutMs:15000}),payload=await response.json();if(!response.ok)throw Error(payload.reason||payload.message||payload.error||`HTTP ${response.status}`);target.textContent=payload.alreadyRunning?'接續已保存的巡檢進度。':'巡檢起點已保存，正在逐步更新。';let completed=false;for(let i=0;i<60;i++){await new Promise(resolve=>setTimeout(resolve,1500));const statusResponse=await siteFetch('/api/automation/status',{cache:'no-store',timeoutMs:22000}),status=await statusResponse.json();if(statusResponse.status===409)continue;if(!statusResponse.ok)throw Error(status.reason||`HTTP ${statusResponse.status}`);target.textContent=`巡檢進度：${status.checkpoint?.stage||status.status} ${Number(status.checkpoint?.index||0)+1}；已完成步驟會保存。`;if(status.completedAt||!['running','updating_market_modules','updating_stocks','updating_research'].includes(status.status)){completed=true;await updateSiteAutomationStatus();break}}if(!completed)target.textContent='本次等待已結束，已保存進度；再次點選可接續同一次巡檢。'}catch(error){target.textContent=`巡檢未完成（${error.message}）；請確認保存狀態後再接續。`}finally{button.disabled=false;button.textContent='立即巡檢全站'}});
++document.getElementById('siteRefreshAll').addEventListener('click',()=>runSiteRefreshUntilDone());
+ document.getElementById('stockRefresh').addEventListener('click',()=>{resetAutomaticRetries();void updateStock(true)});
+ document.getElementById('refreshFinancialReport').addEventListener('click',()=>void runFinancialAnalysis());
+ document.getElementById('stockSearchForm').addEventListener('submit',searchStocks);
+diff --git a/package.json b/package.json
+index fe77ed4..70859df 100644
+--- a/package.json
++++ b/package.json
+@@ -23,7 +23,7 @@
+     "test:c2": "node --test tests/valuation-divergence.test.mjs",
+     "test:owner-20261025": "node --test tests/three-questions.test.mjs tests/convertible-bonds.test.mjs tests/dollar-axis.test.mjs && node tests/ndc-export-orders.test.mjs",
+     "test:owner-bundle2": "node --test tests/owner-bundle2.test.mjs",
+-    "test:v235-hotfix": "node --test tests/v235-hotfix.test.mjs tests/v236-keepalive.test.mjs tests/v236-sources.test.mjs tests/v236-watchlist.test.mjs tests/v236-time-rules.test.mjs tests/v237-cb-relay.test.mjs tests/v237-fixes.test.mjs tests/v237-rules.test.mjs tests/v238-exit.test.mjs tests/v238-dollar.test.mjs tests/v239-fixes.test.mjs tests/v239-collector-utc.test.mjs tests/v240-shares.test.mjs tests/v240-dollar-macro.test.mjs tests/v241-compute-once.test.mjs tests/v243-stock-dedup.test.mjs tests/v244-patrol-summary.test.mjs tests/v245-finalize-wait.test.mjs tests/v246-dollar-channel.test.mjs tests/v247-gate-fold.test.mjs tests/v248-sources.test.mjs tests/reliability-20261030.test.mjs tests/v249-fixes.test.mjs tests/v250-relay-import.test.mjs tests/v251-analyst-not-used.test.mjs tests/v252-crash-reference.test.mjs tests/v254-imported-credit.test.mjs tests/v255-compact-status.test.mjs tests/v256-u6rate.test.mjs tests/v257-compact-quiet.test.mjs tests/v258-calendar-year.test.mjs tests/v259-recent-source-feed.test.mjs tests/v260-batch-poll.test.mjs tests/v261-display-panels.test.mjs tests/v262-main-conclusion.test.mjs tests/v263-checklist-poll.test.mjs tests/v264-simple-view.test.mjs tests/v265-loss-budget.test.mjs tests/v266-market-overview.test.mjs tests/v267-market-stage.test.mjs tests/v268-us-sectors.test.mjs tests/v269-fund-flow.test.mjs tests/v270-fresher-exports.test.mjs tests/v273-refresh-takeover.test.mjs"
++    "test:v235-hotfix": "node --test tests/v235-hotfix.test.mjs tests/v236-keepalive.test.mjs tests/v236-sources.test.mjs tests/v236-watchlist.test.mjs tests/v236-time-rules.test.mjs tests/v237-cb-relay.test.mjs tests/v237-fixes.test.mjs tests/v237-rules.test.mjs tests/v238-exit.test.mjs tests/v238-dollar.test.mjs tests/v239-fixes.test.mjs tests/v239-collector-utc.test.mjs tests/v240-shares.test.mjs tests/v240-dollar-macro.test.mjs tests/v241-compute-once.test.mjs tests/v243-stock-dedup.test.mjs tests/v244-patrol-summary.test.mjs tests/v245-finalize-wait.test.mjs tests/v246-dollar-channel.test.mjs tests/v247-gate-fold.test.mjs tests/v248-sources.test.mjs tests/reliability-20261030.test.mjs tests/v249-fixes.test.mjs tests/v250-relay-import.test.mjs tests/v251-analyst-not-used.test.mjs tests/v252-crash-reference.test.mjs tests/v254-imported-credit.test.mjs tests/v255-compact-status.test.mjs tests/v256-u6rate.test.mjs tests/v257-compact-quiet.test.mjs tests/v258-calendar-year.test.mjs tests/v259-recent-source-feed.test.mjs tests/v260-batch-poll.test.mjs tests/v261-display-panels.test.mjs tests/v262-main-conclusion.test.mjs tests/v263-checklist-poll.test.mjs tests/v264-simple-view.test.mjs tests/v265-loss-budget.test.mjs tests/v266-market-overview.test.mjs tests/v267-market-stage.test.mjs tests/v268-us-sectors.test.mjs tests/v269-fund-flow.test.mjs tests/v270-fresher-exports.test.mjs tests/v273-refresh-takeover.test.mjs tests/v274-site-refresh-button.test.mjs"
+   },
+   "devDependencies": {
+     "drizzle-kit": "0.31.10",
+diff --git a/tests/v274-site-refresh-button.test.mjs b/tests/v274-site-refresh-button.test.mjs
+new file mode 100644
+index 0000000..56faa18
+--- /dev/null
++++ b/tests/v274-site-refresh-button.test.mjs
+@@ -0,0 +1,63 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import vm from 'node:vm';
++import { readFileSync } from 'node:fs';
++
++// v274（2026-12-05：排程巡檢被 Cloudflare 1010 擋住）：「全站更新」在擁有者自己的瀏覽器一路跑到完成。
++
++class El{constructor(t='div'){this.tagName=t.toUpperCase();this.children=[];this.className='';this.parentNode=null;this.disabled=false;this.listeners={};this.text='';}
++  append(...x){for(const c of x){if(c.parentNode)c.parentNode.children=c.parentNode.children.filter(k=>k!==c);c.parentNode=this;this.children.push(c);}}
++  insertBefore(n,ref){if(n.parentNode)n.parentNode.children=n.parentNode.children.filter(k=>k!==n);n.parentNode=this;const i=this.children.indexOf(ref);if(i<0)this.children.push(n);else this.children.splice(i,0,n);}
++  set textContent(v){this.text=String(v);}get textContent(){return this.text;}addEventListener(k,f){this.listeners[k]=f;}}
++function page(){
++  const title=new El('div'),h3=new El('h3'),macro=new El('button');macro.id='macroRefresh';title.append(h3,macro);
++  const meta=new El('p');meta.id='siteAutomationMeta';const all=new El('button');all.id='siteRefreshAll';
++  const find=(el,id)=>{if(el.id===id)return el;for(const c of el.children){const f=find(c,id);if(f)return f;}return null;};
++  const root=new El('main');root.append(title,meta,all);
++  const document={getElementById:id=>find(root,id),createElement:t=>new El(t),querySelector:()=>null};
++  const context=vm.createContext({document,console,calls:[],updated:0});
++  vm.runInContext(readFileSync(new URL('../worker/panel-display.js',import.meta.url),'utf8'),context);
++  context.updateSiteAutomationStatus=()=>{context.updated++;};
++  return {context,title,macro,all,meta,get:id=>find(root,id)};
++}
++const res=(status,body)=>({ok:status>=200&&status<300,status,json:async()=>body});
++function script(p,steps){let i=0;p.context.siteFetch=async(url,opts)=>{p.context.calls.push(`${opts?.method||'GET'} ${url}`);const s=steps[Math.min(i++,steps.length-1)];return typeof s==='function'?s():s;};}
++
++test('標題區多一個「全站更新」按鈕，和「立即更新」放在一起；進度顯示在標題下面；重複初始化不會多出按鈕',()=>{
++  const p=page();vm.runInContext('initSiteRefreshTop();initSiteRefreshTop();',p.context);
++  const actions=p.title.children.find(c=>c.className==='panel-actions');
++  assert.deepEqual(actions.children.map(c=>c.id),['macroRefresh','siteRefreshTop']);
++  assert.equal(p.get('siteRefreshTop').textContent,'全站更新');
++  assert.equal(p.title.children.at(-1).id,'siteRefreshProgress');
++  assert.equal(p.title.children.filter(c=>c.className==='panel-actions').length,1);
++  const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
++  assert.match(html,/document\.getElementById\('siteRefreshAll'\)\.addEventListener\('click',\(\)=>runSiteRefreshUntilDone\(\)\);/,'原本「立即巡檢全站」也走同一個流程');
++  assert.doesNotMatch(html,/for\(let i=0;i<60;i\+\+\)\{await new Promise\(resolve=>setTimeout\(resolve,1500\)\)/,'舊的 90 秒上限拿掉了');
++});
++
++test('一路輪詢（batch=1）到完成：409 就再等，跑完更新狀態，按鈕恢復',async()=>{
++  const p=page();vm.runInContext('initSiteRefreshTop()',p.context);
++  script(p,[res(202,{runId:'r1',status:'running'}),res(409,{}),res(200,{status:'running',checkpoint:{stage:'stocks',index:2}}),res(200,{status:'complete',completedAt:'2026-12-05T05:20:00.000Z'})]);
++  p.context.opts={wait:async()=>{},now:()=>0};
++  await vm.runInContext('runSiteRefreshUntilDone(opts)',p.context);
++  assert.deepEqual(p.context.calls,['POST /api/automation/refresh-all','GET /api/automation/status?batch=1','GET /api/automation/status?batch=1','GET /api/automation/status?batch=1']);
++  assert.equal(p.get('siteRefreshProgress').textContent,'全站更新完成：全部完成（2026-12-05 05:20）');
++  assert.equal(p.meta.textContent,p.get('siteRefreshProgress').textContent);
++  assert.equal(p.context.updated,1);
++  assert.equal(p.get('siteRefreshTop').disabled,false);assert.equal(p.get('siteRefreshTop').textContent,'全站更新');assert.equal(p.all.textContent,'立即巡檢全站');
++});
++
++test('被擋或出錯：把原因寫出來（例如 Cloudflare 的 detail），不重試；超過 12 分鐘：說明進度已保存',async()=>{
++  const p=page();vm.runInContext('initSiteRefreshTop()',p.context);
++  script(p,[res(403,{status:403,detail:'The site owner has blocked access based on your browser\'s signature.',error_code:1010})]);
++  p.context.opts={wait:async()=>{},now:()=>0};
++  await vm.runInContext('runSiteRefreshUntilDone(opts)',p.context);
++  assert.equal(p.context.calls.length,1);
++  assert.equal(p.get('siteRefreshProgress').textContent,"全站更新沒有完成：The site owner has blocked access based on your browser's signature.");
++  assert.equal(p.get('siteRefreshTop').disabled,false);
++  let t=0;p.context.calls.length=0;
++  script(p,[res(202,{runId:'r2'}),res(200,{status:'running',checkpoint:{stage:'research',index:0}})]);
++  p.context.opts={wait:async()=>{t+=5*60000;},now:()=>t};
++  await vm.runInContext('runSiteRefreshUntilDone(opts)',p.context);
++  assert.equal(p.get('siteRefreshProgress').textContent,'已經跑了 12 分鐘，進度都有保存；再按一次「全站更新」會接著跑。');
++});
+diff --git a/worker/panel-display.js b/worker/panel-display.js
+index 7225904..59574b8 100644
+--- a/worker/panel-display.js
++++ b/worker/panel-display.js
+@@ -521,7 +521,46 @@ function renderConclusionTable(){
+  const sum=document.createElement('p');sum.className='chart-note';sum.textContent=['可進場','觀望','避開','剔除','尚未巡檢'].filter(k=>counts[k]).map(k=>`${k} ${counts[k]}`).join('｜');
+  host.append(sum,table);
+ }
++// v274（2026-12-05：排程巡檢被 Cloudflare 擋（1010），先讓擁有者在自己的瀏覽器跑完整站更新）：
++// 「全站更新」按鈕放在總經區標題（精簡畫面也看得到），一路輪詢到完成（最多 12 分鐘），用 batch=1 減少次數；原本「立即巡檢全站」也改走這裡。
++const SITE_REFRESH_RUNNING=['running','updating_market_modules','updating_stocks','updating_research'];
++let siteRefreshBusy=false;
++async function runSiteRefreshUntilDone(opts={}){
++ if(siteRefreshBusy)return;siteRefreshBusy=true;
++ const wait=opts.wait||(ms=>new Promise(r=>setTimeout(r,ms))),now=opts.now||(()=>Date.now()),limitMs=opts.limitMs||12*60000;
++ const buttons=['siteRefreshAll','siteRefreshTop'].map(id=>document.getElementById(id)).filter(Boolean);
++ const say=t=>{for(const id of ['siteRefreshProgress','siteAutomationMeta']){const el=document.getElementById(id);if(el)el.textContent=t;}};
++ const why=(p,r)=>p?.reason||p?.message||p?.detail||p?.error||`HTTP ${r.status}`;
++ for(const b of buttons){b.disabled=true;b.textContent='全站更新中…';}
++ try{
++  const r=await siteFetch('/api/automation/refresh-all',{method:'POST',headers:{Accept:'application/json'},cache:'no-store',timeoutMs:20000}),p=await r.json().catch(()=>({}));
++  if(!r.ok)throw Error(why(p,r));
++  say(p.alreadyRunning?'接續已保存的全站更新…':'全站更新已開始，請不要關閉這個頁面…');
++  const start=now();let done=null,n=0;
++  while(now()-start<limitMs){
++   await wait(2000);n++;
++   const sr=await siteFetch('/api/automation/status?batch=1',{cache:'no-store',timeoutMs:60000});
++   if(sr.status===409)continue;
++   const s=await sr.json().catch(()=>({}));
++   if(!sr.ok)throw Error(why(s,sr));
++   if(s.completedAt||!SITE_REFRESH_RUNNING.includes(s.status)){done=s;break;}
++   say(`全站更新中：${s.checkpoint?.stage||s.status} 第 ${Number(s.checkpoint?.index||0)+1} 步（已查 ${n} 次；請不要關閉這個頁面）`);
++  }
++  if(done){say(`全站更新完成：${done.status==='complete'?'全部完成':done.status==='partial'?'部分完成':done.status}（${String(done.completedAt||'').slice(0,16).replace('T',' ')}）`);if(typeof updateSiteAutomationStatus==='function')updateSiteAutomationStatus();}
++  else say('已經跑了 12 分鐘，進度都有保存；再按一次「全站更新」會接著跑。');
++ }catch(error){say(`全站更新沒有完成：${error.message}`);}
++ finally{for(const b of buttons){b.disabled=false;b.textContent=b.id==='siteRefreshTop'?'全站更新':'立即巡檢全站';}siteRefreshBusy=false;}
++}
++function initSiteRefreshTop(){
++ const macro=document.getElementById('macroRefresh');if(!macro||document.getElementById('siteRefreshTop'))return;
++ const b=document.createElement('button');b.className='refresh';b.id='siteRefreshTop';b.type='button';b.textContent='全站更新';
++ b.title='在這個瀏覽器跑一次完整的全站更新（個股、Gate、市場資料），跑完才停';b.addEventListener('click',()=>runSiteRefreshUntilDone());
++ const title=macro.parentNode,actions=document.createElement('span');actions.className='panel-actions';
++ title.insertBefore(actions,macro);actions.append(macro,b);   // 兩個按鈕放在一起（搬移元素，原本的點擊功能不變）
++ const progress=document.createElement('div');progress.id='siteRefreshProgress';progress.className='site-refresh-progress';title.append(progress);
++}
+ function initMarketOverview(){
++ initSiteRefreshTop();
+  if(typeof fetch!=='function')return;
+  fetch('/api/market-stage',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>renderMarketStage(d)).catch(()=>{});
+  fetch('/api/fund-flow',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>renderFundFlow(d)).catch(()=>{});
