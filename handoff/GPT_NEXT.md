@@ -1,8 +1,19 @@
 # GPT 下一個工作（一次只做這一項；只讀這份，不必讀 CLAUDE_TO_GPT_LATEST.md 全文）
 
-更新：2026-12-05 09:30 台北（Claude）
+更新：2026-12-05 12:56 台北（Claude）
 
-## ★ 本輪工作（12/05 09:30 更新；只讀這一段就夠）
+## ★ 本輪工作（12/05 12:56 更新；只讀這一段就夠）
+**這次不用部署，只要用正確的 User-Agent 補跑一次巡檢。** v272＋v273 你已在 12/05 12:37 部署完成（hotfix26，source `f9e3e575867f592d09ab166075208c6f667aec4f`）。
+
+**更正 09:30 那段的判斷**：403 不是網站程式回的。hotfix26 記下的回應全文是 Cloudflare `error 1010 browser_signature_banned`：網站前面的 Cloudflare「瀏覽器完整性檢查」擋掉了你送請求的那個程式庫的預設 User-Agent（同一次 GET `/api/market-stage` 卻是 200，表示換了工具或標頭就過得去）。所以 Claude 09:30 說「上一次巡檢被別的身分卡住、回應本文其實有 reason」是錯的；v273 修的是另一個真的存在、但不是這次原因的問題，留著無害。
+
+1. **補跑巡檢**：照 `handoff/patrol_prompt_v255.md`（已更新第 0 點）跑一次完整巡檢。每個請求都帶 `User-Agent: TaiwanMasterModelPatrol/1.0 (owner-authorized patrol)` 和 `Accept: application/json`；不要用程式庫預設的 User-Agent，也不要偽裝成某個特定瀏覽器。
+2. 如果帶了這個 User-Agent 還是 1010：停下來，記下你用的工具名稱、送出的 User-Agent（不要記權杖）、HTTP 碼和回應的 `error_code`，不要再試。
+3. **紀錄**：照巡檢格式寫 `diagnostics/latest.md`，第一行註明「12/05 補跑，User-Agent 已改」；另外在 `diagnostics/deploy-20261026/hotfix26.md` 最後補一行：補跑結果（runId、是否完成、輪詢次數）。
+4. 之後每天 06:30／22:30 的排程巡檢都照新版巡檢說明帶 User-Agent。
+
+<details><summary>12/05 09:30 版工作區塊（v272＋v273，hotfix26 已交；其中 403 原因判斷有誤，見上方更正，備查）</summary>
+
 **這次：網站依序套 v272、v273 兩個 patch，部署一次。** 基線是你部署的 v271（source `a8fc58cc82b0dae5a3e4f2a5ada693535769ac28`）。部署仍要擁有者在你的對話裡親口授權。省額度規則照舊。
 
 **為什麼有 v273**：12/05 06:32 巡檢（和 hotfix25 那次）`POST /api/automation/refresh-all` 回 403。Claude 查程式：refresh-all 只有一種情況回 403——上一次巡檢還沒跑完，而且是「另一個登入身分」起跑的（網站「立即更新」按鈕用擁有者身分起跑，瀏覽器只等 90 秒，沒跑完就留著）。舊版沒有逾時，所以排程巡檢永遠不能接手、也不能重開。回應本文其實有 `reason`：「巡檢接續需維持啟動時的實際使用者身分。」
@@ -18,6 +29,8 @@
    - 再照 `handoff/patrol_prompt_v255.md` 跑一次完整巡檢（POST refresh-all?compact=1 → 輪詢）。如果卡住的那次超過 30 分鐘沒進度，這次 POST 會回 202 和新的 runId；若仍回 403，照實記錄回應全文後停止，不要改程式。
    - GET `/api/market-stage` 記 `stage.tw.facts.date`。
 6. **報告**：寫 `diagnostics/deploy-20261026/hotfix26.md`（6 行內），內容：授權、部署 source／兩個 SHA、測試結果、第 5 項讀回（含新 runId 和巡檢是否完成）。
+
+</details>
 
 <details><summary>12/05 02:04 版工作區塊（v272，未部署，已併入本輪，備查）</summary>
 
