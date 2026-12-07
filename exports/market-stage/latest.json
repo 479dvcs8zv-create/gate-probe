@@ -1,7 +1,7 @@
 {
  "version": "market-stage-v1",
- "generatedAt": "2026-12-06T04:00:36+00:00",
- "asOf": "2026-12-06",
+ "generatedAt": "2026-12-07T04:20:10+00:00",
+ "asOf": "2026-12-07",
  "stage": {
   "tw": {
    "code": 3,
@@ -159,16 +159,17 @@
   "over90k": true
  },
  "regime": {
-  "label": "過熱",
+  "label": "停滯性通膨",
   "border": true,
   "neighbors": [
-   "金髮女孩"
+   "過熱",
+   "衰退"
   ],
   "growth": {
    "series": "CFNAIMA3",
-   "month": "2021-12",
-   "value": 0.59,
-   "state": "成長"
+   "month": "2026-10",
+   "value": -0.05,
+   "state": "放緩"
   },
   "inflation": {
    "series": "核心 CPI 年增",
@@ -318,7 +319,5 @@
    "lastEvent": "2025-05-13"
   }
  },
- "errors": [
-  "FRED CFNAIMA3 2022-01-01: HTTP Error 404: Not Found"
- ]
+ "errors": []
 }
