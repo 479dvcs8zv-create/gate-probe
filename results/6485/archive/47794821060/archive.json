@@ -1,0 +1,99 @@
+{
+  "archive_version": "4.32-archive",
+  "co_id": "6485",
+  "adr": null,
+  "typek": "otc",
+  "base_url": "https://web.archive.org",
+  "started_at": "2026-12-07T10:13:07.771811+00:00",
+  "targets": [
+    {
+      "id": "tradingview_tw_forecast",
+      "vendor": "TradingView",
+      "unit": "新台幣（頁面標示 TWD；GAAP／調整後未寫）",
+      "url": "https://tw.tradingview.com/symbols/TPEX-6485/forecast-actuals-and-estimates/",
+      "save": {
+        "attempt": 2,
+        "sent_at": "2026-12-07T10:14:46.625067+00:00",
+        "http_status": 302,
+        "error": null,
+        "headers": {
+          "location": "https://web.archive.org/web/20261207101310/https://tw.tradingview.com/symbols/TPEX-6485/financials-estimates/"
+        },
+        "cdx_error": "URLError: _ssl.c:994: The handshake operation timed out"
+      },
+      "capture": null,
+      "status": "CDX_FAILED",
+      "save_attempts": [
+        {
+          "attempt": 1,
+          "sent_at": "2026-12-07T10:13:07.771825+00:00",
+          "http_status": 302,
+          "error": null,
+          "headers": {
+            "location": "https://web.archive.org/web/20261207101310/https://tw.tradingview.com/symbols/TPEX-6485/financials-estimates/"
+          },
+          "cdx_error": "URLError: [Errno 111] Connection refused"
+        },
+        {
+          "attempt": 2,
+          "sent_at": "2026-12-07T10:14:46.625067+00:00",
+          "http_status": 302,
+          "error": null,
+          "headers": {
+            "location": "https://web.archive.org/web/20261207101310/https://tw.tradingview.com/symbols/TPEX-6485/financials-estimates/"
+          },
+          "cdx_error": "URLError: _ssl.c:994: The handshake operation timed out"
+        }
+      ]
+    },
+    {
+      "id": "yahoo_tw_analysis",
+      "vendor": "Yahoo Finance",
+      "unit": "新台幣／股",
+      "url": "https://finance.yahoo.com/quote/6485.TWO/analysis/",
+      "save": {
+        "attempt": 2,
+        "sent_at": "2026-12-07T10:17:54.077963+00:00",
+        "http_status": null,
+        "error": "URLError: _ssl.c:994: The handshake operation timed out",
+        "headers": {},
+        "cdx_file": "cdx/yahoo_tw_analysis_2.json",
+        "cdx_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+      },
+      "capture": null,
+      "status": "SAVE_FAILED",
+      "save_attempts": [
+        {
+          "attempt": 1,
+          "sent_at": "2026-12-07T10:16:18.125591+00:00",
+          "http_status": null,
+          "error": "URLError: [Errno 111] Connection refused",
+          "headers": {},
+          "cdx_error": "URLError: [Errno 111] Connection refused"
+        },
+        {
+          "attempt": 2,
+          "sent_at": "2026-12-07T10:17:54.077963+00:00",
+          "http_status": null,
+          "error": "URLError: _ssl.c:994: The handshake operation timed out",
+          "headers": {},
+          "cdx_file": "cdx/yahoo_tw_analysis_2.json",
+          "cdx_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        }
+      ]
+    }
+  ],
+  "notes": [],
+  "skipped": [],
+  "order_basis": [
+    {
+      "id": "tradingview_tw_forecast",
+      "last_archived": null
+    },
+    {
+      "id": "yahoo_tw_analysis",
+      "last_archived": "20261116025051"
+    }
+  ],
+  "finished_at": "2026-12-07T10:19:59.900458+00:00"
+}
