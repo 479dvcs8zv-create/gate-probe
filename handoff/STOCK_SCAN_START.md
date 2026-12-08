@@ -1,6 +1,8 @@
 # 獨立選股搜尋器：新對話接手說明
 
-建立：2026-12-08 16:35 台北；16:45 改成獨立版（Claude，主對話）。新對話先讀完這份再動手。
+建立：2026-12-08 16:35 台北；16:45 改成獨立版（Claude，主對話）。
+
+分工：主對話繼續處理網站、GPT、回測；這個新對話專做搜尋器，直接用 gate-probe 裡現成的資料和程式，不要重做。新對話先讀完這份再動手。
 
 ## 一、擁有者要什麼
 
@@ -44,7 +46,8 @@
 
 ## 三、gate-probe 已經有的資料和工具
 
-- 股價：`results/backtest-data/stock-prices/`，上市、上櫃每年一檔，到 2026-10-22。
+- 股價：`results/backtest-data/stock-prices/`，上市、上櫃每年一檔，原本到 2026-10-22。
+  - 主對話 12/08 16:40 已觸發補抓 2026-10-23～12-08（上市 run 48021746701、上櫃 run 48021749961）。先 `git pull` 看是否補齊；沒補齊就用同一個 workflow 接續。
   - 抓取工具：`tools/build_stock_prices.py`。
   - 對應 workflow：`gate-probe-stock-prices.yml`，可以手動觸發、分次接續、不用金鑰。
 - 月營收：`results/backtest-data/revenue/revenue.csv.gz`，來自公開資訊觀測站的彙總檔。
