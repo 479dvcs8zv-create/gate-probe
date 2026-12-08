@@ -1,0 +1,44 @@
+HTTP/2 302 
+date: Tue, 08 Dec 2026 11:37:11 GMT
+content-type: text/html
+location: https://www.tpex.org.tw/
+server: cloudflare
+cache-control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
+cf-cache-status: DYNAMIC
+cf-ray: a66b7a02d92428fe-MSP
+
+HTTP/2 302 
+date: Tue, 08 Dec 2026 11:37:12 GMT
+content-type: text/html
+location: https://www.tpex.org.tw/zh-tw/index.html
+server: cloudflare
+content-security-policy: frame-ancestors 'self' *.twse.com.tw *.tdcc.com.tw digitalprocesssys-epassbook.cdn.hinet.net http://digitalprocesssyst-epassbook.cdn.hinet.net;
+strict-transport-security: max-age=31535000; includeSubDomains; preload
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()
+x-frame-options: SAMEORIGIN
+x-content-type-options: nosniff
+x-xss-protection: 1; mode=block
+cache-control: max-age=600, private, must-revalidate
+cache-control: private
+cf-cache-status: DYNAMIC
+cf-ray: a66b7a079a3a28fe-MSP
+
+HTTP/2 200 
+date: Tue, 08 Dec 2026 11:37:12 GMT
+content-type: text/html
+server: cloudflare
+last-modified: Mon, 09 Nov 2026 06:45:02 GMT
+content-security-policy: frame-ancestors 'self' *.twse.com.tw *.tdcc.com.tw digitalprocesssys-epassbook.cdn.hinet.net http://digitalprocesssyst-epassbook.cdn.hinet.net;
+strict-transport-security: max-age=31535000; includeSubDomains; preload
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()
+x-frame-options: SAMEORIGIN
+x-content-type-options: nosniff
+x-xss-protection: 1; mode=block
+cache-control: max-age=600, private, must-revalidate
+cache-control: private
+accept-ranges: bytes
+cf-cache-status: DYNAMIC
+cf-ray: a66b7a0b4a0228fe-MSP
+
