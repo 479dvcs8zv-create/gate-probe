@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """獨立選股搜尋器：對最新交易日的全部上市櫃普通股套用擁有者 2026-10-26 核准的規則（門檻不改）。
 
-用法：python3 -I tools/stock_scan.py <股價資料夾> <營收 revenue.csv.gz> <輸出 latest.json> [名稱 names.json]
+用法：python3 -I tools/stock_scan.py <股價資料夾> <營收 revenue.csv.gz> <輸出 latest.json> [名稱 names.json] [集保 raw 資料夾]
 
 規則（與 round33／34／35 回測同一套程式：load、signals、revenue_index，價格一律用還原除權息價）
 - 技術過：不是「連續超過 5 個交易日收在 60 日線下，而且 60 日線比前一天低」。需 66 筆。
@@ -13,6 +13,9 @@
 - 判斷：技術不過 → 避開；技術強＋營收成長＋排列強 → 可進場；任何一項已知不符 → 觀望；
   其餘缺資料 → 不判斷（缺資料不當成過）。
 - 只評最新交易日有成交的股票；最新交易日沒成交的列為「不判斷」並註明。
+- 籌碼參考（擁有者 2026-12-08 17:29「千張大戶增加、百張以下散戶減少」）：集保股權分散表每週一份，
+  千張大戶＝分級 15（1,000,001 股以上）占比，百張以下＝分級 1～9（100,000 股以下）占比合計；
+  和前一週、4 週前比。只當參考與篩選，不影響判斷（新條件要先回測、擁有者同意才能加進規則；第 40 輪一年資料看不出穩定差別）。
 - 另附流動性欄位（收盤、前 20 日平均成交金額），回測的合格門檻是收盤 ≥ 10、均額 ≥ 1,000 萬；只供頁面篩選，不影響判斷。
 """
 import datetime as dt
@@ -159,7 +162,47 @@ def evaluate(rows, rv, rv_raw, asof):
     return out
 
 
-def main(price_folder, revenue_path, out_path, names_path=None):
+def tdcc_index(folder):
+    """{code: {...}}：最新一週與前一週、4 週前的千張大戶、百張以下占比（%）。"""
+    files = sorted(Path(folder).glob("[0-9]" * 8 + ".csv.gz")) if folder and Path(folder).exists() else []
+    if not files:
+        return {}, None
+
+    def read(p):
+        big, small = {}, {}
+        with gzip.open(p, "rt", encoding="utf-8-sig", newline="") as f:
+            for r in csv.reader(f):
+                if len(r) < 6 or not r[2].strip().isdigit():
+                    continue
+                code, lv = r[1].strip(), int(r[2])
+                try:
+                    pct = float(r[5])
+                except ValueError:
+                    continue
+                if lv == 15:
+                    big[code] = pct
+                elif 1 <= lv <= 9:
+                    small[code] = small.get(code, 0.0) + pct
+        return big, small
+    weeks = [read(p) for p in files[-5:]]
+    dates = [p.name[:8] for p in files[-5:]]
+    out = {}
+    big0, small0 = weeks[-1]
+    for code in big0:
+        if code not in small0:
+            continue
+        r = {"date": dates[-1], "big": round(big0[code], 2), "small": round(small0[code], 2)}
+        for tag, k in (("1w", 2), ("4w", 5)):
+            if len(weeks) >= k and code in weeks[-k][0] and code in weeks[-k][1]:
+                r["big_" + tag] = round(big0[code] - weeks[-k][0][code], 2)
+                r["small_" + tag] = round(small0[code] - weeks[-k][1][code], 2)
+        if "big_1w" in r:
+            r["conc"] = r["big_1w"] > 0 and r["small_1w"] < 0
+        out[code] = r
+    return out, dates[-1]
+
+
+def main(price_folder, revenue_path, out_path, names_path=None, tdcc_folder=None):
     tmp = recent_folder(price_folder)
     series, stats = load(tmp)
     rev = revenue_index(revenue_path)
@@ -167,6 +210,7 @@ def main(price_folder, revenue_path, out_path, names_path=None):
     names = {}
     if names_path and Path(names_path).exists():
         names = json.loads(Path(names_path).read_text(encoding="utf-8"))
+    tdcc, tdcc_date = tdcc_index(tdcc_folder)
     cal = sorted({d for rows in series.values() for d, *_ in rows})
     latest = cal[-1]
     recent = set(cal[-10:])
@@ -181,6 +225,7 @@ def main(price_folder, revenue_path, out_path, names_path=None):
             r["verdict"] = "na"; r["note"] = f"最新交易日 {latest} 無成交，資料停在 {rows[-1][0]}"
             stale += 1
         r["code"] = code; r["market"] = market; r["name"] = names.get(code, "")
+        r["chips"] = tdcc.get(code)
         counts[r["verdict"]] += 1
         stocks.append(r)
     na_detail = {
@@ -194,6 +239,7 @@ def main(price_folder, revenue_path, out_path, names_path=None):
         "generated_at": dt.datetime.now(TPE).isoformat(timespec="minutes"),
         "price_date": str(latest),
         "revenue_latest_month": rev_months[-1] if rev_months else None,
+        "tdcc_date": tdcc_date,
         "rules_version": "2026-10-26",
         "counts": counts,
         "na_detail": na_detail,
