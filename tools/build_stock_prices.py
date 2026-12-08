@@ -118,12 +118,22 @@ def save_year(path, market, rows):
         g.write(buf.getvalue().encode())
 
 
-def main(market, out, start, end, minutes, cache="results/backtest-data/twse-cache"):
+STALE_CALENDAR_DAYS = 14   # 連假（農曆年）最長約 9 天不開盤；超過 14 天表示交易日月檔沒更新
+
+
+def main(market, out, start, end, minutes, cache="results/backtest-data/twse-cache", today=None):
     assert market in ("twse", "tpex")
     out = Path(out); out.mkdir(parents=True, exist_ok=True)
     deadline = time.time() + float(minutes) * 60
     first = "2007-07-02" if market == "tpex" else "2004-02-11"
-    days = [d for d in trading_days(cache) if max(start, first) <= d.isoformat() <= end]
+    calendar = trading_days(cache)
+    # 交易日由月檔決定；月檔沒更新時會「成功但抓 0 天」（2026-12-08 16:40 那兩次）。要的範圍超過月檔就停下來講清楚。
+    until = min(dt.date.fromisoformat(end), dt.date.fromisoformat(today) if today else dt.date.today())
+    if not calendar or (until - calendar[-1]).days > STALE_CALENDAR_DAYS:
+        print(f"{market}: 交易日月檔只到 {calendar[-1] if calendar else '（沒有）'}，要抓到 {until}。"
+              f"先跑 python3 -I tools/stock_scan_update.py days {cache} <月數> 補月檔再抓。", flush=True)
+        sys.exit(2)
+    days = [d for d in calendar if max(start, first) <= d.isoformat() <= end]
     years, dirty, log = {}, set(), out / f"{market}-days.csv"
     seen = set()
     if log.exists():
