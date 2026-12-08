@@ -1,0 +1,64 @@
+name: gate-probe-stock-scan
+# 獨立選股搜尋器（擁有者 2026-12-08 要求，與網站、GPT 無關）：每天收盤後補股價、除權息、營收、名稱，
+# 對全部上市櫃普通股套用 2026-10-26 核准的規則，輸出 exports/stock-scan/latest.json。
+# 只用官方公開資料、唯讀 GET、不使用任何金鑰。GitHub 排程常延遲或跳過，所以排好幾個時間；Claude 的排程工作也會手動觸發。
+on:
+  schedule:
+    # 台北時間平日 15:40、17:10、19:40、22:10（UTC 07:40、09:10、11:40、14:10）
+    - cron: '40 7 * * 1-5'
+    - cron: '10 9 * * 1-5'
+    - cron: '40 11 * * 1-5'
+    - cron: '10 14 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      start:
+        description: 股價補抓起日 YYYY-MM-DD（空白＝60 天前）
+        required: false
+        default: ''
+permissions:
+  contents: write
+concurrency:
+  group: gate-probe-stock-scan
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy
+      - name: Update data
+        env:
+          START: ${{ inputs.start }}
+        run: |
+          case "$START" in *[!0-9-]*) echo "bad date"; exit 1;; esac
+          [ -n "$START" ] || START=$(TZ=Asia/Taipei date -d '60 days ago' +%F)
+          END=$(TZ=Asia/Taipei date +%F)
+          python3 -I tools/stock_scan_update.py days results/backtest-data/twse-cache 3 || echo "交易日月檔更新失敗"
+          python3 -I tools/build_stock_prices.py twse results/backtest-data/stock-prices "$START" "$END" 40 results/backtest-data/twse-cache || true
+          python3 -I tools/build_stock_prices.py tpex results/backtest-data/stock-prices "$START" "$END" 40 results/backtest-data/twse-cache || true
+          python3 -I tools/stock_scan_update.py exrights results/backtest-data/stock-prices || echo "除權息表更新失敗"
+          # 營收：M 月營收要到 M+1 月 11 日才用；11 日前不抓，避免把還沒公布完的月檔記成已完成
+          DAY=$(TZ=Asia/Taipei date +%-d); Y=$(TZ=Asia/Taipei date +%Y)
+          if [ "$DAY" -ge 11 ]; then python3 -I tools/build_monthly_revenue.py results/backtest-data/revenue $((Y-1)) "$Y" 20 || true; fi
+          python3 -I tools/stock_scan_update.py names results/backtest-data/twse-cache exports/stock-scan/names.json || echo "名稱更新失敗"
+      - name: Scan
+        run: |
+          python3 -I tools/stock_scan.py results/backtest-data/stock-prices results/backtest-data/revenue/revenue.csv.gz exports/stock-scan/latest.json exports/stock-scan/names.json
+      - name: Commit
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/backtest-data/twse-cache results/backtest-data/stock-prices results/backtest-data/revenue exports/stock-scan
+          git commit -m "scan: daily stock scan run ${GITHUB_RUN_ID}" || exit 0
+          for n in 1 2 3 4 5 6; do
+            if git pull --rebase -q && git push -q; then exit 0; fi
+            sleep 15
+          done
+          exit 1
