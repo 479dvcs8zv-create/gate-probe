@@ -16,6 +16,7 @@
 - 籌碼參考（擁有者 2026-12-08 17:29「千張大戶增加、百張以下散戶減少」）：集保股權分散表每週一份，
   千張大戶＝分級 15（1,000,001 股以上）占比，百張以下＝分級 1～9（100,000 股以下）占比合計；
   和前一週、4 週前比。只當參考與篩選，不影響判斷（新條件要先回測、擁有者同意才能加進規則；第 40 輪一年資料看不出穩定差別）。
+- 成交量參考（擁有者 2026-12-08 17:38「每日成交張數破千」）：最新一天張數、近 20 日平均張數、近 20 日最少一天的張數；只供篩選。
 - 另附流動性欄位（收盤、前 20 日平均成交金額），回測的合格門檻是收盤 ≥ 10、均額 ≥ 1,000 萬；只供頁面篩選，不影響判斷。
 """
 import datetime as dt
@@ -162,6 +163,24 @@ def evaluate(rows, rv, rv_raw, asof):
     return out
 
 
+def volume_index(folder):
+    """{code: [(date, 張數)]}：最近年度檔的每日成交股數換成張（1 張＝1,000 股），只留有成交的日子。"""
+    out = {}
+    files = sorted(Path(folder).glob("t*-[0-9][0-9][0-9][0-9].csv.gz"))
+    for p in files:
+        with gzip.open(p, "rt", newline="") as f:
+            for r in csv.DictReader(f):
+                try:
+                    v = float(r["volume"] or 0); c = float(r["close"])
+                except ValueError:
+                    continue
+                if c > 0:
+                    out.setdefault(r["code"], []).append((r["date"], v / 1000))
+    for v in out.values():
+        v.sort()
+    return out
+
+
 def tdcc_index(folder):
     """{code: {...}}：最新一週與前一週、4 週前的千張大戶、百張以下占比（%）。"""
     files = sorted(Path(folder).glob("[0-9]" * 8 + ".csv.gz")) if folder and Path(folder).exists() else []
@@ -211,6 +230,7 @@ def main(price_folder, revenue_path, out_path, names_path=None, tdcc_folder=None
     if names_path and Path(names_path).exists():
         names = json.loads(Path(names_path).read_text(encoding="utf-8"))
     tdcc, tdcc_date = tdcc_index(tdcc_folder)
+    vols = volume_index(tmp)
     cal = sorted({d for rows in series.values() for d, *_ in rows})
     latest = cal[-1]
     recent = set(cal[-10:])
@@ -226,6 +246,12 @@ def main(price_folder, revenue_path, out_path, names_path=None, tdcc_folder=None
             stale += 1
         r["code"] = code; r["market"] = market; r["name"] = names.get(code, "")
         r["chips"] = tdcc.get(code)
+        vv = vols.get(code, [])
+        if vv and vv[-1][0] == r["date"]:
+            last20 = [x[1] for x in vv[-20:]]
+            r["vol"] = round(vv[-1][1])  # 最新交易日成交張數
+            r["vol20"] = round(sum(last20) / len(last20)) if len(last20) == 20 else None
+            r["vol20min"] = round(min(last20)) if len(last20) == 20 else None
         counts[r["verdict"]] += 1
         stocks.append(r)
     na_detail = {
