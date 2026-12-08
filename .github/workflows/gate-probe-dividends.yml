@@ -1,0 +1,45 @@
+name: gate-probe-dividends
+# 選股搜尋器用：全部上市櫃公司的股利分派公告（公開資訊觀測站 t108sb27，唯讀 GET、不使用金鑰）。
+# 擁有者 2026-12-08 19:36「所有個股 近五年的配息率」。每月 1、16 日重抓最近兩個公告年度；也可手動觸發。
+on:
+  schedule:
+    - cron: '17 2 1,16 * *'
+  workflow_dispatch:
+    inputs:
+      y0:
+        description: 起始公告民國年（空白＝今年−6）
+        required: false
+        default: ''
+permissions:
+  contents: write
+concurrency:
+  group: gate-probe-dividends
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch
+        env:
+          Y0: ${{ inputs.y0 }}
+        run: |
+          case "$Y0" in *[!0-9]*) echo "bad year"; exit 1;; esac
+          Y1=$(( $(TZ=Asia/Taipei date +%Y) - 1911 ))
+          [ -n "$Y0" ] || Y0=$((Y1-6))
+          python3 -I tools/build_dividends.py results/backtest-data/dividends "$Y0" "$Y1"
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/backtest-data/dividends
+          git commit -m "scan: dividend announcements run ${GITHUB_RUN_ID}" || exit 0
+          for n in 1 2 3 4 5 6; do
+            if git pull --rebase -q && git push -q; then exit 0; fi
+            sleep 15
+          done
+          exit 1
