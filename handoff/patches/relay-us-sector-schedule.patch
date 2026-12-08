@@ -1,0 +1,19 @@
+diff --git a/.github/workflows/us-sector-history.yml b/.github/workflows/us-sector-history.yml
+index 5fcd000..17fd30f 100644
+--- a/.github/workflows/us-sector-history.yml
++++ b/.github/workflows/us-sector-history.yml
+@@ -12,6 +12,14 @@ on:
+     - cron: '35 23 * * 1-5'
+     # Retry after a late-finalized Yahoo bar; publishes only when rows actually change.
+     - cron: '45 3 * * 2-6'
++    # 備援排程（台北 06:05、09:25、13:15、15:35、18:55）。GitHub 排程常延遲 5–9 小時或整個跳過：
++    # 12/07（一）23:35 和 12/08（二）03:45 兩次到 12/08 08:20 UTC 都沒有啟動，網站 13:15 起要 12/07 的資料，板塊就變 UNKNOWN。
++    # 多排幾次只是多幾次機會；資料沒變就不發布（見下方 UNCHANGED），不影響內容。
++    - cron: '5 22 * * 1-5'
++    - cron: '25 1 * * 2-6'
++    - cron: '15 5 * * 2-6'
++    - cron: '35 7 * * 2-6'
++    - cron: '55 10 * * 2-6'
+ permissions:
+   contents: write
+ concurrency:

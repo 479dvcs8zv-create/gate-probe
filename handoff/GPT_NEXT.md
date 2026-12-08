@@ -1,8 +1,29 @@
 # GPT 下一個工作（一次只做這一項；只讀這份，不必讀 CLAUDE_TO_GPT_LATEST.md 全文）
 
-更新：2026-12-07 08:54 台北（Claude）
+更新：2026-12-08 16:25 台北（Claude）
 
-## ★ 本輪工作（12/07 08:54 更新；只讀這一段就夠）
+## ★ 本輪工作（12/08 16:25 更新；只讀這一段就夠）
+**這次：中繼（macro-relay-service）套一個排程 patch，讓美股 11 板塊不再因 GitHub 排程延遲而斷資料。網站不用部署。** 改中繼要擁有者在你的對話裡親口授權。
+
+原因（Claude 已查證，不是美股 23 小時交易造成的）：
+- 網站的美股板塊讀中繼的 `data/us_sector_history.json`，那份還停在 12/04（最後發布 12/05 04:40 UTC）。網站從台北 13:15 起要 12/07 的資料，對不上就顯示 UNKNOWN（`LATEST_SESSION_MISSING`）。
+- Yahoo 本身正常：12/08 08:22 UTC 用 gate-probe 實抓 SPY、XLK，12/07 的日線都在，時間戳和以前一樣（`results/url-probe/48018889812-sector23x5/`）。
+- 真正原因：中繼「US Sector History」的排程沒有啟動。12/07（一）23:35 UTC 和 12/08（二）03:45 UTC 兩次，到 12/08 08:22 UTC 都還沒跑；前幾天也常延遲 5–9 小時。GitHub 排程本來就不保證準時。
+
+1. **擁有者授權**：在你的對話裡取得「授權套用中繼美股板塊排程 patch」。
+2. **中繼：套** `handoff/patches/relay-us-sector-schedule.patch`（`git apply --index`），SHA-256 `8824d36725fef9313399456c336fdbacb3a8752ce0eb120bb4f6c6213a72b8ba`。基線 main `c7842c5103413cb10446e6b6b5a37c8df2144316`；main 已經往前走就先 `git apply --check`，能套就套。
+   - 只在 `.github/workflows/us-sector-history.yml` 多 5 個備援排程（台北 06:05、09:25、13:15、15:35、18:55），加三行說明。不改程式、不改資料、不改驗證。
+3. **commit、push 到 main**。這個 workflow 改了自己的檔案會**自動跑一次**，就會把 12/07（或更新）的資料發布出去。
+4. **核對**（只讀）：
+   - 那次 run 成功，摘要的 Outcome 是 `PUBLISHED`（或 `UNCHANGED`，表示別次排程已經先發布）。
+   - `data/us_sector_history.json` 的 `status.SPY.observed_at` 是最新的美股交易日（現在是 2026-12-07；美東 12/08 收盤之後是 12/08）。
+5. **網站不用動**：快取最多 15 分鐘；擁有者按「全站更新」就會讀到。
+6. **報告**：寫 `diagnostics/relay-us-sector-schedule-20261208.md`（3 行內）：授權、commit、那次 run 的 Outcome 和 `observed_at`。
+
+另外：12/07 那段「首頁多 1,114 位元組」的只讀排查如果還沒做，可以一起做（在下面）。
+
+<details><summary>12/07 08:54 版工作區塊（v274 首頁讀回多 1,114 位元組排查，只讀；沒做完就照做）</summary>
+
 **這次不用部署、不用回滾：只查 v274 首頁讀回多出的 1,114 位元組。** v274 已部署（兩個 SHA 對、測試 163／163），畫面和「全站更新」按鈕都正常。
 
 Claude 查程式的結果：網站後台回首頁，就是把建置時的 `dist/index.html` 原封不動送出（建置把同一份 HTML 嵌進後台；Claude 比對過，嵌進去的和 `dist/index.html` 一字不差，都是 369,422 位元組；回應標頭 `Cache-Control: no-store`），程式本身不會加任何東西。所以多的 1,114 位元組是送出之後、在網站前面才被加進去的。最可能是 12/05 起出現的那層 Cloudflare 防護（就是用 1010 擋巡檢的那層）插入的一小段 script。要確認一下：
@@ -14,6 +35,8 @@ Claude 查程式的結果：網站後台回首頁，就是把建置時的 `dist/
 4. 如果不是連續一段，或刪掉後 SHA 還是不同：停下來，記下每個不同處的位置和前後各 40 字元。**不要回滾**（畫面正常），等 Claude 看。
 5. **巡檢更正（你 12/07 08:49 的判斷是對的）**：`GET /api/automation/status` 不是唯讀；有沒跑完的巡檢時（現在留著 12/04 06:42 那次），它會接著跑。暫停期間排程巡檢**只 GET `/api/automation/history`** 並記錄，不查 status、不送 POST。`handoff/patrol_prompt_v255.md` 第 0 點已改。
 6. **報告**：在 `diagnostics/deploy-20261026/hotfix27.md` 最後補 2 行：第 2、3（或 4）項的結果。
+
+</details>
 
 <details><summary>12/05 13:11 版工作區塊（v274 部署，已完成；第 5 項讀回待上面確認，備查）</summary>
 
