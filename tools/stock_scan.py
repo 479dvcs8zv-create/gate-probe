@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """獨立選股搜尋器：對最新交易日的全部上市櫃普通股套用擁有者 2026-10-26 核准的規則（門檻不改）。
 
-用法：python3 -I tools/stock_scan.py <股價資料夾> <營收 revenue.csv.gz> <輸出 latest.json> [名稱 names.json] [集保 raw 資料夾] [股利 dividends.csv.gz] [EPS eps.csv.gz]
+用法：python3 -I tools/stock_scan.py <股價資料夾> <營收 revenue.csv.gz> <輸出 latest.json> [名稱 names.json] [集保 raw 資料夾]
 
 規則（與 round33／34／35 回測同一套程式：load、signals、revenue_index，價格一律用還原除權息價）
 - 技術過：不是「連續超過 5 個交易日收在 60 日線下，而且 60 日線比前一天低」。需 66 筆。
@@ -17,9 +17,6 @@
   千張大戶＝分級 15（1,000,001 股以上）占比，百張以下＝分級 1～9（100,000 股以下）占比合計；
   和前一週、4 週前比。只當參考與篩選，不影響判斷（新條件要先回測、擁有者同意才能加進規則；第 40 輪一年資料看不出穩定差別）。
 - 成交量參考（擁有者 2026-12-08 17:38「每日成交張數破千」）：最新一天張數、近 20 日平均張數、近 20 日最少一天的張數；只供篩選。
-- 配息率參考（擁有者 2026-12-08 19:36「所有個股 近五年的配息率」）：每個會計年度的現金股利（盈餘＋公積發放的現金）÷ 當年度 EPS（第 4 季累計）。
-  股利依「股利所屬期間」的年度歸屬（季配、半年配加總）；同一檔同一除息日只算最新一次公告；所屬期間寫「不適用」的用除息年減 1。
-  五年平均＝五年現金股利合計 ÷ 五年 EPS 合計（五年 EPS 都要有）。只供參考與排序，不影響判斷。
 - 另附流動性欄位（收盤、前 20 日平均成交金額），回測的合格門檻是收盤 ≥ 10、均額 ≥ 1,000 萬；只供頁面篩選，不影響判斷。
 """
 import datetime as dt
@@ -28,7 +25,6 @@ import csv
 import json
 import math
 import os
-import re
 import sys
 import tempfile
 from bisect import bisect_right
@@ -185,57 +181,6 @@ def volume_index(folder):
     return out
 
 
-def payout_index(div_path, eps_path, today):
-    """{code: {...}}：最近 5 個完整會計年度的現金股利、EPS、配息率。"""
-    if not div_path or not eps_path or not Path(div_path).exists() or not Path(eps_path).exists():
-        return {}, []
-    roc = today.year - 1911
-    last = roc - 1 if today >= D(today.year, 9, 1) else roc - 2  # 前一年度的股利通常 8 月底前都已公告
-    years = list(range(last - 4, last + 1))
-    eps = {}
-    with gzip.open(eps_path, "rt", newline="") as f:
-        for r in csv.DictReader(f):
-            if r["season"] in ("4", "04") and int(r["roc_year"]) in years:
-                try:
-                    eps[(r["code"], int(r["roc_year"]))] = float(r["eps_ytd"])
-                except ValueError:
-                    pass
-    pays = {}  # (code, 除息日或期間) -> (公告日, 年度, 現金)
-    with gzip.open(div_path, "rt", newline="") as f:
-        for r in csv.DictReader(f):
-            cash = float(r["cash_earnings"]) + float(r["cash_reserve"])
-            if cash <= 0:
-                continue
-            m = re.search(r"(\d+)年", r["period"])
-            ex = r["ex_div_date"].strip()
-            if m:
-                y = int(m.group(1))
-            elif re.match(r"\d+/", ex):
-                y = int(ex.split("/")[0]) - 1
-            else:
-                continue
-            key = (r["code"], ex or r["period"])
-            if key not in pays or r["ann_date"] >= pays[key][0]:
-                pays[key] = (r["ann_date"], y, cash)
-    cash = {}
-    for (code, _), (_, y, c) in pays.items():
-        if y in years:
-            cash[(code, y)] = cash.get((code, y), 0.0) + c
-    out = {}
-    for code in {k[0] for k in eps} | {k[0] for k in cash}:
-        rows = []
-        for y in years:
-            e = eps.get((code, y)); c = round(cash.get((code, y), 0.0), 4)
-            ratio = round(c / e * 100, 1) if e is not None and e > 0 else None
-            rows.append([y + 1911, c, e, ratio])
-        es = [r[2] for r in rows]
-        avg = None
-        if all(e is not None for e in es) and sum(es) > 0:
-            avg = round(sum(r[1] for r in rows) / sum(es) * 100, 1)
-        out[code] = {"years": rows, "avg5": avg, "paid_years": sum(1 for r in rows if r[1] > 0)}
-    return out, [y + 1911 for y in years]
-
-
 def tdcc_index(folder):
     """{code: {...}}：最新一週與前一週、4 週前的千張大戶、百張以下占比（%）。"""
     files = sorted(Path(folder).glob("[0-9]" * 8 + ".csv.gz")) if folder and Path(folder).exists() else []
@@ -276,7 +221,7 @@ def tdcc_index(folder):
     return out, dates[-1]
 
 
-def main(price_folder, revenue_path, out_path, names_path=None, tdcc_folder=None, div_path=None, eps_path=None):
+def main(price_folder, revenue_path, out_path, names_path=None, tdcc_folder=None):
     tmp = recent_folder(price_folder)
     series, stats = load(tmp)
     rev = revenue_index(revenue_path)
@@ -288,7 +233,6 @@ def main(price_folder, revenue_path, out_path, names_path=None, tdcc_folder=None
     vols = volume_index(tmp)
     cal = sorted({d for rows in series.values() for d, *_ in rows})
     latest = cal[-1]
-    payout, payout_years = payout_index(div_path, eps_path, latest)
     recent = set(cal[-10:])
     stocks = []
     counts = {"entry": 0, "avoid": 0, "watch": 0, "na": 0}
@@ -302,7 +246,6 @@ def main(price_folder, revenue_path, out_path, names_path=None, tdcc_folder=None
             stale += 1
         r["code"] = code; r["market"] = market; r["name"] = names.get(code, "")
         r["chips"] = tdcc.get(code)
-        r["payout"] = payout.get(code)
         vv = vols.get(code, [])
         if vv and vv[-1][0] == r["date"]:
             last20 = [x[1] for x in vv[-20:]]
@@ -323,7 +266,6 @@ def main(price_folder, revenue_path, out_path, names_path=None, tdcc_folder=None
         "price_date": str(latest),
         "revenue_latest_month": rev_months[-1] if rev_months else None,
         "tdcc_date": tdcc_date,
-        "payout_years": payout_years,
         "rules_version": "2026-10-26",
         "counts": counts,
         "na_detail": na_detail,
