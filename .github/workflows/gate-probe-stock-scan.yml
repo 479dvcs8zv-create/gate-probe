@@ -43,9 +43,10 @@ jobs:
           python3 -I tools/build_stock_prices.py twse results/backtest-data/stock-prices "$START" "$END" 40 results/backtest-data/twse-cache || true
           python3 -I tools/build_stock_prices.py tpex results/backtest-data/stock-prices "$START" "$END" 40 results/backtest-data/twse-cache || true
           python3 -I tools/stock_scan_update.py exrights results/backtest-data/stock-prices || echo "除權息表更新失敗"
-          # 營收：M 月營收要到 M+1 月 11 日才用；11 日前不抓，避免把還沒公布完的月檔記成已完成
+          # 營收：M 月營收要到 M+1 月 11 日才用；只抓到「已可用」的月份，避免把還沒公布完的月檔記成已完成
           DAY=$(TZ=Asia/Taipei date +%-d); Y=$(TZ=Asia/Taipei date +%Y)
-          if [ "$DAY" -ge 11 ]; then python3 -I tools/build_monthly_revenue.py results/backtest-data/revenue $((Y-1)) "$Y" 20 || true; fi
+          if [ "$DAY" -ge 11 ]; then LAST=$(TZ=Asia/Taipei date -d "$(TZ=Asia/Taipei date +%Y-%m-01) -1 month" +%Y-%m); else LAST=$(TZ=Asia/Taipei date -d "$(TZ=Asia/Taipei date +%Y-%m-01) -2 month" +%Y-%m); fi
+          python3 -I tools/build_monthly_revenue.py results/backtest-data/revenue $((Y-1)) "$Y" 20 "$LAST" || true
           python3 -I tools/stock_scan_update.py names results/backtest-data/twse-cache exports/stock-scan/names.json || echo "名稱更新失敗"
       - name: Scan
         run: |

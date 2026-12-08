@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """個股回測用：每月全部上市／上櫃公司營收（公開資訊觀測站彙總靜態檔，Big5）。
 
-用法：python3 -I build_monthly_revenue.py <輸出資料夾> <起始年> <結束年> <可用分鐘數>
+用法：python3 -I build_monthly_revenue.py <輸出資料夾> <起始年> <結束年> <可用分鐘數> [最後月份 YYYY-MM]
+- 最後月份（選填，選股搜尋器用）：只抓到這個月為止，避免在次月 11 日前把還沒公布完的月檔記成已完成。不給就照舊抓到上個月。
 - 網址：https://mopsov.twse.com.tw/nas/t21/{sii|otc}/t21sc03_{民國年}_{月}{後綴}.html
   2013 年起分國內（_0）與國外／KY（_1）兩檔；更早只有不帶後綴的一檔。依序嘗試，404 就換下一個。
 - 保留：月份、市場、代號、當月營收、去年當月營收、去年同月增減(%)。不自行計算或補值。
@@ -54,7 +55,7 @@ def parse(body):
     return out
 
 
-def main(out, y0, y1, minutes):
+def main(out, y0, y1, minutes, last_month=None):
     out = Path(out); out.mkdir(parents=True, exist_ok=True)
     path, files_log = out / "revenue.csv.gz", out / "files.csv"
     rows, done = [], set()
@@ -77,6 +78,8 @@ def main(out, y0, y1, minutes):
         for m in range(1, 13):
             month = f"{y}-{m:02d}"
             if dt.date(y, m, 1) >= today.replace(day=1):
+                continue
+            if last_month and month > last_month:
                 continue
             for market in ("sii", "otc"):
                 if time.time() > deadline:
