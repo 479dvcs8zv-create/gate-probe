@@ -50,7 +50,7 @@ jobs:
           python3 -I tools/stock_scan_update.py names results/backtest-data/twse-cache exports/stock-scan/names.json || echo "名稱更新失敗"
       - name: Scan
         run: |
-          python3 -I tools/stock_scan.py results/backtest-data/stock-prices results/backtest-data/revenue/revenue.csv.gz exports/stock-scan/latest.json exports/stock-scan/names.json results/tdcc/raw
+          python3 -I tools/stock_scan.py results/backtest-data/stock-prices results/backtest-data/revenue/revenue.csv.gz exports/stock-scan/latest.json exports/stock-scan/names.json results/tdcc/raw results/backtest-data/dividends/dividends.csv.gz results/backtest-data/eps/eps.csv.gz
       - name: Commit
         if: always()
         run: |
