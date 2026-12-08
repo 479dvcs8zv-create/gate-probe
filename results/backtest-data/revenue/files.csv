@@ -854,3 +854,7 @@ month,market,file,url,status,rows,sha256,bytes
 2016-07,otc,_1,https://mopsov.twse.com.tw/nas/t21/otc/t21sc03_105_7_1.html,ok,22,b916bcf03cf6020c8c0cf3cd3e5a8ed9b799a68cee1f9bcda3543bfcfde164dc,42061
 2018-10,sii,_0,https://mopsov.twse.com.tw/nas/t21/sii/t21sc03_107_10_0.html,ok,886,3dfe3c395bddde8422abee0934132d3b39f38a47aa1ce1bf8c10e2fe35947489,406100
 2023-01,otc,_0,https://mopsov.twse.com.tw/nas/t21/otc/t21sc03_112_1_0.html,ok,812,5d1f010f472d7653828e598ed863a630c9d8e62e83087f82ce0426db9913af77,370436
+2026-10,sii,_0,https://mopsov.twse.com.tw/nas/t21/sii/t21sc03_115_10_0.html,ok,997,1d052754f00a8cd1c28bbd3d62d322b6fc6f62f570476d4789b276c14d8e21ed,457065
+2026-10,sii,_1,https://mopsov.twse.com.tw/nas/t21/sii/t21sc03_115_10_1.html,ok,92,f6a073fcf0f162c4359fe398f3bbba2d7ff2528a484f486d31a90b815f2f9f56,78372
+2026-10,otc,_0,https://mopsov.twse.com.tw/nas/t21/otc/t21sc03_115_10_0.html,ok,870,592419833455dc8aa6750d3e0b9b15f2f1a71591dfb79444ef0bc63349a6a47f,399548
+2026-10,otc,_1,https://mopsov.twse.com.tw/nas/t21/otc/t21sc03_115_10_1.html,ok,30,042851313f4b1d8d674e36f0b445687b72a0c91c0827cb25a8d034c2f334fc79,45936
