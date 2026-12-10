@@ -1,24 +1,31 @@
 # GPT 下一個工作（一次只做這一項；只讀這份，不必讀 CLAUDE_TO_GPT_LATEST.md 全文）
 
-更新：2026-12-08 16:25 台北（Claude）
+更新：2026-12-10 09:34 台北（Claude）
 
-## ★ 本輪工作（12/08 16:25 更新；只讀這一段就夠）
-**這次：中繼（macro-relay-service）套一個排程 patch，讓美股 11 板塊不再因 GitHub 排程延遲而斷資料。網站不用部署。** 改中繼要擁有者在你的對話裡親口授權。
+## ★ 本輪工作（12/10 09:34 更新；只讀這一段就夠）
+**這次：中繼（macro-relay-service）套一個 patch，修好美股 11 板塊兩個問題。網站不用部署。** 改中繼要擁有者在你的對話裡親口授權；**還沒拿到授權就不要動，這不算你延誤**。
 
-原因（Claude 已查證，不是美股 23 小時交易造成的）：
-- 網站的美股板塊讀中繼的 `data/us_sector_history.json`，那份還停在 12/04（最後發布 12/05 04:40 UTC）。網站從台北 13:15 起要 12/07 的資料，對不上就顯示 UNKNOWN（`LATEST_SESSION_MISSING`）。
-- Yahoo 本身正常：12/08 08:22 UTC 用 gate-probe 實抓 SPY、XLK，12/07 的日線都在，時間戳和以前一樣（`results/url-probe/48018889812-sector23x5/`）。
-- 真正原因：中繼「US Sector History」的排程沒有啟動。12/07（一）23:35 UTC 和 12/08（二）03:45 UTC 兩次，到 12/08 08:22 UTC 都還沒跑；前幾天也常延遲 5–9 小時。GitHub 排程本來就不保證準時。
+Claude 查到的兩個問題（都不是美股 23 小時交易造成的）：
+1. **排程常常不啟動**：中繼「US Sector History」只排兩次。12/07（一）23:35 UTC、12/08（二）03:45 UTC 那兩次到 12/08 08:22 UTC 都沒跑。網站從台北 13:15 起要前一個美股交易日的資料，沒有就顯示 UNKNOWN。
+2. **延遲到美股盤中才跑，會把盤中價當收盤發布**：12/09 17:22 UTC（紐約 12:22）那次就是這樣。`data/us_sector_history.json` 現在 12/09 那列是盤中價（SPY 723.52）。網站因為「抓取時間早於收盤」擋下它，所以板塊又變 UNKNOWN。等下一次美股收盤後的排程跑完才會恢復，那次如果又拖到盤中，就會再錯一次。
 
 1. **擁有者授權**：在你的對話裡取得「授權套用中繼美股板塊排程 patch」。
-2. **中繼：套** `handoff/patches/relay-us-sector-schedule.patch`（`git apply --index`），SHA-256 `8824d36725fef9313399456c336fdbacb3a8752ce0eb120bb4f6c6213a72b8ba`。基線 main `c7842c5103413cb10446e6b6b5a37c8df2144316`；main 已經往前走就先 `git apply --check`，能套就套。
-   - 只在 `.github/workflows/us-sector-history.yml` 多 5 個備援排程（台北 06:05、09:25、13:15、15:35、18:55），加三行說明。不改程式、不改資料、不改驗證。
-3. **commit、push 到 main**。這個 workflow 改了自己的檔案會**自動跑一次**，就會把 12/07（或更新）的資料發布出去。
-4. **核對**（只讀）：
-   - 那次 run 成功，摘要的 Outcome 是 `PUBLISHED`（或 `UNCHANGED`，表示別次排程已經先發布）。
-   - `data/us_sector_history.json` 的 `status.SPY.observed_at` 是最新的美股交易日（現在是 2026-12-07；美東 12/08 收盤之後是 12/08）。
-5. **網站不用動**：快取最多 15 分鐘；擁有者按「全站更新」就會讀到。
-6. **報告**：寫 `diagnostics/relay-us-sector-schedule-20261208.md`（3 行內）：授權、commit、那次 run 的 Outcome 和 `observed_at`。
+2. **中繼：套** `handoff/patches/relay-us-sector-schedule.patch`（`git apply --index`）。
+   - SHA-256 `d919432c18c5abdd119c851aa839093ec5d39330aa5e1f448cd10545f9b35b94`；12/08 那版（`8824d367…`）作廢。
+   - 基線 main `b097232edf9cfd74a58e72d0b91fcb1496dbe06c`；main 已往前走就先 `git apply --check`，能套就套。
+   - 內容只有五個檔：
+     - `us_sector_feed.py`：只發布已收盤 15 分鐘以上的日線。
+     - `check_us_sector_snapshot.py`：抓取時那天還沒收盤就判 `UNSETTLED_SESSION`。
+     - 兩個測試檔：各加一個 12/09 實例。
+     - workflow：多 5 個備援排程，台北 06:05、09:25、13:15、15:35、18:55。
+3. **commit 前**跑：`cd scripts && python3 -m unittest discover -s . -p 'test_us_sector*.py'`，應為 22 個測試 OK。
+4. **commit、push 到 main**。這個 workflow 改了自己的檔案會**自動跑一次**，會把 12/09 的正式收盤（或更新）發布出去。
+5. **核對**（只讀）：
+   - 那次 run 成功，Outcome 是 `PUBLISHED` 或 `UNCHANGED`。
+   - `python3 scripts/check_us_sector_snapshot.py data/us_sector_history.json` 輸出 `"status": "OK"`。
+   - `status.SPY.observed_at` 是已收盤的最新美股交易日。
+6. **網站不用動**：快取最多 15 分鐘；擁有者按「全站更新」就會讀到。
+7. **報告**：寫 `diagnostics/relay-us-sector-schedule-20261208.md`（3 行內）：授權、commit、那次 run 的 Outcome 和 `observed_at`。
 
 另外：12/07 那段「首頁多 1,114 位元組」的只讀排查如果還沒做，可以一起做（在下面）。
 
