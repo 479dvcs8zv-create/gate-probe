@@ -1,14 +1,14 @@
 diff --git a/.github/workflows/us-sector-history.yml b/.github/workflows/us-sector-history.yml
-index 5fcd000..17fd30f 100644
+index 5fcd000..f23bf65 100644
 --- a/.github/workflows/us-sector-history.yml
 +++ b/.github/workflows/us-sector-history.yml
 @@ -12,6 +12,14 @@ on:
      - cron: '35 23 * * 1-5'
      # Retry after a late-finalized Yahoo bar; publishes only when rows actually change.
      - cron: '45 3 * * 2-6'
-+    # 備援排程（台北 06:05、09:25、13:15、15:35、18:55）。GitHub 排程常延遲 5–9 小時或整個跳過：
++    # 備援排程（台北 06:05、09:25、13:15、15:35、18:55）。GitHub 排程常延遲 5–13 小時或整個跳過：
 +    # 12/07（一）23:35 和 12/08（二）03:45 兩次到 12/08 08:20 UTC 都沒有啟動，網站 13:15 起要 12/07 的資料，板塊就變 UNKNOWN。
-+    # 多排幾次只是多幾次機會；資料沒變就不發布（見下方 UNCHANGED），不影響內容。
++    # 延遲到美股盤中才跑也沒關係：us_sector_feed.py 只發布已收盤 15 分鐘以上的日線；資料沒變就不發布（見下方 UNCHANGED）。
 +    - cron: '5 22 * * 1-5'
 +    - cron: '25 1 * * 2-6'
 +    - cron: '15 5 * * 2-6'
@@ -17,3 +17,105 @@ index 5fcd000..17fd30f 100644
  permissions:
    contents: write
  concurrency:
+diff --git a/scripts/check_us_sector_snapshot.py b/scripts/check_us_sector_snapshot.py
+index a7973f7..502df2b 100644
+--- a/scripts/check_us_sector_snapshot.py
++++ b/scripts/check_us_sector_snapshot.py
+@@ -3,7 +3,7 @@ import json
+ import math
+ import pathlib
+ import sys
+-from us_market_calendar import expected_latest_session
++from us_market_calendar import expected_latest_session, session_settled_utc
+ TICKERS={'SPY','XLK','XLC','XLY','XLP','XLF','XLI','XLV','XLE','XLB','XLU','XLRE'}
+ def validate(data, now=None):
+     now=now or dt.datetime.now(dt.timezone.utc)
+@@ -51,6 +51,12 @@ def validate(data, now=None):
+             expected=expected_latest_session(now,grace_hours=0)   # the publisher runs after the close: no grace
+             if dt.date.fromisoformat(observed)<expected:issues.append('LATEST_SESSION_MISSING:expected '+expected.isoformat())
+         except ValueError as exc:issues.append(str(exc) if str(exc) in ('CALENDAR_NOT_COVERED','NO_SESSION_FOUND') else 'INVALID_DATE')
++        try:
++            # 抓取時那一天還沒收盤：最後一列是盤中價，不是收盤價（2026-12-09 17:22 UTC 的實例）。
++            captured=dt.datetime.fromisoformat(data['generated_at']) if isinstance(data.get('generated_at'),str) else now
++            if captured.tzinfo is None:issues.append('INVALID_GENERATED_AT')
++            elif captured<session_settled_utc(dt.date.fromisoformat(observed)):issues.append('UNSETTLED_SESSION')
++        except ValueError:issues.append('INVALID_GENERATED_AT')
+     return {'status':'OK' if not issues else 'UNKNOWN','coverage':sum(isinstance(status.get(t),dict) and status[t].get('status')=='ok' for t in TICKERS),'observed_at':observed,'issues':issues}
+ if __name__=='__main__':
+     payload=json.loads(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8'))
+diff --git a/scripts/test_us_sector_feed.py b/scripts/test_us_sector_feed.py
+index a2badab..d1cb0c8 100644
+--- a/scripts/test_us_sector_feed.py
++++ b/scripts/test_us_sector_feed.py
+@@ -36,4 +36,13 @@ class FeedTests(unittest.TestCase):
+         rows=[{'date':'2026-09-'+str(i).zfill(2),'close':100+i} for i in range(1,22)]
+         data=build(lambda _:{'rows':rows,'dropped':['2026-09-22']})
+         self.assertEqual(data['status']['SPY']['dropped_bars'],['2026-09-22'])
++    def test_unsettled_session_is_not_published(self):
++        # 2026-12-09 17:22 UTC = 紐約 12:22：當天日線還在變，不能當收盤
++        import datetime as dt
++        rows=[{'date':'2026-11-'+str(i).zfill(2),'close':100+i} for i in range(1,31)]+[{'date':'2026-12-09','close':723.52}]
++        mid=build(lambda _:rows,now=dt.datetime(2026,12,9,17,22,tzinfo=dt.timezone.utc))
++        self.assertEqual(mid['status']['SPY']['observed_at'],'2026-11-30')
++        self.assertNotIn('2026-12-09',[r['date'] for r in mid['histories']['SPY']])
++        after=build(lambda _:rows,now=dt.datetime(2026,12,9,21,15,tzinfo=dt.timezone.utc))
++        self.assertEqual(after['status']['SPY']['observed_at'],'2026-12-09')
+ if __name__=='__main__':unittest.main()
+diff --git a/scripts/test_us_sector_snapshot.py b/scripts/test_us_sector_snapshot.py
+index 368c3e0..70e51cd 100644
+--- a/scripts/test_us_sector_snapshot.py
++++ b/scripts/test_us_sector_snapshot.py
+@@ -65,6 +65,16 @@ class SnapshotTests(unittest.TestCase):
+         self.assertEqual(result['status'],'UNKNOWN')
+         # Before the 10-16 close the 10-15 session is the latest one that must be present.
+         self.assertEqual(validate(data,dt.datetime(2026,10,16,19,0,tzinfo=dt.timezone.utc))['status'],'OK')
++    def test_unsettled_session_real_case(self):
++        # 2026-12-09 17:22 UTC（紐約 12:22）發布、最後一列 12/09：那是盤中價，不是收盤
++        data=self.make_data(dt.date(2026,12,9)); data['generated_at']='2026-12-09T17:22:57.470722+00:00'
++        result=validate(data,dt.datetime(2026,12,10,1,30,tzinfo=dt.timezone.utc))
++        self.assertIn('UNSETTLED_SESSION',result['issues'])
++        self.assertEqual(result['status'],'UNKNOWN')
++        data['generated_at']='2026-12-09T23:40:00+00:00'
++        self.assertEqual(validate(data,dt.datetime(2026,12,10,1,30,tzinfo=dt.timezone.utc))['status'],'OK')
++        data['generated_at']='2026-12-09T23:40:00'
++        self.assertIn('INVALID_GENERATED_AT',validate(data,dt.datetime(2026,12,10,1,30,tzinfo=dt.timezone.utc))['issues'])
+     def test_weekend_and_holiday(self):
+         data=self.make_data(dt.date(2026,10,16))
+         self.assertEqual(validate(data,dt.datetime(2026,10,19,10,26,tzinfo=dt.timezone.utc))['status'],'OK')
+diff --git a/scripts/us_sector_feed.py b/scripts/us_sector_feed.py
+index b25d77a..ea59ab5 100644
+--- a/scripts/us_sector_feed.py
++++ b/scripts/us_sector_feed.py
+@@ -5,6 +5,7 @@ import pathlib
+ import sys
+ import urllib.parse
+ import urllib.request
++from us_market_calendar import session_settled_utc
+ TICKERS=('SPY','XLK','XLC','XLY','XLP','XLF','XLI','XLV','XLE','XLB','XLU','XLRE')
+ def fetch(ticker,detail=False):
+     url='https://query1.finance.yahoo.com/v8/finance/chart/'+urllib.parse.quote(ticker)+'?range=3mo&interval=1d'
+@@ -26,12 +27,22 @@ def fetch(ticker,detail=False):
+             dropped.append(day)   # recorded instead of silently skipped (e.g. a null close for the latest bar)
+     out=[rows[k] for k in sorted(rows)]
+     return {'rows':out,'dropped':dropped} if detail else out
+-def build(fetcher=lambda ticker:fetch(ticker,detail=True)):
+-    result={'schema_version':1,'generated_at':dt.datetime.now(dt.timezone.utc).isoformat(),'source':'Yahoo Finance chart API (unofficial)','histories':{},'status':{}}
++def settled_only(rows,now):
++    # 美股盤中（或收盤後 15 分鐘內）Yahoo 會給當天還在變的日線；那不是收盤價，不能發布。
++    # 2026-12-09 17:22 UTC（紐約 12:22）一次延遲的排程把盤中價當成 12/09 收盤發布出去。
++    keep,unsettled=[],[]
++    for row in rows:
++        (keep if session_settled_utc(dt.date.fromisoformat(row['date']))<=now else unsettled).append(row)
++    return keep,[row['date'] for row in unsettled]
++def build(fetcher=lambda ticker:fetch(ticker,detail=True),now=None):
++    now=now or dt.datetime.now(dt.timezone.utc)
++    result={'schema_version':1,'generated_at':now.isoformat(),'source':'Yahoo Finance chart API (unofficial)','histories':{},'status':{}}
+     for ticker in TICKERS:
+         try:
+             got=fetcher(ticker)
+             rows,dropped=(got['rows'],got['dropped']) if isinstance(got,dict) else (got,[])
++            rows,unsettled=settled_only(rows,now)
++            if unsettled: print(ticker+': unsettled bars excluded '+','.join(unsettled),file=sys.stderr)
+             if len(rows)<21: raise ValueError('INSUFFICIENT_HISTORY')
+             result['histories'][ticker]=rows
+             result['status'][ticker]={'status':'ok','observed_at':rows[-1]['date'],'count':len(rows)}
