@@ -41,7 +41,9 @@
   - 12/05 起 POST 暫停：Cloudflare 1010 browser_signature_banned，Ray ID a6505a15da0683d5；GPT 依回應不改 User-Agent 重試。擁有者要去問平台。
   - 暫停期間只 GET `/api/automation/history`。**不要 GET status**：有沒跑完的巡檢時，它會接著跑。巡檢指示在 `handoff/patrol_prompt_v255.md`。
   - 12/10 06:26 時，history 最新一筆還是 12/04 那次沒跑完的巡檢（runId 273129d4…，updating_stocks），表示 12/04 之後沒有完整的全站更新。已請擁有者收盤後按「全站更新」，回報畫面上顯示的字。
-- **GPT_NEXT**：「★ 本輪工作」（12/10 09:34，中繼 patch v2）GPT 已完成，報告是中繼的 `diagnostics/relay-us-sector-schedule-20261208.md`。現在沒有待 GPT 做的事。
+- **GPT_NEXT**：中繼 patch v2 已完成（11:30 UTC 排程發布 12/09 正式收盤，檢查 OK）。12/10 22:05 新「★ 本輪工作」：v275 均線強弱打平算 0，**由 GPT 直接改原始碼**（擁有者 21:56 指示，Claude 沒有 zip）。報告會在 `diagnostics/deploy-20261026/hotfix28.md`。
+- **Cloudflare 1010**：網站在 ChatGPT Sites 平台網域，擁有者不能改 WAF。12/10 擁有者要向 OpenAI 支援申請：只對 POST refresh-all、GET status、GET history 略過 BIC。等回覆。
+- **時間顯示**：網站「全站更新完成（… 13:27）」是 UTC，不是台北時間。12/10 21:27、21:31 台北各跑一次，都是「部分完成」，原因未查明。
 - **排程工作（帳號層級，刪對話不影響）**：
   - 「台股網站巡檢看門狗」：台北 08:47、23:47；檢查程式寫在排程指示裡，SHA `e440beac…`。
   - 「選股搜尋器每日更新」：16:20。屬於搜尋器對話。
@@ -52,7 +54,6 @@
 
 - 網站總覽加 20 週、100 日均線的數值和距離。照第 69 輪的結論，只列數值，不說多空。
 - 第 65 輪的訊號紀錄（`exports/fund-flow/signal-log.csv`）：累積後做樣本外檢查。
-- 網站的均線強弱和搜尋器在「收盤剛好等於均線」時差 1 分（1,946 檔裡有 12 檔）。搜尋器用 1e-9 容差。擁有者要兩邊一致的話，可以做一個網站小 patch。
 
 ## 五、回測
 
