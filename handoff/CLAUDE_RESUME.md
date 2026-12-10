@@ -1,56 +1,112 @@
-# Claude 接續用（gate-probe 工作狀態）
+# Claude 接續用（主對話：網站、GPT、中繼、回測）
 
-最後更新：2026-10-19 23:55 台北（v4.39）。新的對話開始時先讀這份，再讀 `DECISIONS_PENDING.md`。
+最後更新：2026-12-10 21:25 台北。擁有者要刪掉舊的主對話、重開一個。新對話先讀完這份，再讀 `handoff/GPT_NEXT.md` 的「★ 本輪工作」。
+（10/19 版的 gate_pipeline 內容已過時；舊待決事項在 `DECISIONS_PENDING.md`，只當參考。）
 
-## 已完成並存檔（v4.37，`gate_pipeline_v4.37.zip`）
+## 一、分工
 
-| 項目 | 檔案 | 測試 |
-|---|---|---|
-| 參考讀取器比照 v228：每季一致性＋來源檔 SHA-256／逐欄比對 | `gate_pipeline/docs/gate5b_reader.py`、`.js` | `test_v437_reader.py`（Python 與 Node 同一組情境） |
-| TradingView 台灣版逐季 EPS／營收預估解析（季度由「下一份收益報告日期」推定；2454 上一季 15.28＝官方 2026Q2） | `ops/consensus_parsers.py` `parse_tradingview` | `test_v437_tradingview.py` |
-| 法說會簡報官方財測 vs 實際（3034、3711、5347、5274） | `ops/slide_guidance.py`、`workflows/gate-pipeline-slide-guidance.yml` | `test_v437_slide_guidance.py`（3034、3711 固定文字） |
-| 年報探測（doc.twse.com.tw t57sb01 年報類；**尚未實際執行**） | `ops/annual_report_probe.py`、`workflows/gate-pipeline-annual-report-probe.yml` | `test_v437_annual_report.py` |
+- **主對話（讀這份的你）**：網站 patch（交給 GPT 部署）、中繼 patch、回測、回答擁有者。
+- **選股搜尋器對話**：獨立工作，見 `handoff/STOCK_SCAN_START.md`、`STOCK_SCAN_STATUS.md`。
+  - 不要動它的 `gate-probe-stock-scan.yml`、`tools/stock_scan*.py`、`exports/stock-scan/`、它的私人頁面。
+  - 它也不動 GPT_NEXT、patches、中繼。
+- **GPT**：擁有者授權後部署網站和中繼。排程巡檢目前只讀。
+- **Gemini、Dot**：只當審查者。它們的意見轉給 Claude 查證。
 
-全部 30 個測試檔在新資料夾解壓後通過；v4.37 重算真實 results 的界線，2330、2454 仍各 15 季 MATCH。
+## 二、網站原始碼（不在任何 repo）
 
-## 官方財測（簡報）目前結果（本機以 v4.37 跑 gate-probe 已下載的官方簡報）
+- 正式站是 **v274**。擁有者手上有 `taiwan-master-source-v274.zip`（12/08 由主對話傳給他），SHA-256 `b15542bc7bff0dde6fb7d4c45a95b25593b3d02ac23340f253769094d0b45ec8`。
+- 要改網站時請擁有者附上這個 zip：
+  - 解壓到 `/home/claude/site-src/`，`git init`、commit、打 tag `v274`。
+  - **絕不推到任何公開地方。**
+- 建置 `node build.mjs`；測試 `TZ=UTC npm test`。新測試檔加到 package.json `"test:v235-hotfix"` 清單最後（目前最後是 `tests/v274-site-refresh-button.test.mjs`），v274 是 163/163。
+- patch：`git diff v274 v275 -- . ':(exclude)dist/server/index.js'` → `handoff/patches/v275-<名稱>.patch`。
+  - GPT_NEXT 裡要寫：patch SHA、`dist/index.html` SHA、匿名化後台 SHA（`dist/server/index.js` 裡的 project_id 換成 `REDACTED_PROJECT_ID` 再算）、測試數。
+- 重播：在新資料夾解開 v274 zip → 套 patch → 建置 → 和工作目錄逐檔 `cmp` → 跑完整測試。
+- 版面鎖：一個測試會算 `<script>` 前那段 HTML 的雜湊。新 CSS 放 `SIMPLE_VIEW_CSS` 區塊；JS 從 `worker/panel-display.js` 依標記內嵌到 `dist/index.html`。
+- 主要檔案：
+  - `worker/macro.js`：路由、全市場掃描、全站更新、目前階段、資金流向。
+  - `worker/panel-display.js`：畫面。
+  - `worker/panel-calculations.mjs`：選股、進出場規則。
+  - `worker/us-sector-session.mjs`、`us-sectors.js`：美股板塊。
+  - `worker/tiingo-*.mjs`
+- 首頁讀回會比部署包多約 1,114 位元組。那是 Cloudflare 插入的 `/cdn-cgi/challenge-platform/` script（12/07 已證實），去掉後就等於部署包。
 
-- 3034 聯詠：2023Q1–2026Q2 共 14 季 VERIFIED（2025Q2 三項都低於財測；其餘多為在區間內或高於）；2026Q3 等實際。
-- 3711 日月光投控：投控合併財測 2025Q3 起才有，2025Q3–2026Q2 共 4 季 VERIFIED；2023Q1–2025Q2 只有事業別財測（SEGMENT_ONLY_GUIDANCE，不比較）。
-- 5347 世界先進（v4.38）：2023Q1–2026Q2 共 14 季 VERIFIED，每季「報告實際數字的簡報重列的財測」都和原財測相同；2023 年版面（營收億元＋兩率）與「季持平」都已支援。
-- 5274 信驊（v4.39；全是受邀法說簡報、版面多種）：2024Q4、2025Q1、2026Q1、2026Q2 VERIFIED；2025Q2 公司季中「更新營運展望」→ GUIDANCE_UPDATED；2024Q3 兩份簡報數字不同 → GUIDANCE_CONFLICT；2024Q1、Q2、2025Q4 簡報裡沒有損益表 → 缺實際；只剩 2023-03 簡報寫法不認得。
+## 三、目前狀態（12/10 21:25）
 
-## 進行中（接手時先檢查）
+- **網站**：v274 已部署，讀回已通過。
+- **中繼美股板塊 patch v2**：12/10 已套用（中繼 main `5bf31cb`）。之後只發布收盤 15 分鐘以上的日線，並多了 5 個備援排程。
+  - push 觸發的那次（01:37 UTC）Yahoo 還沒有 12/09，驗證正確擋下，沒有發布。
+  - 11:30 UTC 的排程發布了 12/09 正式收盤（SPY 724.75），檢查 OK。
+- **巡檢**：
+  - 12/05 起 POST 暫停：Cloudflare 1010 browser_signature_banned，Ray ID a6505a15da0683d5；GPT 依回應不改 User-Agent 重試。擁有者要去問平台。
+  - 暫停期間只 GET `/api/automation/history`。**不要 GET status**：有沒跑完的巡檢時，它會接著跑。巡檢指示在 `handoff/patrol_prompt_v255.md`。
+  - 12/10 06:26 時，history 最新一筆還是 12/04 那次沒跑完的巡檢（runId 273129d4…，updating_stocks），表示 12/04 之後沒有完整的全站更新。已請擁有者收盤後按「全站更新」，回報畫面上顯示的字。
+- **GPT_NEXT**：「★ 本輪工作」（12/10 09:34，中繼 patch v2）GPT 已完成，報告是中繼的 `diagnostics/relay-us-sector-schedule-20261208.md`。現在沒有待 GPT 做的事。
+- **排程工作（帳號層級，刪對話不影響）**：
+  - 「台股網站巡檢看門狗」：台北 08:47、23:47；檢查程式寫在排程指示裡，SHA `e440beac…`。
+  - 「選股搜尋器每日更新」：16:20。屬於搜尋器對話。
+  - 「金融股殖利率網頁每日更新」：17:47。屬於另一個對話。
+  - 後兩個不要改。
 
-1. （已完成）法說會簡報補抓民國 112–114 年：gate-pipeline-conference-probe 依序 3034（39255734752 完成）、3711（39257183724 完成）、
-   5347（39259749526 完成，v4.38 已納入）、5274（之後一個 run）。完成後：
-   - `python gate_pipeline/ops/slide_guidance.py --co-id 5347 --conference results/5347/conference --out …`，5274 同；
-     有 `format_unknown` 就看原文頁面補寫法（不猜）。
-   - 用 `tools/make_slide_fixtures.py <代號>`（在 repo 根目錄、已解壓 gate_pipeline 時執行；逐頁 pdftotext＋一覽表原始回應 → `gate_pipeline/contract/mops_real/slides/<代號>/`）加 5347、5274 測試。
-   - （已完成）gate-pipeline-slide-guidance run 39266608774（v4.39，pdftotext 24.02），結果與本機一致。
-2. 年報探測：已完成（run 39262137932，step=9 送法正確）；三項頁碼已寫在 `handoff/8299_annual_report_FY2025.md`。舊的待辦說明如下僅供參考：，看 step=9 送法是否正確；下載到年報後查
-   生產據點、10% 以上客戶、市占率的頁碼（給正式網站 Gate 4）。
+## 四、提議過、還沒做的
 
-## 本次蒐證結論（已寫進 DECISIONS_PENDING B1）
+- 網站總覽加 20 週、100 日均線的數值和距離。照第 69 輪的結論，只列數值，不說多空。
+- 第 65 輪的訊號紀錄（`exports/fund-flow/signal-log.csv`）：累積後做樣本外檢查。
+- 網站的均線強弱和搜尋器在「收盤剛好等於均線」時差 1 分（1,946 檔裡有 12 檔）。搜尋器用 1e-9 容差。擁有者要兩邊一致的話，可以做一個網站小 patch。
 
-2303、3034、3711（上市）與 5274（上櫃）都沒有用重大訊息公告月營收 → 各 15 季只有季末規則（研究用）；
-目前 11 檔只有 2330、2454 有 Gate 5B 界線。
+## 五、回測
 
-## 交接管道
+- 先登記：`REGISTERED_AT` 寫實際時間，先 commit、push 再跑。跑完的修正只能用 opt-in 的環境變數，預設結果要能重現。
+- 資料：
+  - `results/backtest-data/stock-prices/`（搜尋器每天更新到最新）。
+  - `revenue/`、`t86/`（2012-05 起）。
+  - `results/url-probe/` 下的資料夾：
+    - `*twsect61*`：加權開收盤，到 2026-12-02。
+    - `46032910245-mfi94uA`、`46032913498-mfi94uB`：報酬指數。
+    - `46714537376-usmarket58`：SPY、QQQ、^GSPC、^SOX。
+    - `46773929039-caution59`：外資總額。
+    - `*qfiis63p*`：外資持股。
+- 最近的結論（README 在 `results/backtests/roundNN/`）：
 
-- Claude → GPT：`handoff/CLAUDE_TO_GPT_LATEST.md`（覆寫）。
-- GPT → Claude：`https://raw.githubusercontent.com/wcr0936531039-png/macro-relay-service/main/diagnostics/latest.md`
-  （公開；clone 到 `/home/claude/wcr0936531039-png/macro-relay-service` 後 `git fetch`）。
-- Gemini：題目 `handoff/GEMINI_TASK_LATEST.md`（Gemini 打不開網址，需使用者貼上）；回答由使用者附檔或匯出到 Google 文件。
+| 輪 | 結論 |
+|---|---|
+| 61 | 美股板塊對應台股族群：不支持 |
+| 62 | 風險偏好：同步、領先都不支持 |
+| 63 | 外資大賣時的買進：不支持 |
+| 64 | 成交量暴增：不支持 |
+| 65 | 資金流出的族群：樣本內支持但弱 |
+| 66 | 法人短線：部分（只在 2012–2018） |
+| 67 | 20 週線：判多空不支持；跌破後大跌機率較高 |
+| 68 | 20、60、100 均線：都不值得用 |
+| 69 | 大盤「20 週＋連續 2 週確認」：美股新資料也不支持；個股 756 檔沒有一條均線值得用；2016 年後跌破 20 週線分不出風險 |
+
+- 第 57～66 輪都有 Gemini 的外部審查段落。
+
+## 六、交接管道和小技巧
+
+- Claude → GPT：`handoff/GPT_NEXT.md`。新的工作寫成「★ 本輪工作」，舊的收進 `<details>`；patch 放 `handoff/patches/`。
+  - **patch 和 GPT_NEXT 要在同一個 commit**（12/10 曾因 `git pull` 失敗只推了 patch）。
+  - 改之前先 commit 再 `git pull --rebase`。
+- GPT → Claude：中繼 repo 的 `diagnostics/`（`latest.md`、各報告）。中繼在 `/home/claude/wcr0936531039-png/macro-relay-service`，公開，可以 clone。
+- 觸發 gate-probe workflow：用 `gh api -X POST repos/479dvcs8zv-create/gate-probe/actions/workflows/<檔名>/dispatches -f ref=main -f "inputs[...]=..."`（`gh workflow run` 曾失敗）。
+- 這裡的 shell 連不到多數網站，GitHub API 讀中繼也是 403。要抓外部網址就用 `gate-probe-url-probe.yml`：
+  - 輸入 `label`、`ua`（mozilla）、`urls`（用空白隔開）。
+  - 結果在 `results/url-probe/<runid>-<label>/N.body`。
+- `tools/build_stock_prices.py`：交易日月檔落後 14 天以上會停下（exit 2）。先跑 `tools/stock_scan_update.py days` 補月檔。
+
+## 七、一定要守的規則
+
+- gate-probe 是公開 repo：不放金鑰、網站網址、project ID、網站原始碼、擁有者的持股。patch 要檢查 project_id。
 - 不讀、不改 `479dvcs8zv-create/AI_GATEWAY_KEY`。
-
-## Gemini
-
-第 9 輪已收到並整理進 GPT_HANDOFF 第 7 節與 DECISIONS B2、B4。新線索 3036、3702、4966 的觀測站官方簡報（民國 115 年）已下載並核對：三家都有數字財測頁，與 Gemini 相符（`handoff/guidance_candidates_2026-10-19.md` 第二批）。下一步：補抓 112–114 年簡報、寫三家的解析器。Gemini 第 10 輪已完成（雲端硬碟文件，標題是題目開頭）：3034、5347 共 12 季獨立核對零不符；B2 加了口徑資料。2026Q3 法說會：2303 10/28、2454 10/30、3105 10/23、8299 11/06；之後重跑 conference probe＋slide guidance 補 2026Q3 實際。
-
-## 23:55 狀態（GPT 回來後）
-
-- GPT 23:39：環境沒有 v228 原始碼、git 連不到 GitHub（連接器可讀），**A1～A3 都還沒在它的環境執行**，沒有部署；交接檔只在它本機。
-- Claude 已回覆（`CLAUDE_TO_GPT_LATEST.md`「最新（23:55）」）：A3 走中繼 PR CI（完整檔案 `handoff/relay_patches/files/`＋MANIFEST）、A2 模組 3 檔可獨立測試、請它用連接器寫回 `diagnostics/latest.md`；
-  要擁有者提供 v228 原始碼位置與完整 `/api/macro-market` JSON。待決定的兩邊對照已寫進 `DECISIONS_PENDING.md`（差異只有 B1 細節、B2、B4）。
-- 下一步：等 GPT 寫回 `diagnostics/latest.md` 或中繼 PR 的 CI 結果，再審。B7／B8 仍等使用者決定。
+- 正式站變更都要擁有者授權；部署由 GPT 做，而且 GPT 要在它自己的對話裡取得擁有者授權。Claude 不部署。
+- 中繼對 Claude 是唯讀，改動做成 patch。
+- Tiingo 金鑰不出現在任何對話、網址、紀錄；Tiingo 原始價格不寫進公開中繼或交接檔。
+- 已輪替的 `siwc_bypass_bearer_token` 不輸出它的值。
+- 缺資料不補預設值，也不當成通過。
+- 門檻要先回測、擁有者同意才啟用。
+- 網站要保持私人。
+- 擁有者問「還剩什麼工作」時，不列進行中或等待中的項目，用簡單中文回答。
+- 投資相關內容附：「我不是投資顧問…不構成買賣建議」。
+- GPT_NEXT 和 REGISTERED_AT 寫實際時間。不寫會因日期到了就失敗的測試。
+- 尊重 GPT 不繞過 Cloudflare 1010 的決定。巡檢 POST 等擁有者通知才恢復。
+- 用簡單的繁體中文回報。
