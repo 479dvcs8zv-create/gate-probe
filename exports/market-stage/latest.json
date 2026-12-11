@@ -1,7 +1,7 @@
 {
  "version": "market-stage-v1",
- "generatedAt": "2026-12-11T12:09:23+00:00",
- "asOf": "2026-12-11",
+ "generatedAt": "2026-12-11T17:15:52+00:00",
+ "asOf": "2026-12-12",
  "stage": {
   "tw": {
    "code": 1,
@@ -82,9 +82,9 @@
     "id": "G4",
     "label": "VIX",
     "threshold": "> 25",
-    "value": 20.73,
-    "date": "2026-12-09",
-    "on": false,
+    "value": 26.23,
+    "date": "2026-12-10",
+    "on": true,
     "unit": null
    },
    {
@@ -199,8 +199,8 @@
    },
    {
     "label": "VIX 回到 25 以下，而且前 60 天曾經 ≥ 35",
-    "on": true,
-    "value": "20.73（前 60 天最高 35.89）"
+    "on": false,
+    "value": "26.23（前 60 天最高 35.89）"
    },
    {
     "label": "信用利差 20 天沒有擴大",
@@ -213,7 +213,7 @@
     "value": "+0.04 個百分點"
    }
   ],
-  "met": 2,
+  "met": 1,
   "total": 4,
   "active": false
  },
