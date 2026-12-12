@@ -18,6 +18,8 @@
 
 三、之後的表現
 - 從段最後一天收盤起 20、60 個交易日的還原報酬（含除權息），減掉同段所有股票的平均（等權）。
+- 2026-12-12 修正：外資持股統計、外資買賣超都在段最後一天盤後才公布，改成「段最後一天 t 算訊號、t+1 收盤進場」，
+  之後 20、60 個交易日從 t+1 收盤起算（同第 64～66 輪）。原本的 t 收盤進場只留作對照：設 SAME_DAY_ENTRY=1 才會用。
 - 中間有一天報酬算不出來就不算那檔。
 
 四、事先寫定的判斷（看外資大賣段）
@@ -110,14 +112,16 @@ def main_run(fi_folder, price_folder, hold_folders, out):
     series, _ = load(price_folder)
     px = {code: {r[0]: r[2] for r in rows} for (mkt, code), rows in series.items() if mkt == "twse"}
     idx = {d: i for i, d in enumerate(days)}
+    same_day = os.environ.get("SAME_DAY_ENTRY") == "1"
 
     def fwd(code, e, h):
         s = px.get(code); i = idx[e]
         if not s or e not in s:
             return None
         v = 1.0
-        # 2026-12-05 外部審查（Gemini）後加的穩健性檢查，預設不啟用：外資持股統計在段最後一天盤後才公布，改成隔天收盤才進場。
-        k = 2 if os.environ.get("STRICT_TIMING") == "1" else 1
+        # 外資持股統計在段最後一天 e 盤後才公布，所以預設 e+1 收盤進場（2026-12-12 起，同第 64～66 輪）。
+        # SAME_DAY_ENTRY=1 只用來重現 2026-12-02 原始結果（e 收盤進場）；STRICT_TIMING=1 仍可用，等同預設。
+        k = 1 if same_day else 2
         seg = days[i + k:i + k + h]
         if len(seg) < h:
             return None
@@ -147,7 +151,7 @@ def main_run(fi_folder, price_folder, hold_folders, out):
         if res:
             rows.append({"start": s.isoformat(), "end": e.isoformat(), "foreign_bn": fsum / 1e8, "heavy": heavy, "res": res})
 
-    summary = {"registeredAt": REGISTERED_AT, "windows": len(rows), "results": {}, "checks": {}}
+    summary = {"registeredAt": REGISTERED_AT, "entry": "t_close" if same_day else "t+1_close", "windows": len(rows), "results": {}, "checks": {}}
     ok = []
     for pname, lo, hi in PERIODS:
         for kind in ("heavy", "normal"):
