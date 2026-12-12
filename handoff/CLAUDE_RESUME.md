@@ -9,6 +9,7 @@
 - **選股搜尋器對話**：獨立工作，見 `handoff/STOCK_SCAN_START.md`、`STOCK_SCAN_STATUS.md`。
   - 不要動它的 `gate-probe-stock-scan.yml`、`tools/stock_scan*.py`、`exports/stock-scan/`、它的私人頁面。
   - 它也不動 GPT_NEXT、patches、中繼。
+- **Claude Duet 對話**（12/12 起知道）：回測第 57～66 輪修正、第 72、73 輪趨勢評級；打算把網站主評級改成 A／中性／D 三級（要原始碼，還沒改）。狀態在 `handoff/DUET_STATUS.md`。網站改動要和 v275 排先後，避免互相蓋掉。
 - **GPT**：擁有者授權後部署網站和中繼。排程巡檢目前只讀。
 - **Gemini、Dot**：只當審查者。它們的意見轉給 Claude 查證。
 
