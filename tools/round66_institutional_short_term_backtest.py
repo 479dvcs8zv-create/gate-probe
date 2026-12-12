@@ -113,8 +113,9 @@ def main(price_folder, t86_folder, info_folder, out):
                 continue
             fwd_g = cum(gret, t + 1, t + 1 + h) - cum(mret, t + 1, t + 1 + h)
             g5v = gval[t - 4:t + 1].sum(0); g5f = gflow[t - 4:t + 1].sum(0)
-            # 2026-12-05 外部審查（Gemini）後加的穩健性檢查，預設不啟用：先用訊號當時就知道的資料排名，之後報酬缺值的才在算平均時拿掉（原本排名前就先拿掉）。
-            strict = os.environ.get("STRICT_TIMING") == "1"
+            # 2026-12-12 起預設（2026-12-05 外部審查後先做成選項）：先用訊號當時就知道的資料排名，之後報酬缺值的才在算平均時拿掉（原本排名前就先拿掉）。
+            # ORIGINAL_TIMING=1 只用來重現 2026-12-02 原始結果；STRICT_TIMING=1 仍可用，等同預設。
+            strict = os.environ.get("ORIGINAL_TIMING") != "1"
             okg = (cnt[t - 4:t + 1].min(0) >= 8) & (g5v > 0) & (True if strict else ~np.isnan(fwd_g))
             row = {"t": days[t]}
             gidx = np.where(okg)[0]
