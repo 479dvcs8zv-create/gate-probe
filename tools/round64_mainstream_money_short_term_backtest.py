@@ -130,8 +130,9 @@ def main(price_folder, info_folder, out):
             if ok.sum() < 15:
                 continue
             fwd = cum(gret, t + 1, t + 1 + h) - cum(mret, t + 1, t + 1 + h)
-            # 2026-12-05 外部審查（Gemini）後加的穩健性檢查，預設不啟用：先用訊號當時就知道的資料排名，之後報酬缺值的才在算平均時拿掉（原本排名前就先拿掉）。
-            okf = ok if os.environ.get("STRICT_TIMING") == "1" else ok & ~np.isnan(fwd)
+            # 2026-12-12 起預設（2026-12-05 外部審查後先做成選項）：先用訊號當時就知道的資料排名，之後報酬缺值的才在算平均時拿掉（原本排名前就先拿掉）。
+            # ORIGINAL_TIMING=1 只用來重現 2026-12-02 原始結果；STRICT_TIMING=1 仍可用，等同預設。
+            okf = ok & ~np.isnan(fwd) if os.environ.get("ORIGINAL_TIMING") == "1" else ok
             idx = np.where(okf)[0]
             if len(idx) < 15:
                 continue

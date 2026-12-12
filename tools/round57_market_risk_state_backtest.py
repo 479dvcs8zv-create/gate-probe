@@ -134,14 +134,17 @@ def main(taiex_csv, tri_folders, price_folder, revenue_path, score_csv, out):
         c = [pv[i] < ma60, pv[i] < ma240, v > 25, b < 0.40]
         j = bisect_right(rdates, t) - 1
         state.append({"count": sum(c), "conds": c, "vix": v, "breadth": b, "rev": rev[j][2] if j >= 0 else None})
-    if os.environ.get("STRICT_TIMING") == "1":
-        # 2026-12-05 外部審查（Gemini）後加的穩健性檢查，預設不啟用：第 i 天只用第 i−1 天的狀態
-        # （原本用當天收盤和同一日期的 VIX；美股同日期的 VIX 要台北隔天清晨才知道）。
+    raw_state = state
+    original_timing = os.environ.get("ORIGINAL_TIMING") == "1"
+    if not original_timing:
+        # 2026-12-12 起預設（2026-12-05 外部審查後先做成選項）：第 i 天只用第 i−1 天的狀態，
+        # 不再用第 i−1 天收盤算出的訊號、同一個收盤就調整持股；美股同日期的 VIX 也要台北隔天清晨才知道。
+        # ORIGINAL_TIMING=1 只用來重現 2026-12-02 原始結果；STRICT_TIMING=1 仍可用，等同預設。
         state = [None] + state[:-1]
     tv = [tri[d] for d in days]; n = len(days)
     fwd = [tv[i + H] / tv[i] - 1 if i + H < n else None for i in range(n)]
     dd10 = [min(tv[i + 1:i + H + 1]) / tv[i] - 1 <= -0.10 if i + H < n else None for i in range(n)]
-    summary = {"registeredAt": REGISTERED_AT, "first": days[0].isoformat(), "last": days[-1].isoformat(), "describe": {}, "rules": {}, "checks": {}}
+    summary = {"registeredAt": REGISTERED_AT, "timing": "same_close" if original_timing else "next_day", "first": days[0].isoformat(), "last": days[-1].isoformat(), "describe": {}, "rules": {}, "checks": {}}
     periods = (("2006-2015", D(1900, 1, 1), SPLIT), ("2016-", SPLIT, D(2100, 1, 1)))
     for pname, lo, hi in periods:
         groups = defaultdict(list)
@@ -176,8 +179,8 @@ def main(taiex_csv, tri_folders, price_folder, revenue_path, score_csv, out):
     summary["decision"] = {
         "describe": "insufficient_sample" if any(c.get("result") == "insufficient" for c in dsc) else "discriminates" if all(c["pass"] for c in dsc) else "does_not_discriminate",
         "rule_R3": "supported" if all(c["pass"] for c in summary["checks"]["rule"].values()) else "not_supported"}
-    last = next(i for i in range(n - 1, -1, -1) if state[i] is not None)
-    summary["latest"] = {"date": days[last].isoformat(), **{k: v for k, v in state[last].items() if k != "conds"}, "conds": state[last]["conds"]}
+    last = next(i for i in range(n - 1, -1, -1) if raw_state[i] is not None)   # 目前狀態：最後一天收盤算出的，不位移
+    summary["latest"] = {"date": days[last].isoformat(), **{k: v for k, v in raw_state[last].items() if k != "conds"}, "conds": raw_state[last]["conds"]}
     (out / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     print(json.dumps({"decision": summary["decision"], "checks": summary["checks"], "latest": summary["latest"]}, ensure_ascii=False, default=str))
 

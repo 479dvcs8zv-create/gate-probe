@@ -89,8 +89,9 @@ def main(price_folder, info_folder, out):
             rel5 = cum(gret, t - 5, t) - cum(mret, t - 5, t)
             ok = (cnt[t - 4:t + 1].min(0) >= 8) & (s60 > 0) & ~np.isnan(rel5)
             fwd = cum(gret, t + 1, t + 1 + h) - cum(mret, t + 1, t + 1 + h)
-            # 2026-12-05 外部審查（Gemini）後加的穩健性檢查，預設不啟用：先用訊號當時就知道的資料排名，之後報酬缺值的才在算平均時拿掉（原本排名前就先拿掉）。
-            idx = np.where(ok if os.environ.get("STRICT_TIMING") == "1" else ok & ~np.isnan(fwd))[0]
+            # 2026-12-12 起預設（2026-12-05 外部審查後先做成選項）：先用訊號當時就知道的資料排名，之後報酬缺值的才在算平均時拿掉（原本排名前就先拿掉）。
+            # ORIGINAL_TIMING=1 只用來重現 2026-12-02 原始結果；STRICT_TIMING=1 仍可用，等同預設。
+            idx = np.where(ok & ~np.isnan(fwd) if os.environ.get("ORIGINAL_TIMING") == "1" else ok)[0]
             if len(idx) < 15:
                 continue
             s1 = s5 / np.where(s60 > 0, s60, 1) - 1

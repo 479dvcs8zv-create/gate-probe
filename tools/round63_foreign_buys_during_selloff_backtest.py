@@ -20,7 +20,9 @@
 - 從段最後一天收盤起 20、60 個交易日的還原報酬（含除權息），減掉同段所有股票的平均（等權）。
 - 2026-12-12 修正：外資持股統計、外資買賣超都在段最後一天盤後才公布，改成「段最後一天 t 算訊號、t+1 收盤進場」，
   之後 20、60 個交易日從 t+1 收盤起算（同第 64～66 輪）。原本的 t 收盤進場只留作對照：設 SAME_DAY_ENTRY=1 才會用。
-- 中間有一天報酬算不出來就不算那檔。
+- 原本：中間有一天報酬算不出來就不算那檔。2026-12-12 修正（外部審查問題 2，存活者偏差）：改成和 stock_signal_backtest.py 一樣，
+  算不出報酬的那天（停牌、無法還原）當 0，中途下市就算到最後一個交易日（含下市前的跌幅），不再整檔剔除。
+  原本的剔除寫法只留作對照：設 DROP_MISSING=1 才會用。
 
 四、事先寫定的判斷（看外資大賣段）
 - 主要：60 天「第 5 組 − 第 1 組」。2007–2015、2016– 兩段都「平均 > 0 而且 > 0 的段數 ≥ 60%」→ 支持（外資逆勢買的之後比較強）。
@@ -113,6 +115,7 @@ def main_run(fi_folder, price_folder, hold_folders, out):
     px = {code: {r[0]: r[2] for r in rows} for (mkt, code), rows in series.items() if mkt == "twse"}
     idx = {d: i for i, d in enumerate(days)}
     same_day = os.environ.get("SAME_DAY_ENTRY") == "1"
+    drop_missing = os.environ.get("DROP_MISSING") == "1"
 
     def fwd(code, e, h):
         s = px.get(code); i = idx[e]
@@ -128,7 +131,11 @@ def main_run(fi_folder, price_folder, hold_folders, out):
         for d in seg:
             r = s.get(d)
             if r is None:
-                return None
+                # 2026-12-12 起預設：停牌、無法還原的那天當 0；下市後沒有資料也當 0（＝算到最後一個交易日），不剔除。
+                # DROP_MISSING=1 只用來重現原本「中間缺一天就整檔不算」的結果。
+                if drop_missing:
+                    return None
+                continue
             v *= 1 + r
         return v - 1
 
@@ -151,7 +158,7 @@ def main_run(fi_folder, price_folder, hold_folders, out):
         if res:
             rows.append({"start": s.isoformat(), "end": e.isoformat(), "foreign_bn": fsum / 1e8, "heavy": heavy, "res": res})
 
-    summary = {"registeredAt": REGISTERED_AT, "entry": "t_close" if same_day else "t+1_close", "windows": len(rows), "results": {}, "checks": {}}
+    summary = {"registeredAt": REGISTERED_AT, "entry": "t_close" if same_day else "t+1_close", "missing": "drop" if drop_missing else "keep_to_last_day", "windows": len(rows), "results": {}, "checks": {}}
     ok = []
     for pname, lo, hi in PERIODS:
         for kind in ("heavy", "normal"):
