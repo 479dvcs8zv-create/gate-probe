@@ -13,16 +13,17 @@
 - **GPT**：擁有者授權後部署網站和中繼。排程巡檢目前只讀。
 - **Gemini、Dot**：只當審查者。它們的意見轉給 Claude 查證。
 
-## 二、網站原始碼（不在任何 repo）
+## 二、網站原始碼（私人 repo）
 
-- 正式站是 **v274**。擁有者手上有 `taiwan-master-source-v274.zip`（12/08 由主對話傳給他），SHA-256 `b15542bc7bff0dde6fb7d4c45a95b25593b3d02ac23340f253769094d0b45ec8`。
-- 要改網站時請擁有者附上這個 zip：
-  - 解壓到 `/home/claude/site-src/`，`git init`、commit、打 tag `v274`。
-  - **絕不推到任何公開地方。**
-- 建置 `node build.mjs`；測試 `TZ=UTC npm test`。新測試檔加到 package.json `"test:v235-hotfix"` 清單最後（目前最後是 `tests/v274-site-refresh-button.test.mjs`），v274 是 163/163。
-- patch：`git diff v274 v275 -- . ':(exclude)dist/server/index.js'` → `handoff/patches/v275-<名稱>.patch`。
+- **12/13 起原始碼在私人 repo `479dvcs8zv-create/taiwan-master-site`**（main `35a69b5` = v275，source d223e79）。用 `add_repo` 加進對話（access push）再 clone。不用再請擁有者傳 zip。
+  - 12/13 由擁有者給的 v275 zip 匯入（sha256 `e020765e…`）；重建後首頁、匿名化後台 SHA 都和正式站相同，`TZ=UTC npm test` 164/164（要在 git repo 裡跑，有測試會 `git show HEAD:dist/server/index.js`）。
+  - tag 推不上去（proxy 斷線），版本看 commit 訊息。
+  - Duet 也從這裡讀。改網站前先 pull，彼此排好先後。
+  - **這個 repo 必須保持 Private，網址、project ID 不寫進 gate-probe。**
+- 建置 `node build.mjs`；測試 `TZ=UTC npm test`。新測試檔加到 package.json `"test:v235-hotfix"` 清單最後（v275 起最後是 `tests/v275-ma-tolerance.test.mjs`），v275 是 164/164。
+- 交給 GPT 部署：在私人 repo 開分支、commit，GPT 從私人 repo 拿；或照舊做 patch（`git diff <基線> <新版> -- . ':(exclude)dist/server/index.js'`）。
   - GPT_NEXT 裡要寫：patch SHA、`dist/index.html` SHA、匿名化後台 SHA（`dist/server/index.js` 裡的 project_id 換成 `REDACTED_PROJECT_ID` 再算）、測試數。
-- 重播：在新資料夾解開 v274 zip → 套 patch → 建置 → 和工作目錄逐檔 `cmp` → 跑完整測試。
+- 重播：在新資料夾 clone 私人 repo 基線 → 套 patch → 建置 → 和工作目錄逐檔 `cmp` → 跑完整測試。
 - 版面鎖：一個測試會算 `<script>` 前那段 HTML 的雜湊。新 CSS 放 `SIMPLE_VIEW_CSS` 區塊；JS 從 `worker/panel-display.js` 依標記內嵌到 `dist/index.html`。
 - 主要檔案：
   - `worker/macro.js`：路由、全市場掃描、全站更新、目前階段、資金流向。
