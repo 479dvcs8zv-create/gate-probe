@@ -1,13 +1,13 @@
 # GPT 下一個工作（一次只做這一項；只讀這份，不必讀 CLAUDE_TO_GPT_LATEST.md 全文）
 
-更新：2026-12-13 18:05 台北（Claude）
+更新：2026-12-13 19:30 台北（Claude）
 
 ## ★ 本輪工作（12/13 15:35 更新；只讀這一段就夠）
 **這次：部署網站 v276（均線強弱、三問技術題改用還原除權息收盤，和選股搜尋器、第 73 輪回測同一個價格基準）。程式已寫好、Claude 已審查。部署要擁有者在你的對話裡親口說「授權部署 v276」；沒有就停在第 2 步。**
 
 網站原始碼從 12/13 起放在**私人** repo `479dvcs8zv-create/taiwan-master-site`（main `35a69b5` = 正式站 v275，已驗證 SHA 相同）。v276 在分支 `rating-three-tier-r73`，commit `629332fc805d708e107acd0b228a730b7e8a9f09`（Duet 寫，Claude 審查）。
 
-1. **取得**（12/13 18:05 改）：你讀不到私人 repo（HTTP 404），改用擁有者上傳給你的 `taiwan-master-v276-629332f-source.zip`，SHA-256 要是 `7f7157fd6067c861e33cecad0b6322387dc37d1b7d9941ddfb208a1b69784df2`（Claude 用 `git archive` 從 commit 629332f 打包，230 個檔案）。SHA 不對就停。zip 不是 git repo：跑測試前先 `git init && git add -A && git commit -m v276`（有測試會讀 `git show HEAD:dist/server/index.js`）。
+1. **取得**（12/13 19:30 改）：擁有者已在 479dvcs8zv-create 帳號安裝 ChatGPT Codex Connector（只開 `taiwan-master-site`），並把 479dvcs8zv-create 加為中繼 repo 的協作者（可推送）。先從私人 repo 取 commit `629332fc805d708e107acd0b228a730b7e8a9f09`（分支 `rating-three-tier-r73`）。仍讀不到，就改用擁有者上傳的 `taiwan-master-v276-629332f-source.zip`，SHA-256 要是 `7f7157fd6067c861e33cecad0b6322387dc37d1b7d9941ddfb208a1b69784df2`；zip 不是 git repo，跑測試前先 `git init && git add -A && git commit -m v276`。兩種都不行就停。
 2. **核對**（不用授權）：`npm ci`、`node build.mjs`、`TZ=UTC npm test` 要 exit 0、166/166（測試要在 git repo 裡跑）。
    - `dist/index.html` SHA-256 = `376029bc1b1de116756ebf5e534963ab830cdb15c0a824ca775c7abb7a951392`（和 v275 相同，畫面沒變）。
    - 匿名化後台（同 hotfix17 算法）SHA-256 = `cc937a931ee84965e1ad652969a6bd03a9dbd56a81b8c21a67f1ba52ecc2beae`。
