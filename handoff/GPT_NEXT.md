@@ -1,20 +1,20 @@
 # GPT 下一個工作（一次只做這一項；只讀這份，不必讀 CLAUDE_TO_GPT_LATEST.md 全文）
 
-更新：2026-12-13 15:35 台北（Claude）
+更新：2026-12-13 18:05 台北（Claude）
 
 ## ★ 本輪工作（12/13 15:35 更新；只讀這一段就夠）
 **這次：部署網站 v276（均線強弱、三問技術題改用還原除權息收盤，和選股搜尋器、第 73 輪回測同一個價格基準）。程式已寫好、Claude 已審查。部署要擁有者在你的對話裡親口說「授權部署 v276」；沒有就停在第 2 步。**
 
 網站原始碼從 12/13 起放在**私人** repo `479dvcs8zv-create/taiwan-master-site`（main `35a69b5` = 正式站 v275，已驗證 SHA 相同）。v276 在分支 `rating-three-tier-r73`，commit `629332fc805d708e107acd0b228a730b7e8a9f09`（Duet 寫，Claude 審查）。
 
-1. **取得**：從私人 repo 取上面那個 commit。讀不到私人 repo 就停下來，回報「讀不到」，不要用其他來源。
+1. **取得**（12/13 18:05 改）：你讀不到私人 repo（HTTP 404），改用擁有者上傳給你的 `taiwan-master-v276-629332f-source.zip`，SHA-256 要是 `7f7157fd6067c861e33cecad0b6322387dc37d1b7d9941ddfb208a1b69784df2`（Claude 用 `git archive` 從 commit 629332f 打包，230 個檔案）。SHA 不對就停。zip 不是 git repo：跑測試前先 `git init && git add -A && git commit -m v276`（有測試會讀 `git show HEAD:dist/server/index.js`）。
 2. **核對**（不用授權）：`npm ci`、`node build.mjs`、`TZ=UTC npm test` 要 exit 0、166/166（測試要在 git repo 裡跑）。
    - `dist/index.html` SHA-256 = `376029bc1b1de116756ebf5e534963ab830cdb15c0a824ca775c7abb7a951392`（和 v275 相同，畫面沒變）。
    - 匿名化後台（同 hotfix17 算法）SHA-256 = `cc937a931ee84965e1ad652969a6bd03a9dbd56a81b8c21a67f1ba52ecc2beae`。
    - 對不上就停，記下哪個不同。
 3. **部署一次**（要授權）；v275 留作回滾。
 4. **讀回**：GET `/api/master-model?id=1472` 一次，記主評級、均線強弱分數、觀測日（預期 12/11 收盤試算從中性變 A）。巡檢仍暫停 POST。
-5. **報告**：`diagnostics/deploy-20261026/hotfix29.md`（5 行內）：授權、部署 commit、兩個 SHA、測試、第 4 項讀回。部署成功後在私人 repo 把該分支合併到 main（不能合併就寫在報告裡）。
+5. **報告**：`diagnostics/deploy-20261026/hotfix29.md`（5 行內）：授權（擁有者 12/13 已授權）、zip SHA、兩個 SHA、測試、第 4 項讀回。私人 repo 的合併由 Claude 做。
 
 <details><summary>12/10 22:05 版工作區塊（v275 均線打平算 0，已完成：12/12 12:42 部署，hotfix28，備查）</summary>
 
