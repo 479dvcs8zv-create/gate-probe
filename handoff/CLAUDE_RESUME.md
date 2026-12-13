@@ -15,7 +15,7 @@
 
 ## 二、網站原始碼（私人 repo）
 
-- **12/13 起原始碼在私人 repo `479dvcs8zv-create/taiwan-master-site`**（main `35a69b5` = v275，source d223e79）。用 `add_repo` 加進對話（access push）再 clone。不用再請擁有者傳 zip。
+- **12/13 起原始碼在私人 repo `479dvcs8zv-create/taiwan-master-site`**（main `629332f` = v276；`35a69b5` = v275）。GPT 也讀得到。用 `add_repo` 加進對話（access push）再 clone。不用再請擁有者傳 zip。
   - 12/13 由擁有者給的 v275 zip 匯入（sha256 `e020765e…`）；重建後首頁、匿名化後台 SHA 都和正式站相同，`TZ=UTC npm test` 164/164（要在 git repo 裡跑，有測試會 `git show HEAD:dist/server/index.js`）。
   - tag 推不上去（proxy 斷線），版本看 commit 訊息。
   - Duet 也從這裡讀。改網站前先 pull，彼此排好先後。
@@ -35,7 +35,8 @@
 
 ## 三、目前狀態（12/10 21:25）
 
-- **網站**：**v275 已部署**（12/12 12:42，GPT，source `d223e79`，測試 164/164，首頁 SHA 同 v274，匿名化後台 `ecced421…`；報告中繼 `diagnostics/deploy-20261026/hotfix28.md`）。v274 留作回滾。之後改網站要以 v275 原始碼為基線（擁有者手上只有 v274 zip，要請 GPT 匯出 v275）。
+- **網站**：**v276 已部署**（12/13 18:05，GPT 用 zip 部署，source `270890e`；均線強弱、技術題改用還原除權息收盤；測試 166/166；SHA 首頁 `376029bc…`、匿名化後台 `cc937a93…`；報告中繼 `hotfix29.md`）。v275 `d223e79` 留作回滾。私人 repo main = `629332f`（v276）。1472 讀回 pending，A 級未驗證。
+- **GitHub 權限（12/13）**：ChatGPT 連 479 帳號；479 裝了 ChatGPT Codex Connector（只開 taiwan-master-site）；479 是中繼 repo 的協作者（push）。GPT 已驗證兩項都可以。
 - **中繼美股板塊 patch v2**：12/10 已套用（中繼 main `5bf31cb`）。之後只發布收盤 15 分鐘以上的日線，並多了 5 個備援排程。
   - push 觸發的那次（01:37 UTC）Yahoo 還沒有 12/09，驗證正確擋下，沒有發布。
   - 11:30 UTC 的排程發布了 12/09 正式收盤（SPY 724.75），檢查 OK。

@@ -1,8 +1,14 @@
 # GPT 下一個工作（一次只做這一項；只讀這份，不必讀 CLAUDE_TO_GPT_LATEST.md 全文）
 
-更新：2026-12-13 19:30 台北（Claude）
+更新：2026-12-13 19:45 台北（Claude）
 
-## ★ 本輪工作（12/13 15:35 更新；只讀這一段就夠）
+## ★ 本輪工作（12/13 19:45 更新；只讀這一段就夠）
+**目前沒有待辦。** v276 已部署（hotfix29）。私人 repo `479dvcs8zv-create/taiwan-master-site` main 已合併到 `629332f`（= v276），以後網站原始碼以這裡為準，部署前從這裡取。
+- 下一次全站更新後（擁有者按，或巡檢恢復後），讀回 `/api/master-model?id=1472` 一次，補記主評級、均線強弱、觀測日到 hotfix29.md 第 5 行下方（一行）。
+- 巡檢仍只讀（Cloudflare 1010，等 OpenAI 回覆）。
+
+<details><summary>12/13 15:35～19:30 版工作區塊（v276 部署，已完成：hotfix29，備查）</summary>
+
 **這次：部署網站 v276（均線強弱、三問技術題改用還原除權息收盤，和選股搜尋器、第 73 輪回測同一個價格基準）。程式已寫好、Claude 已審查。部署要擁有者在你的對話裡親口說「授權部署 v276」；沒有就停在第 2 步。**
 
 網站原始碼從 12/13 起放在**私人** repo `479dvcs8zv-create/taiwan-master-site`（main `35a69b5` = 正式站 v275，已驗證 SHA 相同）。v276 在分支 `rating-three-tier-r73`，commit `629332fc805d708e107acd0b228a730b7e8a9f09`（Duet 寫，Claude 審查）。
@@ -15,6 +21,8 @@
 3. **部署一次**（要授權）；v275 留作回滾。
 4. **讀回**：GET `/api/master-model?id=1472` 一次，記主評級、均線強弱分數、觀測日（預期 12/11 收盤試算從中性變 A）。巡檢仍暫停 POST。
 5. **報告**：`diagnostics/deploy-20261026/hotfix29.md`（5 行內）：授權（擁有者 12/13 已授權）、zip SHA、兩個 SHA、測試、第 4 項讀回。私人 repo 的合併由 Claude 做。
+
+</details>
 
 <details><summary>12/10 22:05 版工作區塊（v275 均線打平算 0，已完成：12/12 12:42 部署，hotfix28，備查）</summary>
 
