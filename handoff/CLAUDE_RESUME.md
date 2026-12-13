@@ -38,6 +38,7 @@
 - **網站**：**v276 已部署**（12/13 18:05，GPT 用 zip 部署，source `270890e`；均線強弱、技術題改用還原除權息收盤；測試 166/166；SHA 首頁 `376029bc…`、匿名化後台 `cc937a93…`；報告中繼 `hotfix29.md`）。v275 `d223e79` 留作回滾。私人 repo main = `629332f`（v276）。1472 讀回 pending，A 級未驗證。
 - **第 74 輪（12/13）**：台積電跌破 200 日線、外資大賣台積電：阮慕驊、永豐金的數字都能重現，但都不值得用（`results/backtests/round74/`）。網站不改。
 - **Gemini 流程（12/13 起）**：Gemini 找資料 → 自己存到擁有者的 Google Drive → Claude 用 Drive 連接器讀（`list_recent_files`）。Gemini 只能讀公開 GitHub，不能寫。
+- **聯準會利率＋標普預估 EPS 資料（12/13）**：workflow `gate-probe-fed-eps`，資料在 `results/backtest-data/fed-eps-49112096555/`。EFFR＋目標區間 2005-01～2026-12-10（5,512 天、55 次目標變動）；標普 500 收盤 2005～2026-12-11；FactSet 週報未來 12 個月本益比 2016-12～2026-12-11（433 份，426 份讀到本益比；2016-12 以前舊網址抓不到）。預估 EPS＝報告前一交易日收盤 ÷ 本益比，和 Gemini 找到的 3 個 FactSet 原值差 0.1% 左右。還沒回測。
 - **GitHub 權限（12/13）**：ChatGPT 連 479 帳號；479 裝了 ChatGPT Codex Connector（只開 taiwan-master-site）；479 是中繼 repo 的協作者（push）。GPT 已驗證兩項都可以。
 - **中繼美股板塊 patch v2**：12/10 已套用（中繼 main `5bf31cb`）。之後只發布收盤 15 分鐘以上的日線，並多了 5 個備援排程。
   - push 觸發的那次（01:37 UTC）Yahoo 還沒有 12/09，驗證正確擋下，沒有發布。
