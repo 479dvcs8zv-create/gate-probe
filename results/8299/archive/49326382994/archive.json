@@ -1,0 +1,123 @@
+{
+  "archive_version": "4.32-archive",
+  "co_id": "8299",
+  "adr": null,
+  "typek": "otc",
+  "base_url": "https://web.archive.org",
+  "started_at": "2026-12-14T15:59:21.983859+00:00",
+  "targets": [
+    {
+      "id": "tradingview_tw_forecast",
+      "vendor": "TradingView",
+      "unit": "新台幣（頁面標示 TWD；GAAP／調整後未寫）",
+      "url": "https://tw.tradingview.com/symbols/TPEX-8299/forecast-actuals-and-estimates/",
+      "save": {
+        "attempt": 2,
+        "sent_at": "2026-12-14T16:01:39.844979+00:00",
+        "http_status": 302,
+        "error": null,
+        "headers": {
+          "location": "https://web.archive.org/web/20261214155954/https://tw.tradingview.com/symbols/TPEX-8299/financials-estimates/"
+        },
+        "cdx_file": "cdx/tradingview_tw_forecast_2.json",
+        "cdx_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+      },
+      "capture": null,
+      "status": "NOT_IN_INDEX_YET",
+      "save_attempts": [
+        {
+          "attempt": 1,
+          "sent_at": "2026-12-14T15:59:21.983874+00:00",
+          "http_status": 302,
+          "error": null,
+          "headers": {
+            "location": "https://web.archive.org/web/20261214155954/https://tw.tradingview.com/symbols/TPEX-8299/financials-estimates/"
+          },
+          "cdx_error": "URLError: [Errno 111] Connection refused"
+        },
+        {
+          "attempt": 2,
+          "sent_at": "2026-12-14T16:01:39.844979+00:00",
+          "http_status": 302,
+          "error": null,
+          "headers": {
+            "location": "https://web.archive.org/web/20261214155954/https://tw.tradingview.com/symbols/TPEX-8299/financials-estimates/"
+          },
+          "cdx_file": "cdx/tradingview_tw_forecast_2.json",
+          "cdx_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        }
+      ],
+      "capture_timestamp_from_headers": "20261214155954"
+    },
+    {
+      "id": "yahoo_tw_analysis",
+      "vendor": "Yahoo Finance",
+      "unit": "新台幣／股",
+      "url": "https://finance.yahoo.com/quote/8299.TWO/analysis/",
+      "save": {
+        "attempt": 2,
+        "sent_at": "2026-12-14T16:04:21.617796+00:00",
+        "http_status": 302,
+        "error": null,
+        "headers": {
+          "location": "https://web.archive.org/web/20261214160425/https://finance.yahoo.com/quote/8299.TWO/analysis/"
+        },
+        "cdx_file": "cdx/yahoo_tw_analysis_2.json",
+        "cdx_sha256": "40b9dce25c9f9c3263afd0f00b9c3b5029a442949c8b00a82bcc7fab88231d9e",
+        "found_in_index": "20261214160425"
+      },
+      "capture": {
+        "timestamp": "20261214160425",
+        "captured_at_tpe": "2026-12-15T00:04:25+08:00",
+        "archive_url": "https://web.archive.org/web/20261214160425/https://finance.yahoo.com/quote/8299.TWO/analysis/",
+        "cdx_digest": "DK7EDXTKHR5SBEQAKJEUQC4D2VZFJG4N",
+        "digest_matched": true,
+        "file": "captures/yahoo_tw_analysis_20261214160425.bin",
+        "sha256": "3cc46654d02a9cabb0a5552940ce56c3b57d59c5140562bc1b729dfcfb394578",
+        "length": 198978,
+        "content_type": "text/html; charset=utf-8",
+        "content_encoding": "gzip",
+        "sent_ts": "20261214160421",
+        "decoded_length": 1027216,
+        "decoded_sha256": "bd37b46573229dffda742ef7c03533ce26f5af5985320ed883138e4adea25428",
+        "payload_compression": "gzip"
+      },
+      "status": "ARCHIVED",
+      "save_attempts": [
+        {
+          "attempt": 1,
+          "sent_at": "2026-12-14T16:02:12.281597+00:00",
+          "http_status": null,
+          "error": "URLError: [Errno 111] Connection refused",
+          "headers": {},
+          "cdx_error": "URLError: [Errno 111] Connection refused"
+        },
+        {
+          "attempt": 2,
+          "sent_at": "2026-12-14T16:04:21.617796+00:00",
+          "http_status": 302,
+          "error": null,
+          "headers": {
+            "location": "https://web.archive.org/web/20261214160425/https://finance.yahoo.com/quote/8299.TWO/analysis/"
+          },
+          "cdx_file": "cdx/yahoo_tw_analysis_2.json",
+          "cdx_sha256": "40b9dce25c9f9c3263afd0f00b9c3b5029a442949c8b00a82bcc7fab88231d9e",
+          "found_in_index": "20261214160425"
+        }
+      ]
+    }
+  ],
+  "notes": [],
+  "skipped": [],
+  "order_basis": [
+    {
+      "id": "tradingview_tw_forecast",
+      "last_archived": "20261019093347"
+    },
+    {
+      "id": "yahoo_tw_analysis",
+      "last_archived": "20261130101718"
+    }
+  ],
+  "finished_at": "2026-12-14T16:05:14.725928+00:00"
+}
