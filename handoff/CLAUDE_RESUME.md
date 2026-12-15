@@ -41,6 +41,7 @@
 - **聯準會利率＋標普預估 EPS 資料（12/13）**：workflow `gate-probe-fed-eps`，資料在 `results/backtest-data/fed-eps-49112096555/`。EFFR＋目標區間 2005-01～2026-12-10（5,512 天、55 次目標變動）；標普 500 收盤 2005～2026-12-11；FactSet 週報未來 12 個月本益比 2016-12～2026-12-11（433 份，426 份讀到本益比；2016-12 以前舊網址抓不到）。預估 EPS＝報告前一交易日收盤 ÷ 本益比，和 Gemini 找到的 3 個 FactSet 原值差 0.1% 左右。還沒回測。
 - **第 75 輪（12/14）**：聯準會升息期、標普預估 EPS 下修：次數太少，不下結論；EPS 下修常在股價低點附近（`results/backtests/round75/`）。13 週比較的寫法有缺陷（FactSet 缺週），事後補做另列。網站不改。
 - **12/15 健康檢查後的修正**：GPT 報告 `site-health-20261215.md`。(1) 中繼信用統計停在 12/03（排程延後到 23:59 後）、(2) US Sector History 排程 12/13 起整個沒跑、(3) 網站掃描歷史讀回 0 天。修正：中繼 patch `handoff/patches/relay-credit-sector-fallback.patch`；網站 v277 在私人 repo 分支 `v277-scanner-read`（1be935e，169/169）。都寫在 GPT_NEXT，等 GPT 套用、擁有者授權部署 v277。**12/15 22:00 起 Claude 能直接推中繼、啟動排程**（wcr 帳號裝了 Claude GitHub app，只開 macro-relay-service；clone 在 /home/claude/macro-relay-service）。中繼修正已推（91b7656），美股板塊到 12/14。
+- **Claude 的 GitHub 身分（12/15 22:27）**：裝 wcr 的 Claude app 後，Claude 改用 wcr 帳號身分；wcr 已是 gate-probe、taiwan-master-site 的協作者（push）。中繼、gate-probe、私人 repo 三個都能推。GPT（ChatGPT 連 479）不受影響。
 - **GitHub 權限（12/13）**：ChatGPT 連 479 帳號；479 裝了 ChatGPT Codex Connector（只開 taiwan-master-site）；479 是中繼 repo 的協作者（push）。GPT 已驗證兩項都可以。
 - **中繼美股板塊 patch v2**：12/10 已套用（中繼 main `5bf31cb`）。之後只發布收盤 15 分鐘以上的日線，並多了 5 個備援排程。
   - push 觸發的那次（01:37 UTC）Yahoo 還沒有 12/09，驗證正確擋下，沒有發布。
