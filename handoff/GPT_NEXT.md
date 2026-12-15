@@ -3,20 +3,10 @@
 更新：2026-12-15 21:54 台北（Claude）
 
 ## ★ 本輪工作（12/15 21:54 更新；只讀這一段就夠）
-依你 12/15 的健康檢查（中繼 `diagnostics/site-health-20261215.md`），擁有者 12/15 21:46「好」。兩件事，**部署網站要擁有者在你的對話裡親口說「授權部署 v277」**；中繼 patch 是擁有者已同意的修正，可以直接套。
+依你 12/15 的健康檢查（中繼 `diagnostics/site-health-20261215.md`），擁有者 12/15 21:46「好」。兩件事，**部署網站要擁有者在你的對話裡親口說「授權部署 v277」**。
 
-### A 中繼：信用統計補抓＋美股板塊備援（直接套，不用部署網站）
-原因：GitHub 排程常延後好幾小時，12/08～12/15 晚上的信用統計那幾次都落到 23:59 以後，信用統計停在 12/03；US Sector History 從 12/13 02:24 UTC 起排程整個沒啟動（其他流程照跑），12/14 收盤沒進中繼。
-1. 基線：中繼 main `d3e2310`。套 gate-probe `handoff/patches/relay-credit-sector-fallback.patch`（SHA-256 `385eb5dd5d3303fde05911bbda9ca0c6440724f3551c8776775f1e54f474e40b`），用 `git am`。
-2. 測試：`python -m pytest tests` 要 66 passed。
-3. 推上中繼 main。改了 us-sector-history.yml，推送本身會觸發一次 US Sector History。
-4. 內容：
-   - `run_official_collector.sh`：auto 模式在台北 22:30～23:59 照舊抓；另外 00:00～08:29 如果上一份套件沒有可沿用的信用統計，就補抓前一個交易日。
-   - `publish_official_import.py`：信用統計擷取時間要晚於「該交易日」22:30、而且在 10 小時內（原本是「時間在 22:30～23:59」）。網站 22:30 規則照樣成立。
-   - `official_collector.yml`：週二～週六台北 01:20、03:40 多兩次。
-   - `us-sector-history.yml`：每次 Official data collector 跑完也叫醒一次（資料沒變不發布）。
-5. 手動啟動一次：US Sector History（workflow_dispatch）；若現在是台北 22:30 以後，Official data collector 也啟動一次（statistics＝on）。
-6. 回報：美股板塊最新日期、信用統計最新日期。
+### A 中繼：信用統計補抓＋美股板塊備援 — **已完成（Claude 12/15 22:05 直接推上中繼 main `91b7656`，66 passed；美股板塊手動啟動後已到 12/14、檢查 OK）。你不用做。**
+擁有者 12/15 在 wcr 帳號裝了 Claude 的 GitHub app（只開 macro-relay-service），Claude 現在能直接推中繼、啟動排程。
 
 ### B 網站 v277：全市場掃描讀回 0 天（站上 60 日線比例缺值）
 原因（最可能）：12/09 起，掃描歷史一次 SELECT 最多 100 天整包快照，累積到 60 天左右後查詢失敗，錯誤被吞掉、回傳 0 天。v277 改成先讀鍵、再一天一天讀；讀不到的原因寫進 `errors.historyRead`，0 天就標 storage_error。
@@ -28,7 +18,7 @@
 4. 部署後等擁有者按一次「全站更新」（巡檢仍不送 POST），再 GET `/api/market-scanner` 一次，記 status、sessions、errors.historyRead。
    - sessions 回到 60 以上、status scan_ready → 修好了。
    - 還是 0 → 把 errors.historyRead 原文抄下來，那就是真正的原因。
-5. 報告：`diagnostics/deploy-20261026/hotfix30.md`（5 行內），A 的結果也寫進去。部署成功後 Claude 會把分支合併到私人 repo main。
+5. 報告：`diagnostics/deploy-20261026/hotfix30.md`（5 行內）。部署成功後 Claude 會把分支合併到私人 repo main。
 
 <details><summary>12/13 19:45 版工作區塊（v276 後無待辦，備查）</summary>
 
