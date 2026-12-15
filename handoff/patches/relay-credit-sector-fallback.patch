@@ -1,0 +1,217 @@
+From 7e145161e47d9f93ea61f47762e0ac44772bc294 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 15 Dec 2026 21:48:52 +0800
+Subject: [PATCH] Credit statistics morning catch-up and US sector workflow_run
+ fallback
+
+Owner 2026-12-15 21:46: GitHub schedule delays pushed every evening credit run past 23:59 (stats stuck at 12/03);
+US Sector History schedules skipped entirely since 12/13 02:24 UTC.
+- run_official_collector.sh: auto mode also captures 00:00-08:29 Taipei when the previous bundle has nothing to carry.
+- publish_official_import.py: capture must be >= session date 22:30 and < +10h (was: time of day 22:30-23:59).
+- official_collector.yml: two extra weekday runs 01:20/03:40 Taipei.
+- us-sector-history.yml: also triggered after each official collector run (unchanged rows are not published).
+Tests: python -m pytest tests -> 66 passed.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .github/workflows/official_collector.yml |  6 +++-
+ .github/workflows/us-sector-history.yml  |  5 ++++
+ scripts/publish_official_import.py       | 14 +++++++--
+ scripts/run_official_collector.sh        | 15 ++++++++--
+ tests/test_official_import.py            | 36 +++++++++++++++---------
+ 5 files changed, 57 insertions(+), 19 deletions(-)
+
+diff --git a/.github/workflows/official_collector.yml b/.github/workflows/official_collector.yml
+index 76827c9..3be308c 100644
+--- a/.github/workflows/official_collector.yml
++++ b/.github/workflows/official_collector.yml
+@@ -8,7 +8,7 @@ on:
+         description: 'Trading sessions to (re)collect'
+         default: '5'
+       statistics:
+-        description: 'Credit statistics: auto (collect only 22:30-23:59 Taipei, else carry the last night capture), on, off'
++        description: 'Credit statistics: auto (collect 22:30-23:59 Taipei; 00:00-08:29 only if nothing to carry; else carry the last night capture), on, off'
+         default: 'auto'
+       publish:
+         description: 'Push the bundle to the official-import branch (false = dry run)'
+@@ -27,6 +27,10 @@ on:
+     - cron: '40 14 * * 1-5'
+     - cron: '10 15 * * 1-5'
+     - cron: '35 15 * * 1-5'
++    # 台北 01:20、03:40（週二至週六；擁有者 2026-12-15 21:46「好」）：上面三次常延後到 23:59 以後（12/08～12/15 信用統計停在 12/03），
++    # 08:30 前如果上一份套件沒有可沿用的信用統計，就補抓前一個交易日（見 run_official_collector.sh）。
++    - cron: '20 17 * * 1-5'
++    - cron: '40 19 * * 1-5'
+ permissions:
+   contents: write
+ concurrency:
+diff --git a/.github/workflows/us-sector-history.yml b/.github/workflows/us-sector-history.yml
+index f23bf65..6944871 100644
+--- a/.github/workflows/us-sector-history.yml
++++ b/.github/workflows/us-sector-history.yml
+@@ -8,6 +8,11 @@ on:
+       - '.github/workflows/us-sector-history.yml'
+       - 'scripts/check_us_sector_public_feed.mjs'
+   workflow_dispatch:
++  # 第二層備援（擁有者 2026-12-15 21:46「好」）：GitHub 從 12/13 02:24 UTC 起整個跳過本流程的排程（其他流程照跑），
++  # 12/14 收盤一直沒進中繼。官方資料收集每天跑 8～10 次，每次跑完順便叫醒本流程；資料沒變就不發布（UNCHANGED）。
++  workflow_run:
++    workflows: ['Official data collector (site import bundle)']
++    types: [completed]
+   schedule:
+     - cron: '35 23 * * 1-5'
+     # Retry after a late-finalized Yahoo bar; publishes only when rows actually change.
+diff --git a/scripts/publish_official_import.py b/scripts/publish_official_import.py
+index 000c38d..0977238 100644
+--- a/scripts/publish_official_import.py
++++ b/scripts/publish_official_import.py
+@@ -36,6 +36,7 @@ MAX_PART_BYTES = 3_900_000
+ TPE = dt.timezone(dt.timedelta(hours=8))
+ CREDIT_CAPTURE_FROM = (22, 30)  # 網站 taiwanCreditCaptureAllowed：台北時間 22:30 起才抓信用統計
+ CARRY_MAX_HOURS = 30
++CREDIT_LATEST_HOURS = 10  # 交易日 22:30 起 10 小時內（到隔天 08:30）擷取的才發布，和 run_official_collector.sh 的補抓時段一致
+ STATUS_FILES = [
+     "collection-status.json",
+     "macro-collection-status.json",
+@@ -56,12 +57,21 @@ def credit_captured_at(data):
+ 
+ 
+ def credit_capture_problem(data):
++    """擷取時間要晚於「該交易日」台北 22:30（網站規則：22:30 前不重抓）。
++    擁有者 2026-12-15 21:46「好」：隔天 08:30 前補抓的前一交易日也算（擷取時間仍晚於該交易日 22:30）。"""
+     captured = credit_captured_at(data)
+     if not captured:
+         return "信用統計沒有可辨識的擷取時間（需含時區）"
+     local = captured.astimezone(TPE)
+-    if (local.hour, local.minute) < CREDIT_CAPTURE_FROM:
+-        return f"信用統計擷取於台北 {local:%m/%d %H:%M}，早於 22:30（網站規則：22:30 前不重抓信用統計，保留原觀測日及原核對時間）"
++    try:
++        session = dt.date.fromisoformat(str(data["marketStatistics"]["date"]))
++    except (KeyError, TypeError, ValueError):
++        return "信用統計沒有可辨識的交易日"
++    start = dt.datetime.combine(session, dt.time(*CREDIT_CAPTURE_FROM), TPE)
++    if local < start:
++        return f"信用統計擷取於台北 {local:%m/%d %H:%M}，早於該交易日 {session:%m/%d} 22:30（網站規則：22:30 前不重抓信用統計，保留原觀測日及原核對時間）"
++    if local >= start + dt.timedelta(hours=CREDIT_LATEST_HOURS):
++        return f"信用統計擷取於台北 {local:%m/%d %H:%M}，晚於該交易日 {session:%m/%d} 22:30 後 {CREDIT_LATEST_HOURS} 小時（下一個交易日已經有新資料）"
+     return None
+ 
+ 
+diff --git a/scripts/run_official_collector.sh b/scripts/run_official_collector.sh
+index 84d5d26..7839b4d 100755
+--- a/scripts/run_official_collector.sh
++++ b/scripts/run_official_collector.sh
+@@ -1,21 +1,30 @@
+ #!/usr/bin/env bash
+ # 在 GitHub 上跑網站的官方資料收集程式（vendor/site-collector，與網站 v258 相同），整理成匯入套件。
+ # 用法：scripts/run_official_collector.sh <工作資料夾> [交易日數，預設 5] [信用統計 auto|on|off，預設 auto]
+-# auto：只在台北 22:30～23:59 收信用統計（和網站規則相同：22:30 前不重抓，保留原觀測日及原核對時間）；
++# auto：台北 22:30～23:59 收信用統計（和網站規則相同：22:30 前不重抓，保留原觀測日及原核對時間）；
+ #       其他時間略過，改沿用上一份套件裡的夜間信用統計（原檔不改，30 小時內；publish_official_import.py 再核對一次）。
++#       補抓（擁有者 2026-12-15 21:46「好」）：GitHub 排程常延後好幾小時，12/08～12/15 晚上那幾次都落到 23:59 以後，
++#       信用統計停在 12/03。台北 00:00～08:29 如果「上一份套件沒有可沿用的信用統計」，就補抓一次（抓到的是前一個交易日，
++#       擷取時間晚於該交易日 22:30，網站規則照樣成立）；有可沿用的就不重抓。
+ # 不需要任何金鑰、不連網站；推送由工作流程另外做。結束碼＝套件是否有內容（publish_official_import.py）。
+ set -uo pipefail
+ work="$1"; sessions="${2:-5}"; stats="${3:-auto}"
+ src="$work/collected"; out="$work/bundle"; mkdir -p "$src"
+ hm=$((10#$(TZ=Asia/Taipei date +%H%M))); hour=$((hm / 100))
+-skip=""
+-if [ "$stats" = off ] || { [ "$stats" = auto ] && [ "$hm" -lt 2230 ]; }; then skip="--skip-statistics"; fi
+ previous="$work/previous-statistics.json"; rm -f "$previous"
+ if git fetch -q --depth 1 origin official-import 2>/dev/null && git show FETCH_HEAD:statistics.json > "$previous" 2>/dev/null; then
+   echo "上一份套件有信用統計（這次沒有新的夜間信用統計時沿用）"
+ else
+   rm -f "$previous"; echo "上一份套件沒有信用統計"
+ fi
++carry_ok() {
++  [ -s "$previous" ] && python -c "import sys,datetime as dt;sys.path.insert(0,'scripts');import publish_official_import as p;raw,_=p.carry_statistics(sys.argv[1],dt.datetime.now(p.TPE));sys.exit(0 if raw else 1)" "$previous"
++}
++skip=""
++if [ "$stats" = off ]; then skip="--skip-statistics"
++elif [ "$stats" = auto ] && [ "$hm" -lt 2230 ]; then
++  if [ "$hm" -lt 830 ] && ! carry_ok; then echo "補抓：上一份沒有可沿用的信用統計，台北 08:30 前補抓前一個交易日"; else skip="--skip-statistics"; fi
++fi
+ if [ "$hour" -lt 12 ]; then window=morning; elif [ "$hour" -lt 21 ]; then window=afternoon; else window=night; fi
+ echo "台北 ${hour} 時｜${window}｜交易日 ${sessions}｜${skip:-含信用統計}"
+ python vendor/site-collector/scripts/collect-official-data.py --output "$src" --sessions "$sessions" $skip > "$work/official.log" 2>&1; official=$?
+diff --git a/tests/test_official_import.py b/tests/test_official_import.py
+index 8e31d3b..eea66de 100644
+--- a/tests/test_official_import.py
++++ b/tests/test_official_import.py
+@@ -125,16 +125,19 @@ class CreditCaptureWindowTests(unittest.TestCase):
+     def tearDown(self):
+         self.tmp.cleanup()
+ 
+-    def test_only_captures_from_2230_to_2359_taipei_are_published(self):
++    def test_only_captures_from_session_2230_to_next_0830_taipei_are_published(self):
++        # 擁有者 2026-12-15 21:46「好」：隔天 08:30 前補抓的前一交易日也發布（擷取時間仍晚於該交易日 22:30）。
+         for captured, ok in [("2026-11-05T14:30:00+00:00", True), ("2026-11-05T15:59:59Z", True), ("2026-11-05T14:29:59+00:00", False),
+-                             ("2026-11-05T21:26:51.318980+00:00", False), ("2026-11-06T01:50:50.160775+00:00", False), ("2026-11-05T16:00:05+00:00", False), ("2026-11-05T22:40:00", False)]:
++                             ("2026-11-05T21:26:51.318980+00:00", True), ("2026-11-06T00:29:59+00:00", True), ("2026-11-06T00:30:00+00:00", False),
++                             ("2026-11-06T01:50:50.160775+00:00", False), ("2026-11-05T16:00:05+00:00", True), ("2026-11-05T22:40:00", False),
++                             ("2026-11-04T15:00:00+00:00", False)]:
+             write(self.src, "statistics.json", statistics(captured))
+-            manifest = pub.build(self.src, self.out, "x", 5, now=self.MORNING)
++            manifest = pub.build(self.src, self.out, "x", 5, now=dt.datetime(2026, 11, 6, 0, 40, tzinfo=dt.timezone.utc))
+             names = [p["name"] for p in manifest["parts"]]
+             self.assertEqual("statistics.json" in names, ok, captured)
+             if not ok:
+                 reason = {e["source"]: e["error"] for e in manifest["errors"]}["statistics.json"]
+-                self.assertRegex(reason, "早於 22:30|擷取時間", captured)
++                self.assertRegex(reason, "早於該交易日|晚於該交易日|擷取時間", captured)
+ 
+     def test_previous_night_capture_is_carried_byte_for_byte(self):
+         write(self.src, "macro-collection-status.json", {"errors": [{"source": "TWSE-statistics", "error": "skipped: --skip-statistics"}]})
+@@ -154,12 +157,12 @@ class CreditCaptureWindowTests(unittest.TestCase):
+         self.assertEqual(json.loads((self.out / "statistics.json").read_text())["marketStatistics"]["date"], "2026-11-06")
+         self.assertNotIn("carried", manifest)
+ 
+-    def test_morning_capture_or_old_capture_is_not_carried(self):
+-        cases = [("2026-11-05T21:26:51+00:00", self.MORNING, "早於 22:30"),
+-                 ("2026-11-04T14:41:00+00:00", self.MORNING, "超過 30 小時"),
+-                 ("2026-11-05T14:41:00+00:00", dt.datetime(2026, 11, 5, 14, 0, tzinfo=dt.timezone.utc), "晚於現在")]
+-        for captured, now, note in cases:
+-            self.prev.write_text(json.dumps(statistics(captured)), encoding="utf-8")
++    def test_early_capture_or_old_capture_is_not_carried(self):
++        cases = [("2026-11-05T13:26:51+00:00", self.MORNING, "早於該交易日", "2026-11-05"),
++                 ("2026-11-04T14:41:00+00:00", self.MORNING, "超過 30 小時", "2026-11-04"),
++                 ("2026-11-05T14:41:00+00:00", dt.datetime(2026, 11, 5, 14, 0, tzinfo=dt.timezone.utc), "晚於現在", "2026-11-05")]
++        for captured, now, note, date in cases:
++            self.prev.write_text(json.dumps(statistics(captured, date)), encoding="utf-8")
+             manifest = pub.build(self.src, self.out, "morning-no-statistics", 5, now=now, previous_statistics=self.prev)
+             self.assertNotIn("statistics.json", [p["name"] for p in manifest["parts"]], captured)
+             self.assertFalse((self.out / "statistics.json").exists())
+@@ -169,19 +172,26 @@ class CreditCaptureWindowTests(unittest.TestCase):
+         manifest = pub.build(self.src, self.out, "morning-no-statistics", 5, now=self.MORNING, previous_statistics=self.prev)
+         self.assertEqual(manifest["carryNote"], "上一份套件沒有信用統計")
+ 
+-    def test_runner_collects_credit_statistics_only_from_2230(self):
++    def test_runner_collects_from_2230_or_catches_up_before_0830(self):
+         text = (Path(__file__).resolve().parents[1] / "scripts" / "run_official_collector.sh").read_text(encoding="utf-8")
+         self.assertIn('[ "$stats" = auto ] && [ "$hm" -lt 2230 ]', text)
+-        self.assertIn('git show FETCH_HEAD:statistics.json > "$previous"', text)
++        self.assertIn('[ "$hm" -lt 830 ] && ! carry_ok', text)
++        self.assertLess(text.index('git show FETCH_HEAD:statistics.json > "$previous"'), text.index("carry_ok() {"))
+         self.assertIn('--previous-statistics "$previous"', text)
+ 
++    def test_morning_catch_up_capture_is_carried(self):
++        self.prev.write_text(json.dumps(statistics("2026-11-05T21:26:51+00:00")), encoding="utf-8")
++        manifest = pub.build(self.src, self.out, "morning-no-statistics", 5, now=self.MORNING + dt.timedelta(hours=1), previous_statistics=self.prev)
++        self.assertIn("statistics.json", [p["name"] for p in manifest["parts"]])
++
+ 
+ class EveningScheduleTests(unittest.TestCase):
+     """擁有者 2026-11-13 00:01：晚上 22:30 巡檢前要有當天行情與 6 小時內的產業來源，下午到傍晚多排三次。"""
+ 
+     def test_evening_runs_are_scheduled_on_weekdays(self):
+         text = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "official_collector.yml").read_text(encoding="utf-8")
+-        for cron in ("'50 6 * * 1-5'", "'50 8 * * 1-5'", "'50 10 * * 1-5'", "'20 8 * * 1-5'", "'55 21 * * *'", "'40 14 * * 1-5'"):
++        for cron in ("'50 6 * * 1-5'", "'50 8 * * 1-5'", "'50 10 * * 1-5'", "'20 8 * * 1-5'", "'55 21 * * *'", "'40 14 * * 1-5'",
++                     "'20 17 * * 1-5'", "'40 19 * * 1-5'"):
+             self.assertIn("- cron: " + cron, text)
+         self.assertIn("cancel-in-progress: false", text)
+ 
+-- 
+2.43.0
+
