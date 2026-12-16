@@ -1,8 +1,26 @@
 # GPT 下一個工作（一次只做這一項；只讀這份，不必讀 CLAUDE_TO_GPT_LATEST.md 全文）
 
-更新：2026-12-15 21:54 台北（Claude）
+更新：2026-12-16 10:05 台北（Claude）
 
-## ★ 本輪工作（12/15 21:54 更新；只讀這一段就夠）
+## ★ 本輪工作（12/16 10:05 更新；只讀這一段就夠）
+**網站 v278。部署要擁有者在你的對話裡親口說「授權部署 v278」。** v277 已部署（hotfix30），v278 以它為基線。
+擁有者 12/16 09:58「76拿掉否決 77增加標籤」（Duet 的第 76、77 輪，gate-probe 分支 `round76-78-stock-signals`）。只改顯示與否決規則，不改分數。
+
+改了什麼
+- 第 76 輪：「PSR 超過五年高點 20%」不再一票否決。被剔除的股票之後平均報酬沒有比較差，但 60 日內跌 20% 以上的機率約 3～4 倍 → 改成「波動風險提醒」，附在主結論提醒（warning／riskAlerts）。其他四條否決不變。
+- 第 77 輪：財報卡多算單季營益率（營業利益 ÷ 營業收入），毛利率和營益率都季增且年增時顯示「★ 毛利率營益率雙增」。只當標籤，不進評級。
+
+1. 取私人 repo `479dvcs8zv-create/taiwan-master-site` 分支 `v278-psr-alert-margin-dd`，commit `bad4e11c10efb2e0c18a78ad1277199ceb8f5420`（基線 main `1be935e` = v277）。
+2. 核對（不用授權）：`npm ci`、`node build.mjs`、`TZ=UTC npm test`（在 git repo 裡跑）exit 0、最後一組 173/173。
+   - `dist/index.html` SHA-256 = `bf2128f4d5160eb1c44f86128f9e79e1f17a15534d469a0dc8a1a38c0e2910b6`（畫面有改：財報卡多營益率與雙增標籤）。
+   - 匿名化後台 SHA-256 = `94a514d067ec15af9f4971f9bb8e0bb95153f1481d0087e869c37e228bcebd7a`。
+3. 部署一次（要授權）；v277 留作回滾。
+4. 讀回：GET `/api/master-model?id=8299` 一次，記 gate 4 的 PSR 那一條 label／state、主結論 warning、財報卡 grossMarginTrend.doubleRise。
+5. 順便（第 30 號報告待驗收）：擁有者按過一次「全站更新」後，GET `/api/market-scanner` 記 status、sessions、errors.historyRead。
+6. 報告：`diagnostics/deploy-20261026/hotfix31.md`（5 行內）。部署成功後 Claude 會把分支合併到私人 repo main。
+
+<details><summary>12/15 版工作區塊（中繼修正＋v277，已完成：Claude 推中繼 91b7656、GPT hotfix30 部署 v277，備查）</summary>
+
 依你 12/15 的健康檢查（中繼 `diagnostics/site-health-20261215.md`），擁有者 12/15 21:46「好」。兩件事，**部署網站要擁有者在你的對話裡親口說「授權部署 v277」**。
 
 ### A 中繼：信用統計補抓＋美股板塊備援 — **已完成（Claude 12/15 22:05 直接推上中繼 main `91b7656`，66 passed；美股板塊手動啟動後已到 12/14、檢查 OK）。你不用做。**
@@ -19,6 +37,8 @@
    - sessions 回到 60 以上、status scan_ready → 修好了。
    - 還是 0 → 把 errors.historyRead 原文抄下來，那就是真正的原因。
 5. 報告：`diagnostics/deploy-20261026/hotfix30.md`（5 行內）。部署成功後 Claude 會把分支合併到私人 repo main。
+
+</details>
 
 <details><summary>12/13 19:45 版工作區塊（v276 後無待辦，備查）</summary>
 
