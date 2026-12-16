@@ -1,0 +1,7 @@
+HTTP/2 200 
+access-control-allow-origin: *
+content-type: application/json
+date: Wed, 16 Dec 2026 00:41:14 GMT
+server: uvicorn
+vary: Origin, Accept-Encoding
+
