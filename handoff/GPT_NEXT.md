@@ -2,7 +2,26 @@
 
 更新：2026-12-16 10:05 台北（Claude）
 
-## ★ 本輪工作（12/16 10:05 更新；只讀這一段就夠）
+## ★ 本輪工作（12/16 23:55 更新；只讀這一段就夠）
+**網站 v279（已包含 v278），一次部署。部署要擁有者在你的對話裡親口說「授權部署 v279」。** v278 沒有單獨部署，直接部署 v279 即可；v277 已部署（hotfix30），是這次的基線與回滾版本。
+擁有者 12/16 09:58「76拿掉否決 77增加標籤」、23:48「好一次處理」。只改顯示與否決規則，不改分數。
+
+改了什麼
+- （v278）第 76 輪：「PSR 超過五年高點 20%」不再一票否決，改成「波動風險提醒」，附在主結論提醒（warning／riskAlerts）。其他四條否決不變。
+- （v278）第 77 輪：財報卡多算單季營益率；毛利率和營益率都季增且年增時顯示「★ 毛利率營益率雙增」。只當標籤。
+- （v279）第 82 輪：「有賺錢但營業現金流為負」（CFO／淨利 < 0）的提示加 ★ 和回測結果（60 日少約 2～2.7 個百分點，非獨立驗證、只提示）；「自由現金流為負」提示註明第 78 輪單看沒有明顯較差。只改提示文字，評級與進場判斷不變。
+
+1. 取私人 repo `479dvcs8zv-create/taiwan-master-site` 分支 `v279-cfo-hint`，commit `0e552b1453513dac9da16c5ff96e18e68b70dbc5`（父 commit `bad4e11` = v278，基線 main `1be935e` = v277）。
+2. 核對（不用授權）：`npm ci`、`node build.mjs`、`TZ=UTC npm test`（在 git repo 裡跑）exit 0、最後一組 176/176。
+   - `dist/index.html` SHA-256 = `bf2128f4d5160eb1c44f86128f9e79e1f17a15534d469a0dc8a1a38c0e2910b6`（同 v278：財報卡多營益率與雙增標籤）。
+   - 匿名化後台 SHA-256 = `ff3a0680a8abbbc105dd4c7464c1cd983d2cb633c342322dea75b65f5bbb8c73`。
+3. 部署一次（要授權）；v277 留作回滾。
+4. 讀回：GET `/api/master-model?id=8299` 一次，記 gate 4 的 PSR 那一條 label／state、主結論 warning、財報卡 grossMarginTrend.doubleRise、有沒有「★ 財報：營業現金流／淨利為負」提示。
+5. 順便（第 30 號報告待驗收）：擁有者按過一次「全站更新」後，GET `/api/market-scanner` 記 status、sessions、errors.historyRead。
+6. 報告：`diagnostics/deploy-20261026/hotfix31.md`（5 行內）。部署成功後 Claude 會把分支合併到私人 repo main。
+
+<details><summary>12/16 10:05 版工作區塊（v278 單獨部署，已被 v279 取代，備查）</summary>
+
 **網站 v278。部署要擁有者在你的對話裡親口說「授權部署 v278」。** v277 已部署（hotfix30），v278 以它為基線。
 擁有者 12/16 09:58「76拿掉否決 77增加標籤」（Duet 的第 76、77 輪，gate-probe 分支 `round76-78-stock-signals`）。只改顯示與否決規則，不改分數。
 
@@ -18,6 +37,9 @@
 4. 讀回：GET `/api/master-model?id=8299` 一次，記 gate 4 的 PSR 那一條 label／state、主結論 warning、財報卡 grossMarginTrend.doubleRise。
 5. 順便（第 30 號報告待驗收）：擁有者按過一次「全站更新」後，GET `/api/market-scanner` 記 status、sessions、errors.historyRead。
 6. 報告：`diagnostics/deploy-20261026/hotfix31.md`（5 行內）。部署成功後 Claude 會把分支合併到私人 repo main。
+
+
+</details>
 
 <details><summary>12/15 版工作區塊（中繼修正＋v277，已完成：Claude 推中繼 91b7656、GPT hotfix30 部署 v277，備查）</summary>
 
