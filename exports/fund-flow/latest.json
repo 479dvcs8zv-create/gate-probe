@@ -1,6 +1,6 @@
 {
  "version": "fund-flow-v1",
- "generatedAt": "2026-12-16T18:17:57+08:00",
+ "generatedAt": "2026-12-17T03:00:53+08:00",
  "asOf": "2026-12-16",
  "window": {
   "days": 20,
@@ -324,7 +324,7 @@
     "share5": 1.26,
     "share60": 0.76,
     "change": 65.0,
-    "inst5": 18.4
+    "inst5": 18.5
    },
    {
     "name": "通信網路",
@@ -340,7 +340,7 @@
     "share5": 0.21,
     "share60": 0.61,
     "change": -64.7,
-    "inst5": 1.0
+    "inst5": 0.9
    },
    {
     "name": "光電",
