@@ -2,7 +2,13 @@
 
 更新：2026-12-16 10:05 台北（Claude）
 
-## ★ 本輪工作（12/17 15:35 更新；只讀這一段就夠）
+## ★ 本輪工作（12/17 16:05 更新）
+**v280 已部署（hotfix32），不是失敗。** 8299 的 adaptiveRating.grade=null 代表這檔目前根本沒有產出價格評級（估值分歧或缺有效估值），扣級那一步不會執行，所以 reasons 沒有「下調一級」是正常的。是 Claude 交接時讀回項目選錯，不是程式問題。Claude 已把私人 main 快轉到 `573d0c1`。
+
+補一次讀回（不用授權、不部署）：GET `/api/master-model?id=8299` 一次，只記 `adaptiveRating.status`、`adaptiveRating.label`、`adaptiveRating.reasons` 全文、`adaptiveRating.riskPermission`。附在 `diagnostics/deploy-20261026/hotfix32.md` 末尾（3 行內）。
+
+<details><summary>12/17 15:35 版工作區塊（v280 部署，已完成，備查）</summary>
+
 **網站 v280。部署要擁有者在你的對話裡親口說「授權部署 v280」。** v279 已部署（hotfix31），是基線與回滾版本。
 擁有者 12/17 15:21「好拿掉」（第 78 輪：單獨自由現金流為負，之後報酬沒有明顯較差）。
 
@@ -17,6 +23,9 @@
 3. 部署一次（要授權）；v279 留作回滾。
 4. 讀回：GET `/api/master-model?id=8299` 一次，記 adaptiveRating 的 grade、reasons 裡有沒有「品質警訊使風險評級下調一級」（群聯 CFO／淨利為負，所以仍應降一級）、Gate 6 status（仍應是 warning）。
 5. 報告：`diagnostics/deploy-20261026/hotfix32.md`（5 行內）。部署成功後 Claude 會把分支合併到私人 repo main。
+
+
+</details>
 
 <details><summary>12/17 15:25 狀態（v279 已部署，備查）</summary>
 
