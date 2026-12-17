@@ -42,7 +42,7 @@
 - **第 75 輪（12/14）**：聯準會升息期、標普預估 EPS 下修：次數太少，不下結論；EPS 下修常在股價低點附近（`results/backtests/round75/`）。13 週比較的寫法有缺陷（FactSet 缺週），事後補做另列。網站不改。
 - **12/15 健康檢查後的修正**：GPT 報告 `site-health-20261215.md`。(1) 中繼信用統計停在 12/03（排程延後到 23:59 後）、(2) US Sector History 排程 12/13 起整個沒跑、(3) 網站掃描歷史讀回 0 天。修正：中繼 patch `handoff/patches/relay-credit-sector-fallback.patch`；網站 v277 在私人 repo 分支 `v277-scanner-read`（1be935e，169/169）。都寫在 GPT_NEXT，等 GPT 套用、擁有者授權部署 v277。**12/15 22:00 起 Claude 能直接推中繼、啟動排程**（wcr 帳號裝了 Claude GitHub app，只開 macro-relay-service；clone 在 /home/claude/macro-relay-service）。中繼修正已推（91b7656），美股板塊到 12/14。
 - **Claude 的 GitHub 身分（12/15 22:27）**：裝 wcr 的 Claude app 後，Claude 改用 wcr 帳號身分；wcr 已是 gate-probe、taiwan-master-site 的協作者（push）。中繼、gate-probe、私人 repo 三個都能推。GPT（ChatGPT 連 479）不受影響。
-- **v277 已部署（12/16，hotfix30）**；私人 main = `1be935e`。**v279 待部署（含 v278，一次部署）**：分支 `v279-cfo-hint`（0e552b1，176/176，父 bad4e11 = v278）。v278＝第 76 輪 PSR 改提醒、第 77 輪雙增標籤；v279＝第 82 輪「有賺錢但營業現金流為負」提示加 ★ 與回測結果（擁有者 12/16 23:48「好一次處理」）。Duet 第 78～82 輪已合併：79 乖離上限、80/81 總經尾端風控不通過；82 通過但非獨立，只提示。注意：`worker/fallback-rating.js` 的 qualityWarning（含 FCF 為負）仍會降一級，第 78 輪顯示 FCF 單看無效，要不要拿掉待擁有者決定。
+- **v279 已部署（12/17 00:00，hotfix31，Sites 270；含 v278=269）**；私人 main = `0e552b1`（Claude 12/17 快轉）。讀回：8299 PSR 提醒文字正確、★ 現金流提示出現；全市場掃描 sessions=90（v277 修正確認有效）。Duet 第 78～82 輪已合併：79、80/81 不通過；82 通過但非獨立，只提示。待擁有者決定：`worker/fallback-rating.js` 的 qualityWarning（含 FCF 為負）仍會降一級，第 78 輪顯示 FCF 單看無效。
 - **GitHub 權限（12/13）**：ChatGPT 連 479 帳號；479 裝了 ChatGPT Codex Connector（只開 taiwan-master-site）；479 是中繼 repo 的協作者（push）。GPT 已驗證兩項都可以。
 - **中繼美股板塊 patch v2**：12/10 已套用（中繼 main `5bf31cb`）。之後只發布收盤 15 分鐘以上的日線，並多了 5 個備援排程。
   - push 觸發的那次（01:37 UTC）Yahoo 還沒有 12/09，驗證正確擋下，沒有發布。

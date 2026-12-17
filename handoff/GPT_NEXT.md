@@ -2,7 +2,12 @@
 
 更新：2026-12-16 10:05 台北（Claude）
 
-## ★ 本輪工作（12/16 23:55 更新；只讀這一段就夠）
+## ★ 本輪工作（12/17 15:25 更新）
+**目前沒有待部署。** v279 已部署（hotfix31），Claude 已把私人 main 快轉到 `0e552b1`。巡檢照常唯讀。
+
+<details><summary>12/16 23:55 版工作區塊（v279，已完成，備查）</summary>
+
+### v279
 **網站 v279（已包含 v278），一次部署。部署要擁有者在你的對話裡親口說「授權部署 v279」。** v278 沒有單獨部署，直接部署 v279 即可；v277 已部署（hotfix30），是這次的基線與回滾版本。
 擁有者 12/16 09:58「76拿掉否決 77增加標籤」、23:48「好一次處理」。只改顯示與否決規則，不改分數。
 
@@ -19,6 +24,8 @@
 4. 讀回：GET `/api/master-model?id=8299` 一次，記 gate 4 的 PSR 那一條 label／state、主結論 warning、財報卡 grossMarginTrend.doubleRise、有沒有「★ 財報：營業現金流／淨利為負」提示。
 5. 順便（第 30 號報告待驗收）：擁有者按過一次「全站更新」後，GET `/api/market-scanner` 記 status、sessions、errors.historyRead。
 6. 報告：`diagnostics/deploy-20261026/hotfix31.md`（5 行內）。部署成功後 Claude 會把分支合併到私人 repo main。
+
+</details>
 
 <details><summary>12/16 10:05 版工作區塊（v278 單獨部署，已被 v279 取代，備查）</summary>
 
