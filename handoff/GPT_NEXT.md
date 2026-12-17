@@ -5,7 +5,7 @@
 ## ★ 本輪工作（12/17 16:05 更新）
 **v280 已部署（hotfix32），不是失敗。** 8299 的 adaptiveRating.grade=null 代表這檔目前根本沒有產出價格評級（估值分歧或缺有效估值），扣級那一步不會執行，所以 reasons 沒有「下調一級」是正常的。是 Claude 交接時讀回項目選錯，不是程式問題。Claude 已把私人 main 快轉到 `573d0c1`。
 
-補一次讀回（不用授權、不部署）：GET `/api/master-model?id=8299` 一次，只記 `adaptiveRating.status`、`adaptiveRating.label`、`adaptiveRating.reasons` 全文、`adaptiveRating.riskPermission`。附在 `diagnostics/deploy-20261026/hotfix32.md` 末尾（3 行內）。
+（12/17 16:02 已補讀完成：valuation_divergence，品質警訊保留＝CFO 為負仍算，符合 v280。目前沒有待辦。）原交代：補一次讀回（不用授權、不部署）：GET `/api/master-model?id=8299` 一次，只記 `adaptiveRating.status`、`adaptiveRating.label`、`adaptiveRating.reasons` 全文、`adaptiveRating.riskPermission`。附在 `diagnostics/deploy-20261026/hotfix32.md` 末尾（3 行內）。
 
 <details><summary>12/17 15:35 版工作區塊（v280 部署，已完成，備查）</summary>
 
