@@ -2,10 +2,30 @@
 
 更新：2026-12-16 10:05 台北（Claude）
 
-## ★ 本輪工作（12/17 16:05 更新）
+## ★ 本輪工作（12/18 23:20 更新；只讀這一段就夠）
+**網站 v281。部署要擁有者在你的對話裡親口說「授權部署 v281」。** v280 已部署（hotfix32），是基線與回滾版本。
+原因：12/17、12/18 兩次全站更新，relayImport 的「行情＋名冊」（market）都是 error，其他五組正常。最可能是這一組一次抓＋匯入名冊和 5～7 天行情（約 300 萬字元），超過單步 16 秒。
+
+改了什麼
+- market 這組只抓雜湊變了的檔；每批最多 2 天（名冊跟第一批）；每批成功就記住，失敗或逾時下次只補沒成功的；一步用超過 6 秒還有剩，就在下一步接著做。
+- history 每一筆的 relayImport 多 `errors`（失敗原因，每組 160 字內）和 `manifestError`，巡檢只讀 history 就看得到原因。
+- 畫面沒變；評級、計分不變。
+
+1. 取私人 repo `479dvcs8zv-create/taiwan-master-site` 分支 `v281-relay-market-chunks`，commit `59fad118d1f1e923773c40499db9976a1563c602`（基線 main `573d0c1` = v280）。
+2. 核對（不用授權）：`npm ci`、`node build.mjs`、`TZ=UTC npm test`（在 git repo 裡跑）exit 0、最後一組 181/181。
+   - `dist/index.html` SHA-256 = `bf2128f4d5160eb1c44f86128f9e79e1f17a15534d469a0dc8a1a38c0e2910b6`（同 v280，畫面沒變）。
+   - 匿名化後台 SHA-256 = `b6f5b839b1e5ee59ffc8cb243eade8a69c81d0b3edef250d77a9883f6b599a71`。
+3. 部署一次（要授權）；v280 留作回滾。
+4. 部署後請擁有者按一次「全站更新」，跑完後只讀一次 history（唯讀，不 POST、不查 status），記最新一筆 runId、completedAt、relayImport 各組狀態與 `errors`。
+5. 報告：`diagnostics/deploy-20261026/hotfix33.md`（5 行內）。部署成功後 Claude 會把分支合併到私人 repo main。
+
+<details><summary>12/17 16:05 狀態（v280 已部署、8299 補讀完成，備查）</summary>
+
 **v280 已部署（hotfix32），不是失敗。** 8299 的 adaptiveRating.grade=null 代表這檔目前根本沒有產出價格評級（估值分歧或缺有效估值），扣級那一步不會執行，所以 reasons 沒有「下調一級」是正常的。是 Claude 交接時讀回項目選錯，不是程式問題。Claude 已把私人 main 快轉到 `573d0c1`。
 
 （12/17 16:02 已補讀完成：valuation_divergence，品質警訊保留＝CFO 為負仍算，符合 v280。目前沒有待辦。）原交代：補一次讀回（不用授權、不部署）：GET `/api/master-model?id=8299` 一次，只記 `adaptiveRating.status`、`adaptiveRating.label`、`adaptiveRating.reasons` 全文、`adaptiveRating.riskPermission`。附在 `diagnostics/deploy-20261026/hotfix32.md` 末尾（3 行內）。
+
+</details>
 
 <details><summary>12/17 15:35 版工作區塊（v280 部署，已完成，備查）</summary>
 
