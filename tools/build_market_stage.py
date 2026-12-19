@@ -22,6 +22,7 @@ import json
 import statistics
 import sys
 import time
+import urllib.parse
 import urllib.request
 from bisect import bisect_right
 from pathlib import Path
@@ -76,6 +77,32 @@ def parse_futures(rows, acc):
             acc[D.fromisoformat(r["date"])] = r["long_open_interest_balance_volume"] - r["short_open_interest_balance_volume"]
 
 
+def fred_api_csv(url):
+    """2026-12-19：FRED 公開 CSV（fredgraph.csv）開始對 GitHub 排程回 403。有 FRED_API_KEY 時改走 FRED 官方 API，
+    轉成同樣格式的 CSV（observation_date,<id>），下游解析與 source 欄位都不變；沒有金鑰就回 None，照舊抓公開 CSV。"""
+    import json, os
+    key = os.environ.get('FRED_API_KEY', '').strip()
+    parts = urllib.parse.urlparse(url)
+    if not key or parts.hostname != 'fred.stlouisfed.org' or parts.path != '/graph/fredgraph.csv':
+        return None
+    q = urllib.parse.parse_qs(parts.query); sid = q['id'][0]
+    params = {'series_id': sid, 'api_key': key, 'file_type': 'json'}
+    if q.get('cosd'): params['observation_start'] = q['cosd'][0]
+    if q.get('coed'): params['observation_end'] = q['coed'][0]
+    api = 'https://api.stlouisfed.org/fred/series/observations?' + urllib.parse.urlencode(params)
+    last = None
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(api, headers={'Accept': 'application/json'}), timeout=30) as r:
+                data = json.loads(r.read().decode('utf-8'))
+            break
+        except Exception as exc:
+            last = exc; time.sleep(2 * (attempt + 1))
+    else:
+        raise ValueError('FRED API ' + sid + ': ' + str(last).replace(key, '***')[:120])
+    return '\n'.join(['observation_date,' + sid] + [o['date'] + ',' + o['value'] for o in data.get('observations', [])]) + '\n'
+
+
 def fetch_live(today):
     data = {"fred": {}, "yahoo": {}, "foreign": {}, "futures": {}, "errors": []}
     for sid in FRED_IDS:
@@ -83,7 +110,9 @@ def fetch_live(today):
         start = "2016-01-01" if sid not in ("CFNAIMA3", "CPILFESL", "PCEPILFE") else "2010-01-01"
         for a, b in ((start, "2021-12-31"), ("2022-01-01", today.isoformat())):
             try:
-                rows += parse_fred(get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&cosd={a}&coed={b}", UA_FRED).decode(), sid)
+                url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&cosd={a}&coed={b}"
+                via_api = fred_api_csv(url)
+                rows += parse_fred(via_api if via_api is not None else get(url, UA_FRED).decode(), sid)
             except Exception as e:
                 data["errors"].append(f"FRED {sid} {a}: {str(e)[:80]}")
         data["fred"][sid] = sorted(set(rows))
