@@ -97,7 +97,8 @@ def fred_api_csv(url):
                 data = json.loads(r.read().decode('utf-8'))
             break
         except Exception as exc:
-            last = exc; time.sleep(2 * (attempt + 1))
+            detail = exc.read().decode('utf-8', 'replace')[:200] if hasattr(exc, 'read') else ''   # FRED 400 的原因寫在回應內容
+            last = f'{exc} {detail}'.strip(); time.sleep(2 * (attempt + 1))
     else:
         raise ValueError('FRED API ' + sid + ': ' + str(last).replace(key, '***')[:120])
     return '\n'.join(['observation_date,' + sid] + [o['date'] + ',' + o['value'] for o in data.get('observations', [])]) + '\n'
