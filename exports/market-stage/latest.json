@@ -1,6 +1,6 @@
 {
  "version": "market-stage-v1",
- "generatedAt": "2026-12-19T10:43:04+00:00",
+ "generatedAt": "2026-12-19T10:45:43+00:00",
  "asOf": "2026-12-19",
  "stage": {
   "tw": {
@@ -55,36 +55,36 @@
     "id": "G1",
     "label": "美國 10 年期殖利率 20 天急升",
     "threshold": "≥ +0.25 個百分點",
-    "value": null,
-    "date": null,
-    "on": null,
+    "value": -0.08000000000000007,
+    "date": "2026-12-17",
+    "on": false,
     "unit": "百分點"
    },
    {
     "id": "G2",
     "label": "信用利差 20 天擴大（Moody's Baa）",
     "threshold": "> +0.20 個百分點",
-    "value": null,
-    "date": null,
-    "on": null,
+    "value": 0.07000000000000006,
+    "date": "2026-12-17",
+    "on": false,
     "unit": "百分點"
    },
    {
     "id": "G3",
     "label": "美元 20 天走強（廣義美元指數）",
     "threshold": "> +2%",
-    "value": null,
-    "date": null,
-    "on": null,
+    "value": 2.135490067592438,
+    "date": "2026-12-11",
+    "on": true,
     "unit": "%"
    },
    {
     "id": "G4",
     "label": "VIX",
     "threshold": "> 25",
-    "value": null,
-    "date": null,
-    "on": null,
+    "value": 20.38,
+    "date": "2026-12-17",
+    "on": false,
     "unit": null
    },
    {
@@ -136,9 +136,9 @@
     "id": "F1",
     "label": "新台幣 20 天急貶",
     "threshold": "> 2%",
-    "value": null,
-    "date": null,
-    "on": null,
+    "value": 0.39477679927117926,
+    "date": "2026-12-11",
+    "on": false,
     "unit": "%"
    },
    {
@@ -158,8 +158,65 @@
   "netContracts": -104631,
   "over90k": true
  },
- "regime": null,
- "turning": null,
+ "regime": {
+  "label": "停滯性通膨",
+  "border": true,
+  "neighbors": [
+   "過熱",
+   "衰退"
+  ],
+  "growth": {
+   "series": "CFNAIMA3",
+   "month": "2026-10",
+   "value": -0.05,
+   "state": "放緩"
+  },
+  "inflation": {
+   "series": "核心 CPI 年增",
+   "month": "2026-09",
+   "value": 2.565840844021827,
+   "threeMonthsAgo": 2.5657850563697515,
+   "state": "升溫",
+   "skipped": [
+    {
+     "month": "2026-10",
+     "reason": "去年同月（2025-10）沒有公布，算不出年增"
+    }
+   ]
+  },
+  "pce": {
+   "month": "2026-10",
+   "value": 3.26111744583808,
+   "threeMonthsAgo": 2.9953388254473134
+  }
+ },
+ "turning": {
+  "conditions": [
+   {
+    "label": "標普 500 站上 50 日線和 200 日線",
+    "on": false,
+    "value": "7301.33（50 日線 7439.02、200 日線 7379.41）"
+   },
+   {
+    "label": "VIX 回到 25 以下，而且前 60 天曾經 ≥ 35",
+    "on": true,
+    "value": "20.38（前 60 天最高 35.89）"
+   },
+   {
+    "label": "信用利差 20 天沒有擴大",
+    "on": false,
+    "value": "+0.07 個百分點"
+   },
+   {
+    "label": "10 年期殖利率 20 天上升不到 0.25",
+    "on": true,
+    "value": "-0.08 個百分點"
+   }
+  ],
+  "met": 2,
+  "total": 4,
+  "active": false
+ },
  "stats": {
   "checklist": {
    "2006-2015": {
@@ -262,22 +319,5 @@
    "lastEvent": "2025-05-13"
   }
  },
- "errors": [
-  "FRED DGS10 2016-01-01: FRED API DGS10: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\":\"B",
-  "FRED DGS10 2022-01-01: FRED API DGS10: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\":\"B",
-  "FRED BAA10Y 2016-01-01: FRED API BAA10Y: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\":\"",
-  "FRED BAA10Y 2022-01-01: FRED API BAA10Y: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\":\"",
-  "FRED DTWEXBGS 2016-01-01: FRED API DTWEXBGS: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\"",
-  "FRED DTWEXBGS 2022-01-01: FRED API DTWEXBGS: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\"",
-  "FRED DEXTAUS 2016-01-01: FRED API DEXTAUS: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\":",
-  "FRED DEXTAUS 2022-01-01: FRED API DEXTAUS: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\":",
-  "FRED VIXCLS 2016-01-01: FRED API VIXCLS: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\":\"",
-  "FRED VIXCLS 2022-01-01: FRED API VIXCLS: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\":\"",
-  "FRED CFNAIMA3 2010-01-01: FRED API CFNAIMA3: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\"",
-  "FRED CFNAIMA3 2022-01-01: FRED API CFNAIMA3: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\"",
-  "FRED CPILFESL 2010-01-01: FRED API CPILFESL: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\"",
-  "FRED CPILFESL 2022-01-01: FRED API CPILFESL: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\"",
-  "FRED PCEPILFE 2010-01-01: FRED API PCEPILFE: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\"",
-  "FRED PCEPILFE 2022-01-01: FRED API PCEPILFE: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\""
- ]
+ "errors": []
 }
