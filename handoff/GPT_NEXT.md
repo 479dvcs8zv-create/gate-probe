@@ -19,9 +19,10 @@
 
 **巡檢規則（長期，從下一次巡檢起就做，不必等部署）**
 - 每次巡檢多讀兩個公開檔（唯讀 GET），只記錯誤：
-  - 中繼清單 `https://raw.githubusercontent.com/wcr0936531039-png/macro-relay-service/official-import/manifest.json`：記 `generatedAt` 和 `errors`（不算 `skipped:` 開頭、含 `fallback used` 的）。
+  - 中繼清單 `https://raw.githubusercontent.com/wcr0936531039-png/macro-relay-service/official-import/manifest.json`：記 `generatedAt` 和 `errors`（不算 `skipped:` 開頭、含 `fallback used` 的，也不算 `未發布：` 開頭的——那是信用統計依規則刻意不發布，網站沿用上一份，屬正常）。
   - 階段資料 `https://raw.githubusercontent.com/479dvcs8zv-create/gate-probe/main/exports/market-stage/latest.json`：記 `generatedAt` 和 `errors`。
 - v284 部署後，history 最新一筆也記 `sourceAlerts.count` 和 `list`。
+- v284 的 `sourceAlerts` 也照上面規則扣掉 `未發布：` 那類再判斷。
 - **任一處有錯誤（尤其 403／Forbidden／api_key），巡檢結論不能寫「正常」**，要寫「資料來源異常：<來源>：<錯誤>」，並放在報告第一行。
 
 <details><summary>12/19 21:20 版工作區塊（v285，已部署 hotfix37，備查）</summary>
