@@ -1,6 +1,6 @@
 {
  "version": "market-stage-v1",
- "generatedAt": "2026-12-18T18:29:53+00:00",
+ "generatedAt": "2026-12-19T02:27:12+00:00",
  "asOf": "2026-12-19",
  "stage": {
   "tw": {
@@ -29,22 +29,22 @@
    "code": 1,
    "label": "① 持續下跌",
    "facts": {
-    "date": "2026-12-17",
-    "close": 7196.60009765625,
+    "date": "2026-12-18",
+    "close": 7301.330078125,
     "high": {
      "date": "2026-10-06",
      "value": 7818.93017578125
     },
-    "drawdownPct": -7.959274020026896,
+    "drawdownPct": -6.619832713936891,
     "low": {
      "date": "2026-12-15",
      "value": 6893.4599609375
     },
     "lowDrawdownPct": -11.836276754463782,
-    "reboundPct": 4.397503408107473,
-    "ma60": 7494.209830729166,
-    "ma240": 7299.101131184896,
-    "sessionsSinceLow": 2
+    "reboundPct": 5.916769220373186,
+    "ma60": 7487.496500651042,
+    "ma240": 7300.586590576172,
+    "sessionsSinceLow": 3
    }
   },
   "note": "照「大叔美股筆記」五階段的定義用數字判定；沒有回測，只描述位置"
@@ -55,55 +55,55 @@
     "id": "G1",
     "label": "美國 10 年期殖利率 20 天急升",
     "threshold": "≥ +0.25 個百分點",
-    "value": -0.1999999999999993,
-    "date": "2026-12-16",
-    "on": false,
+    "value": null,
+    "date": null,
+    "on": null,
     "unit": "百分點"
    },
    {
     "id": "G2",
     "label": "信用利差 20 天擴大（Moody's Baa）",
     "threshold": "> +0.20 個百分點",
-    "value": 0.11999999999999988,
-    "date": "2026-12-16",
-    "on": false,
+    "value": null,
+    "date": null,
+    "on": null,
     "unit": "百分點"
    },
    {
     "id": "G3",
     "label": "美元 20 天走強（廣義美元指數）",
     "threshold": "> +2%",
-    "value": 2.135490067592438,
-    "date": "2026-12-11",
-    "on": true,
+    "value": -0.5229141678675275,
+    "date": "2021-12-30",
+    "on": false,
     "unit": "%"
    },
    {
     "id": "G4",
     "label": "VIX",
     "threshold": "> 25",
-    "value": 20.38,
-    "date": "2026-12-17",
-    "on": false,
+    "value": null,
+    "date": null,
+    "on": null,
     "unit": null
    },
    {
     "id": "U1",
     "label": "標普 500 在 200 日線下",
     "threshold": "收盤 < 200 日線",
-    "value": 7196.60009765625,
-    "date": "2026-12-17",
+    "value": 7301.330078125,
+    "date": "2026-12-18",
     "on": true,
-    "unit": "200 日線 7377.06"
+    "unit": "200 日線 7379.41"
    },
    {
     "id": "U2",
     "label": "那斯達克在 50 日線下",
     "threshold": "收盤 < 50 日線",
-    "value": 24420.1796875,
-    "date": "2026-12-17",
+    "value": 24888.1796875,
+    "date": "2026-12-18",
     "on": true,
-    "unit": "50 日線 25074.10"
+    "unit": "50 日線 25028.00"
    },
    {
     "id": "T1",
@@ -136,9 +136,9 @@
     "id": "F1",
     "label": "新台幣 20 天急貶",
     "threshold": "> 2%",
-    "value": 0.39477679927117926,
-    "date": "2026-12-11",
-    "on": false,
+    "value": null,
+    "date": null,
+    "on": null,
     "unit": "%"
    },
    {
@@ -158,65 +158,8 @@
   "netContracts": -104631,
   "over90k": true
  },
- "regime": {
-  "label": "停滯性通膨",
-  "border": true,
-  "neighbors": [
-   "過熱",
-   "衰退"
-  ],
-  "growth": {
-   "series": "CFNAIMA3",
-   "month": "2026-10",
-   "value": -0.05,
-   "state": "放緩"
-  },
-  "inflation": {
-   "series": "核心 CPI 年增",
-   "month": "2026-09",
-   "value": 2.565840844021827,
-   "threeMonthsAgo": 2.5657850563697515,
-   "state": "升溫",
-   "skipped": [
-    {
-     "month": "2026-10",
-     "reason": "去年同月（2025-10）沒有公布，算不出年增"
-    }
-   ]
-  },
-  "pce": {
-   "month": "2026-10",
-   "value": 3.26111744583808,
-   "threeMonthsAgo": 2.9953388254473134
-  }
- },
- "turning": {
-  "conditions": [
-   {
-    "label": "標普 500 站上 50 日線和 200 日線",
-    "on": false,
-    "value": "7196.60（50 日線 7448.30、200 日線 7377.06）"
-   },
-   {
-    "label": "VIX 回到 25 以下，而且前 60 天曾經 ≥ 35",
-    "on": true,
-    "value": "20.38（前 60 天最高 35.89）"
-   },
-   {
-    "label": "信用利差 20 天沒有擴大",
-    "on": false,
-    "value": "+0.12 個百分點"
-   },
-   {
-    "label": "10 年期殖利率 20 天上升不到 0.25",
-    "on": true,
-    "value": "-0.20 個百分點"
-   }
-  ],
-  "met": 2,
-  "total": 4,
-  "active": false
- },
+ "regime": null,
+ "turning": null,
  "stats": {
   "checklist": {
    "2006-2015": {
@@ -319,5 +262,21 @@
    "lastEvent": "2025-05-13"
   }
  },
- "errors": []
+ "errors": [
+  "FRED DGS10 2016-01-01: HTTP Error 403: Forbidden",
+  "FRED DGS10 2022-01-01: HTTP Error 403: Forbidden",
+  "FRED BAA10Y 2016-01-01: HTTP Error 403: Forbidden",
+  "FRED BAA10Y 2022-01-01: HTTP Error 403: Forbidden",
+  "FRED DTWEXBGS 2022-01-01: HTTP Error 403: Forbidden",
+  "FRED DEXTAUS 2016-01-01: HTTP Error 403: Forbidden",
+  "FRED DEXTAUS 2022-01-01: HTTP Error 403: Forbidden",
+  "FRED VIXCLS 2016-01-01: HTTP Error 403: Forbidden",
+  "FRED VIXCLS 2022-01-01: HTTP Error 403: Forbidden",
+  "FRED CFNAIMA3 2010-01-01: HTTP Error 403: Forbidden",
+  "FRED CFNAIMA3 2022-01-01: HTTP Error 403: Forbidden",
+  "FRED CPILFESL 2010-01-01: HTTP Error 403: Forbidden",
+  "FRED CPILFESL 2022-01-01: HTTP Error 403: Forbidden",
+  "FRED PCEPILFE 2010-01-01: HTTP Error 403: Forbidden",
+  "FRED PCEPILFE 2022-01-01: HTTP Error 403: Forbidden"
+ ]
 }
