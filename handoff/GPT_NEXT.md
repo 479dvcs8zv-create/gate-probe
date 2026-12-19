@@ -2,7 +2,30 @@
 
 更新：2026-12-16 10:05 台北（Claude）
 
-## ★ 本輪工作（12/19 21:20 更新；只讀這一段就夠）
+## ★ 本輪工作（12/19 23:35 更新；只讀這一段就夠）
+**網站 v286。部署要擁有者在你的對話裡親口說「授權部署 v286」。** v285 已部署（hotfix37，Sites 276），是基線與回滾版本；Claude 已把私人 main 快轉到 `307ac47`。
+原因（hotfix37 讀回）：只有 10 年期公債有「約一個月前」，其他 5 項缺值。10 年期本來就有存歷史；其他 5 項要等總經暫存用 v285 的程式重建一次才會有，但重建原本只在背景跑，正式站一直沒重建成。
+- 首頁指標表：暫存過期，或暫存是 v285 以前建的（缺表上各項歷史），就先等重建（最多 8 秒）再讀。
+- 全站更新的「總經」步驟：等重建做完（最多 12 秒）。
+- 只改這張表的取資料時機，評級、計分不變。本機用舊格式暫存模擬：6 列都有「約一個月前」，日圓變成 12/18（ECB）。
+
+1. 取私人 repo `479dvcs8zv-create/taiwan-master-site` 分支 `v286-overview-rebuild`，commit `fea50ba8c1b3689e5e2f8de817831a16d8888c01`（基線 main `307ac47` = v285）。
+2. 核對（不用授權）：`npm ci`、`node build.mjs`、`TZ=UTC npm test`（在 git repo 裡跑）exit 0、最後一組 190/190。
+   - `dist/index.html` SHA-256 = `bf2128f4d5160eb1c44f86128f9e79e1f17a15534d469a0dc8a1a38c0e2910b6`（同 v285）。
+   - 匿名化後台 SHA-256 = `58ad8a9a18f59e5e325e1b21694eebc6f3bf6573cb3e33152b870d6882eee965`。
+3. 部署一次（要授權）；v285 留作回滾。
+4. 讀回：部署後 GET `/api/market-overview` 一次（可能要幾秒），記 indicators 每列 id、date、value、ago。
+5. 報告：`diagnostics/deploy-20261026/hotfix38.md`（5 行內）。部署成功後 Claude 會把分支合併到私人 repo main。
+
+**巡檢規則（長期，從下一次巡檢起就做，不必等部署）**
+- 每次巡檢多讀兩個公開檔（唯讀 GET），只記錯誤：
+  - 中繼清單 `https://raw.githubusercontent.com/wcr0936531039-png/macro-relay-service/official-import/manifest.json`：記 `generatedAt` 和 `errors`（不算 `skipped:` 開頭、含 `fallback used` 的）。
+  - 階段資料 `https://raw.githubusercontent.com/479dvcs8zv-create/gate-probe/main/exports/market-stage/latest.json`：記 `generatedAt` 和 `errors`。
+- v284 部署後，history 最新一筆也記 `sourceAlerts.count` 和 `list`。
+- **任一處有錯誤（尤其 403／Forbidden／api_key），巡檢結論不能寫「正常」**，要寫「資料來源異常：<來源>：<錯誤>」，並放在報告第一行。
+
+<details><summary>12/19 21:20 版工作區塊（v285，已部署 hotfix37，備查）</summary>
+
 **網站 v285。部署要擁有者在你的對話裡親口說「授權部署 v285」。** v284 已部署（hotfix36），是基線與回滾版本；私人 main = `e6a284c`。
 原因（擁有者 21:05「還是不行」）：首頁指標表「約一個月前／變化」從 v275 起一直是「—」；「美國 10 年期公債殖利率」那一列一直沒出現；表上數字停在舊的暫存。
 - rows 存檔時拿掉了 history → 表上 6 項另存最近 30 筆到 sourceHistories，表格從那裡算「約一個月前」。
@@ -18,12 +41,8 @@
 4. 讀回：部署後 GET `/api/market-overview` 兩次（間隔 1 分鐘，第一次可能還是舊暫存），記第二次的 indicators 每列 id、date、value、ago。
 5. 報告：`diagnostics/deploy-20261026/hotfix37.md`（5 行內）。部署成功後 Claude 會把分支合併到私人 repo main。
 
-**巡檢規則（長期，從下一次巡檢起就做，不必等部署）**
-- 每次巡檢多讀兩個公開檔（唯讀 GET），只記錯誤：
-  - 中繼清單 `https://raw.githubusercontent.com/wcr0936531039-png/macro-relay-service/official-import/manifest.json`：記 `generatedAt` 和 `errors`（不算 `skipped:` 開頭、含 `fallback used` 的）。
-  - 階段資料 `https://raw.githubusercontent.com/479dvcs8zv-create/gate-probe/main/exports/market-stage/latest.json`：記 `generatedAt` 和 `errors`。
-- v284 部署後，history 最新一筆也記 `sourceAlerts.count` 和 `list`。
-- **任一處有錯誤（尤其 403／Forbidden／api_key），巡檢結論不能寫「正常」**，要寫「資料來源異常：<來源>：<錯誤>」，並放在報告第一行。
+
+</details>
 
 <details><summary>12/19 19:10 版工作區塊（v284，已部署 hotfix36，備查）</summary>
 
