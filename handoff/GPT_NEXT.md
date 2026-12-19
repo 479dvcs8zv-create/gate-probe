@@ -2,7 +2,26 @@
 
 更新：2026-12-16 10:05 台北（Claude）
 
-## ★ 本輪工作（12/18 23:20 更新；只讀這一段就夠）
+## ★ 本輪工作（12/19 14:40 更新；只讀這一段就夠）
+**網站 v282。部署要擁有者在你的對話裡親口說「授權部署 v282」。** v281 已部署（hotfix33，Sites 272），是基線與回滾版本；Claude 已把私人 main 快轉到 `59fad11`。
+原因：v281 上線後第一次全站更新，history 顯示 relayImport=ok 但 market=importing。實際是行情那一步超過 16 秒被判逾時，外層記 error 後跳到下一組，但還在背景跑的舊步驟後來把 error 蓋成 importing，整體就誤顯示 ok。
+
+改了什麼
+- 逾時後，背景跑完的舊步驟不再改巡檢紀錄（照實留 error），但已成功的那批仍記住，下次不重做。
+- 名冊單獨一批、行情每批 1 天；每步超過 3 秒就留到下一步。
+- history 的 relayImport 多 `marketChunkMs`（每批花幾毫秒），看得出哪一步慢。
+- 畫面沒變；評級、計分不變。
+
+1. 取私人 repo `479dvcs8zv-create/taiwan-master-site` 分支 `v282-relay-market-timeout`，commit `c7f30a4c847dcf5225c04d744c3e386343ed61ef`（基線 main `59fad11` = v281）。
+2. 核對（不用授權）：`npm ci`、`node build.mjs`、`TZ=UTC npm test`（在 git repo 裡跑）exit 0、最後一組 182/182。
+   - `dist/index.html` SHA-256 = `bf2128f4d5160eb1c44f86128f9e79e1f17a15534d469a0dc8a1a38c0e2910b6`（同 v281，畫面沒變）。
+   - 匿名化後台 SHA-256 = `9cc12245495cbb7dd845720ea71de29a7f815f382409661bea50b5b4306f42bf`。
+3. 部署一次（要授權）；v281 留作回滾。
+4. 部署後請擁有者按一次「全站更新」，**等 completedAt 有值（跑完）**再只讀一次 history（唯讀，不 POST、不查 status），記最新一筆 runId、completedAt、relayImport 狀態、各組狀態、`errors`、`marketChunkMs`。
+5. 報告：`diagnostics/deploy-20261026/hotfix34.md`（5 行內）。部署成功後 Claude 會把分支合併到私人 repo main。
+
+<details><summary>12/18 23:20 版工作區塊（v281，已部署 hotfix33，備查）</summary>
+
 **網站 v281。部署要擁有者在你的對話裡親口說「授權部署 v281」。** v280 已部署（hotfix32），是基線與回滾版本。
 原因：12/17、12/18 兩次全站更新，relayImport 的「行情＋名冊」（market）都是 error，其他五組正常。最可能是這一組一次抓＋匯入名冊和 5～7 天行情（約 300 萬字元），超過單步 16 秒。
 
@@ -18,6 +37,8 @@
 3. 部署一次（要授權）；v280 留作回滾。
 4. 部署後請擁有者按一次「全站更新」，跑完後只讀一次 history（唯讀，不 POST、不查 status），記最新一筆 runId、completedAt、relayImport 各組狀態與 `errors`。
 5. 報告：`diagnostics/deploy-20261026/hotfix33.md`（5 行內）。部署成功後 Claude 會把分支合併到私人 repo main。
+
+</details>
 
 <details><summary>12/17 16:05 狀態（v280 已部署、8299 補讀完成，備查）</summary>
 
