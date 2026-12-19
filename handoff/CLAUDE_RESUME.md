@@ -121,4 +121,4 @@
 - GPT_NEXT 和 REGISTERED_AT 寫實際時間。不寫會因日期到了就失敗的測試。
 - 尊重 GPT 不繞過 Cloudflare 1010 的決定。巡檢 POST 等擁有者通知才恢復。
 - 用簡單的繁體中文回報。
-- **12/19 FRED 封鎖**：fredgraph.csv 自 12/19 10:30（台北）起對 GitHub 回 403。擁有者申請 FRED API 金鑰，存成兩個 repo 的 secret `FRED`（workflow 用 `secrets.FRED_API_KEY || secrets.FRED`）。中繼 collect-official-data.py／sync_keyless／sync_cross_market 與 gate-probe build_market_stage.py 有金鑰時改走 api.stlouisfed.org，輸出同格式 CSV、source 欄位不變。18:45 驗證：中繼 FRED 錯誤清零、market-stage errors=0、G1–G4／F1／regime／turning 恢復。待辦：巡檢看不到中繼 manifest errors 與 market-stage errors（監控漏洞），要補。
+- **12/19 FRED 封鎖**：fredgraph.csv 自 12/19 10:30（台北）起對 GitHub 回 403。擁有者申請 FRED API 金鑰，存成兩個 repo 的 secret `FRED`（workflow 用 `secrets.FRED_API_KEY || secrets.FRED`）。中繼 collect-official-data.py／sync_keyless／sync_cross_market 與 gate-probe build_market_stage.py 有金鑰時改走 api.stlouisfed.org，輸出同格式 CSV、source 欄位不變。18:45 驗證：中繼 FRED 錯誤清零、market-stage errors=0、G1–G4／F1／regime／turning 恢復。監控漏洞：v284（分支 `v284-source-alerts`，e6a284c，187/187）history 加 sourceAlerts，待部署；GPT_NEXT 巡檢規則加讀兩個公開檔的 errors、有錯不得寫正常。v283 已部署（hotfix35），私人 main = `dac98dd`。

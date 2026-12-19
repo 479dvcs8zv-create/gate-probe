@@ -2,7 +2,30 @@
 
 更新：2026-12-16 10:05 台北（Claude）
 
-## ★ 本輪工作（12/19 17:10 更新；只讀這一段就夠）
+## ★ 本輪工作（12/19 19:10 更新；只讀這一段就夠）
+**網站 v284。部署要擁有者在你的對話裡親口說「授權部署 v284」。** v283 已部署（hotfix35），是基線與回滾版本；Claude 已把私人 main 快轉到 `dac98dd`。
+原因：12/19 上午 FRED 開始對 GitHub 回 403。中繼和 gate-probe 都有記錯誤，但巡檢只讀 history，看不到，照樣說正常；網站上注意清單 5 項缺值、經濟情境和美股轉折訊號「資料不足」。FRED 已在 18:45 改用官方 API 金鑰修好（中繼和 gate-probe 都驗證過）。
+
+改了什麼
+- 每次全站更新結束前，把「資料來源錯誤」整理成 history 的 `sourceAlerts`：中繼清單的收集錯誤＋gate-probe 階段資料的錯誤；階段資料讀不到或超過 36 小時沒更新也列。跳過（skipped）和已改用備援成功的不算。
+- 只記錄，不改整體狀態、評級或任何判斷。畫面沒變。
+
+1. 取私人 repo `479dvcs8zv-create/taiwan-master-site` 分支 `v284-source-alerts`，commit `e6a284c1fa2d5eb54a86c0fdd95dae0bc5f066d7`（基線 main `dac98dd` = v283）。
+2. 核對（不用授權）：`npm ci`、`node build.mjs`、`TZ=UTC npm test`（在 git repo 裡跑）exit 0、最後一組 187/187。
+   - `dist/index.html` SHA-256 = `bf2128f4d5160eb1c44f86128f9e79e1f17a15534d469a0dc8a1a38c0e2910b6`（同 v283，畫面沒變）。
+   - 匿名化後台 SHA-256 = `268be6586d9b15cb2ae1c9378312b0d6a3e7eb3077da6a204d062031413dc474`。
+3. 部署一次（要授權）；v283 留作回滾。
+4. 報告：`diagnostics/deploy-20261026/hotfix36.md`（5 行內）。部署成功後 Claude 會把分支合併到私人 repo main。
+
+**巡檢規則（長期，從下一次巡檢起就做，不必等部署）**
+- 每次巡檢多讀兩個公開檔（唯讀 GET），只記錯誤：
+  - 中繼清單 `https://raw.githubusercontent.com/wcr0936531039-png/macro-relay-service/official-import/manifest.json`：記 `generatedAt` 和 `errors`（不算 `skipped:` 開頭、含 `fallback used` 的）。
+  - 階段資料 `https://raw.githubusercontent.com/479dvcs8zv-create/gate-probe/main/exports/market-stage/latest.json`：記 `generatedAt` 和 `errors`。
+- v284 部署後，history 最新一筆也記 `sourceAlerts.count` 和 `list`。
+- **任一處有錯誤（尤其 403／Forbidden／api_key），巡檢結論不能寫「正常」**，要寫「資料來源異常：<來源>：<錯誤>」，並放在報告第一行。
+
+<details><summary>12/19 17:10 版工作區塊（v283，已部署 hotfix35，備查）</summary>
+
 **網站 v283。部署要擁有者在你的對話裡親口說「授權部署 v283」。** v282 已部署（hotfix34，Sites 273），是基線與回滾版本；Claude 已把私人 main 快轉到 `c7f30a4`。
 v282 驗收：行情已匯入（market=imported），但每批花 12～14 秒（marketChunkMs [14297,14342,12011]），離單步 16 秒上限太近。
 原因：每匯入一批，網站就把最多約 100 天的歷史一天一天讀回來重算市場摘要。整站 status=partial 是其他模組／個股有缺項，和中繼匯入無關，以前就常見。
@@ -20,6 +43,8 @@ v282 驗收：行情已匯入（market=imported），但每批花 12～14 秒（
 3. 部署一次（要授權）；v282 留作回滾。
 4. 不必馬上按全站更新：中繼下一次有新行情（下個交易日收盤後）時才看得出差別。之後任何一次全站更新跑完（completedAt 有值），巡檢照常讀 history 時多記 `marketChunkMs`、`marketSummaryMs`、`errors`。另外讀一次 GET `/api/market-scanner`，記 status、sessions、date。
 5. 報告：`diagnostics/deploy-20261026/hotfix35.md`（5 行內）。部署成功後 Claude 會把分支合併到私人 repo main。
+
+</details>
 
 <details><summary>12/19 14:40 版工作區塊（v282，已部署 hotfix34，備查）</summary>
 
