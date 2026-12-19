@@ -1,6 +1,6 @@
 {
  "version": "market-stage-v1",
- "generatedAt": "2026-12-19T10:26:39+00:00",
+ "generatedAt": "2026-12-19T10:43:04+00:00",
  "asOf": "2026-12-19",
  "stage": {
   "tw": {
@@ -263,21 +263,21 @@
   }
  },
  "errors": [
-  "FRED DGS10 2016-01-01: HTTP Error 403: Forbidden",
-  "FRED DGS10 2022-01-01: HTTP Error 403: Forbidden",
-  "FRED BAA10Y 2016-01-01: HTTP Error 403: Forbidden",
-  "FRED BAA10Y 2022-01-01: HTTP Error 403: Forbidden",
-  "FRED DTWEXBGS 2016-01-01: HTTP Error 403: Forbidden",
-  "FRED DTWEXBGS 2022-01-01: HTTP Error 403: Forbidden",
-  "FRED DEXTAUS 2016-01-01: HTTP Error 403: Forbidden",
-  "FRED DEXTAUS 2022-01-01: HTTP Error 403: Forbidden",
-  "FRED VIXCLS 2016-01-01: HTTP Error 403: Forbidden",
-  "FRED VIXCLS 2022-01-01: HTTP Error 403: Forbidden",
-  "FRED CFNAIMA3 2010-01-01: HTTP Error 403: Forbidden",
-  "FRED CFNAIMA3 2022-01-01: HTTP Error 403: Forbidden",
-  "FRED CPILFESL 2010-01-01: HTTP Error 403: Forbidden",
-  "FRED CPILFESL 2022-01-01: HTTP Error 403: Forbidden",
-  "FRED PCEPILFE 2010-01-01: HTTP Error 403: Forbidden",
-  "FRED PCEPILFE 2022-01-01: HTTP Error 403: Forbidden"
+  "FRED DGS10 2016-01-01: FRED API DGS10: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\":\"B",
+  "FRED DGS10 2022-01-01: FRED API DGS10: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\":\"B",
+  "FRED BAA10Y 2016-01-01: FRED API BAA10Y: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\":\"",
+  "FRED BAA10Y 2022-01-01: FRED API BAA10Y: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\":\"",
+  "FRED DTWEXBGS 2016-01-01: FRED API DTWEXBGS: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\"",
+  "FRED DTWEXBGS 2022-01-01: FRED API DTWEXBGS: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\"",
+  "FRED DEXTAUS 2016-01-01: FRED API DEXTAUS: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\":",
+  "FRED DEXTAUS 2022-01-01: FRED API DEXTAUS: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\":",
+  "FRED VIXCLS 2016-01-01: FRED API VIXCLS: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\":\"",
+  "FRED VIXCLS 2022-01-01: FRED API VIXCLS: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\":\"",
+  "FRED CFNAIMA3 2010-01-01: FRED API CFNAIMA3: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\"",
+  "FRED CFNAIMA3 2022-01-01: FRED API CFNAIMA3: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\"",
+  "FRED CPILFESL 2010-01-01: FRED API CPILFESL: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\"",
+  "FRED CPILFESL 2022-01-01: FRED API CPILFESL: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\"",
+  "FRED PCEPILFE 2010-01-01: FRED API PCEPILFE: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\"",
+  "FRED PCEPILFE 2022-01-01: FRED API PCEPILFE: HTTP Error 400: Bad Request {\"error_code\":400,\"error_message\""
  ]
 }
