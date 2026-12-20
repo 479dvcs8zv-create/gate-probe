@@ -1,7 +1,7 @@
 {
  "version": "market-stage-v1",
- "generatedAt": "2026-12-19T10:45:43+00:00",
- "asOf": "2026-12-19",
+ "generatedAt": "2026-12-20T01:59:15+00:00",
+ "asOf": "2026-12-20",
  "stage": {
   "tw": {
    "code": 3,
@@ -162,8 +162,7 @@
   "label": "停滯性通膨",
   "border": true,
   "neighbors": [
-   "過熱",
-   "衰退"
+   "過熱"
   ],
   "growth": {
    "series": "CFNAIMA3",
@@ -173,16 +172,11 @@
   },
   "inflation": {
    "series": "核心 CPI 年增",
-   "month": "2026-09",
-   "value": 2.565840844021827,
-   "threeMonthsAgo": 2.5657850563697515,
+   "month": "2026-11",
+   "value": 2.926810112281486,
+   "threeMonthsAgo": 2.4461631786472537,
    "state": "升溫",
-   "skipped": [
-    {
-     "month": "2026-10",
-     "reason": "去年同月（2025-10）沒有公布，算不出年增"
-    }
-   ]
+   "skipped": []
   },
   "pce": {
    "month": "2026-10",
