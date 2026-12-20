@@ -35,8 +35,7 @@ def parse_time(text):
 def last_commit(repo, path, author_filter=None):
     args = ["git", "-C", str(repo), "log", "-1", "--format=%ct%x09%an%x09%s"]
     if author_filter:
-        for name in ([author_filter] if isinstance(author_filter, str) else author_filter):
-            args += ["--author", name]   # 多個 --author 是「或」
+        args += ["--author", author_filter]
     out = subprocess.run(args + ["--", path], capture_output=True, text=True).stdout.strip()
     if not out:
         return None
@@ -54,8 +53,7 @@ def main(relay, probe, now_text=None):
     alerts, info = [], []
 
     # 1. 巡檢紀錄（GPT 寫入；bot 的資料更新不算）
-    # 2026-12-19：12/13 起 GPT 改用 479dvcs8zv-create 帳號寫入，只認 wcr 會誤報「150 小時沒巡檢」。兩個帳號都算。
-    gpt = last_commit(relay, "diagnostics", author_filter=["479dvcs8zv-create", "wcr0936531039"])
+    gpt = last_commit(relay, "diagnostics", author_filter="479dvcs8zv-create\\|wcr0936531039")
     stale_record = False
     latest = (relay / "diagnostics" / "latest.md")
     heading = next((line.strip("# ").strip() for line in latest.read_text(encoding="utf-8").splitlines() if line.startswith("# 最新")), "") if latest.exists() else ""
