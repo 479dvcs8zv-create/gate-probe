@@ -1,6 +1,6 @@
 {
  "version": "market-stage-v1",
- "generatedAt": "2026-12-24T07:58:02+00:00",
+ "generatedAt": "2026-12-24T14:31:29+00:00",
  "asOf": "2026-12-24",
  "stage": {
   "tw": {
@@ -313,5 +313,7 @@
    "lastEvent": "2025-05-13"
   }
  },
- "errors": []
+ "errors": [
+  "revenue www.tpex.org.tw: The read operation timed out"
+ ]
 }
