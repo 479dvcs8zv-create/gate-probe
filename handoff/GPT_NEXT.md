@@ -23,6 +23,8 @@
   - 階段資料 `https://raw.githubusercontent.com/479dvcs8zv-create/gate-probe/main/exports/market-stage/latest.json`：記 `generatedAt` 和 `errors`。
 - v284 部署後，history 最新一筆也記 `sourceAlerts.count` 和 `list`。
 - v284 的 `sourceAlerts` 也照上面規則扣掉 `未發布：` 那類再判斷。
+- `sourceAlerts` 是「最後一次全站更新」當時的紀錄。若那次更新早於兩個公開檔的 `generatedAt`、而兩個公開檔現在都沒有錯誤，就**不算異常**，改寫「網站最後一次全站更新是 <時間>，其中的來源警示已過時；目前來源正常」。只有公開檔現在仍有錯誤才寫「資料來源異常」。（12/27 早巡檢就是把 12/24 中午那次舊紀錄當成異常。）
+- 若最後一次全站更新已超過 24 小時，在報告第二行提醒「網站超過 24 小時沒有全站更新，請擁有者按一次全站更新」。
 - **任一處有錯誤（尤其 403／Forbidden／api_key），巡檢結論不能寫「正常」**，要寫「資料來源異常：<來源>：<錯誤>」，並放在報告第一行。
 
 <details><summary>12/19 21:20 版工作區塊（v285，已部署 hotfix37，備查）</summary>
