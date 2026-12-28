@@ -1,6 +1,6 @@
 {
  "version": "fund-flow-v1",
- "generatedAt": "2026-12-25T23:51:15+08:00",
+ "generatedAt": "2026-12-28T11:16:15+08:00",
  "asOf": "2026-12-24",
  "window": {
   "days": 20,
@@ -69,7 +69,7 @@
    "id": "otherElec",
    "name": "其他電子",
    "kind": "electronics",
-   "foreign20": -50.3,
+   "foreign20": -50.2,
    "trust20": 319.2,
    "foreign5": -145.8,
    "trust5": 281.0,
@@ -146,7 +146,7 @@
    "id": "oldEcon",
    "name": "其他傳產",
    "kind": "other",
-   "foreign20": 214.2,
+   "foreign20": 214.1,
    "trust20": -130.4,
    "foreign5": 179.0,
    "trust5": -114.7,
@@ -340,14 +340,14 @@
     "share5": 0.09,
     "share60": 0.58,
     "change": -84.4,
-    "inst5": 0.7
+    "inst5": 1.5
    },
    {
     "name": "綠能環保",
     "share5": 0.05,
     "share60": 0.19,
     "change": -75.0,
-    "inst5": -0.6
+    "inst5": -3.6
    },
    {
     "name": "電器電纜",
