@@ -1,6 +1,6 @@
 {
  "version": "fund-flow-v1",
- "generatedAt": "2026-12-29T03:15:11+08:00",
+ "generatedAt": "2026-12-29T12:55:55+08:00",
  "asOf": "2026-12-28",
  "window": {
   "days": 20,
@@ -148,7 +148,7 @@
    "kind": "other",
    "foreign20": 183.8,
    "trust20": -113.5,
-   "foreign5": 182.8,
+   "foreign5": 182.9,
    "trust5": -115.2,
    "rel20": null,
    "rel5": null
@@ -340,7 +340,7 @@
     "share5": 0.09,
     "share60": 0.57,
     "change": -83.6,
-    "inst5": -1.2
+    "inst5": 0.2
    },
    {
     "name": "綠能環保",
