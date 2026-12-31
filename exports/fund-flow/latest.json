@@ -1,19 +1,19 @@
 {
  "version": "fund-flow-v1",
- "generatedAt": "2026-12-31T11:51:57+08:00",
- "asOf": "2026-12-30",
+ "generatedAt": "2027-01-01T00:32:40+08:00",
+ "asOf": "2026-12-31",
  "window": {
   "days": 20,
-  "from": "2026-12-02",
-  "to": "2026-12-30"
+  "from": "2026-12-03",
+  "to": "2026-12-31"
  },
  "totals": {
-  "foreign20": -170.8,
-  "trust20": -44.1,
-  "foreign5": 451.8,
-  "trust5": -21.2,
-  "foreignElectronicsShare": 4.54,
-  "foreignTsmcShare": 4.728,
+  "foreign20": -406.8,
+  "trust20": -99.6,
+  "foreign5": 128.2,
+  "trust5": 61.7,
+  "foreignElectronicsShare": 2.543,
+  "foreignTsmcShare": 2.527,
   "unclassifiedForeign": 0.0
  },
  "groups": [
@@ -21,124 +21,124 @@
    "id": "semi",
    "name": "半導體",
    "kind": "electronics",
-   "foreign20": -464.7,
-   "trust20": -111.1,
-   "foreign5": 29.2,
-   "trust5": 56.1,
-   "rel20": -0.05269492953819954,
-   "rel5": -0.31622293436712745,
+   "foreign20": -604.9,
+   "trust20": -97.3,
+   "foreign5": -10.4,
+   "trust5": 89.1,
+   "rel20": -1.1605115158294321,
+   "rel5": -0.06039426183583885,
    "tsmc": {
-    "foreign20": -807.5,
-    "trust20": -102.9
+    "foreign20": -1027.9,
+    "trust20": -82.8
    }
   },
   {
    "id": "parts",
    "name": "電子零組件",
    "kind": "electronics",
-   "foreign20": 203.2,
-   "trust20": -328.3,
-   "foreign5": 152.1,
-   "trust5": -82.4,
-   "rel20": -8.062796671407646,
-   "rel5": 1.8389426537054998
+   "foreign20": 154.4,
+   "trust20": -353.3,
+   "foreign5": 6.8,
+   "trust5": -32.7,
+   "rel20": -5.772224482018117,
+   "rel5": 6.369640136163657
   },
   {
    "id": "computer",
    "name": "電腦及週邊",
    "kind": "electronics",
-   "foreign20": -517.8,
-   "trust20": 1065.9,
-   "foreign5": -173.3,
-   "trust5": 409.7,
-   "rel20": 6.668645797307738,
-   "rel5": 0.8929051293415924
+   "foreign20": -551.3,
+   "trust20": 1091.5,
+   "foreign5": -123.3,
+   "trust5": 299.7,
+   "rel20": 7.648848877590164,
+   "rel5": -0.31747274326416886
   },
   {
    "id": "opto",
    "name": "光電",
    "kind": "electronics",
-   "foreign20": 42.2,
-   "trust20": -23.6,
-   "foreign5": 6.5,
-   "trust5": -2.4,
-   "rel20": -4.8147228701862055,
-   "rel5": -1.2773527691715914
+   "foreign20": 30.0,
+   "trust20": -14.1,
+   "foreign5": -1.1,
+   "trust5": 2.8,
+   "rel20": -0.7360607287753673,
+   "rel5": 1.86808957703668
   },
   {
    "id": "otherElec",
    "name": "其他電子",
    "kind": "electronics",
-   "foreign20": -38.3,
-   "trust20": 302.5,
-   "foreign5": -39.1,
-   "trust5": 131.7,
-   "rel20": 0.015315889983436026,
-   "rel5": -1.2119494344724147
+   "foreign20": -62.7,
+   "trust20": 327.8,
+   "foreign5": -34.2,
+   "trust5": 109.7,
+   "rel20": 1.8825798531792004,
+   "rel5": -0.3634861319896876
   },
   {
    "id": "comm",
    "name": "通信網路",
    "kind": "cash",
-   "foreign20": 245.5,
-   "trust20": 111.7,
-   "foreign5": 109.0,
-   "trust5": -57.5,
-   "rel20": 11.783591398109905,
-   "rel5": 0.6046958608499464
+   "foreign20": 265.4,
+   "trust20": 94.4,
+   "foreign5": 85.8,
+   "trust5": -41.6,
+   "rel20": 16.504233797154733,
+   "rel5": 4.265529270051904
   },
   {
    "id": "fin",
    "name": "金融保險",
    "kind": "cash",
-   "foreign20": 584.9,
-   "trust20": -1019.9,
-   "foreign5": 348.0,
-   "trust5": -481.7,
-   "rel20": -3.516905977799323,
-   "rel5": -0.5253612048200074
+   "foreign20": 585.1,
+   "trust20": -1100.1,
+   "foreign5": 176.5,
+   "trust5": -354.9,
+   "rel20": -3.825992932448896,
+   "rel5": -3.624421171342118
   },
   {
    "id": "food",
    "name": "食品",
    "kind": "cash",
-   "foreign20": 25.9,
-   "trust20": -11.6,
-   "foreign5": 6.7,
-   "trust5": -3.5,
-   "rel20": 7.490459363200463,
-   "rel5": -0.3293148309302385
+   "foreign20": 28.8,
+   "trust20": -11.8,
+   "foreign5": 5.4,
+   "trust5": -3.0,
+   "rel20": 9.601373871978481,
+   "rel5": -2.453294754126767
   },
   {
    "id": "oil",
    "name": "油電燃氣",
    "kind": "cash",
-   "foreign20": -66.5,
-   "trust20": 82.7,
-   "foreign5": -43.7,
-   "trust5": 50.9,
-   "rel20": -1.14158132142822,
-   "rel5": 8.803059349348574
+   "foreign20": -74.5,
+   "trust20": 85.4,
+   "foreign5": -30.8,
+   "trust5": 29.8,
+   "rel20": 0.16763645350692524,
+   "rel5": 0.8549440389301388
   },
   {
    "id": "ship",
    "name": "航運",
    "kind": "other",
-   "foreign20": 73.4,
-   "trust20": -45.9,
-   "foreign5": 24.9,
-   "trust5": -0.6,
-   "rel20": 9.992169352529501,
-   "rel5": 0.9334852145676642
+   "foreign20": 91.7,
+   "trust20": -52.1,
+   "foreign5": 64.3,
+   "trust5": -26.8,
+   "rel20": 10.8176716396555,
+   "rel5": 0.4710988065594224
   },
   {
    "id": "etf",
    "name": "ETF",
    "kind": "other",
-   "foreign20": -408.7,
-   "trust20": 60.7,
-   "foreign5": -56.6,
-   "trust5": 25.7,
+   "foreign20": -428.5,
+   "trust20": 64.2,
+   "foreign5": 1.7,
+   "trust5": 23.7,
    "rel20": null,
    "rel5": null
   },
@@ -146,215 +146,215 @@
    "id": "oldEcon",
    "name": "其他傳產",
    "kind": "other",
-   "foreign20": 150.2,
-   "trust20": -127.1,
-   "foreign5": 88.1,
-   "trust5": -67.4,
+   "foreign20": 159.8,
+   "trust20": -134.1,
+   "foreign5": -12.5,
+   "trust5": -34.4,
    "rel20": null,
    "rel5": null
   }
  ],
  "attackDefense": {
-  "tw20": -4.903141422288882,
-  "tw5": -2.153005264604877,
-  "highDividend20": 0.05953686907561595,
-  "highDividend5": 0.4556487808581311
+  "tw20": -5.239286396718521,
+  "tw5": 1.7385859693438388,
+  "highDividend20": 0.2743831467968083,
+  "highDividend5": -1.9604145685084617
  },
  "top": {
   "foreignBuy": [
    {
     "code": "2891",
     "name": "中信金",
-    "value": 371.1
+    "value": 347.2
    },
    {
     "code": "2880",
     "name": "華南金",
-    "value": 254.0
-   },
-   {
-    "code": "1303",
-    "name": "南亞",
-    "value": 233.6
-   },
-   {
-    "code": "2379",
-    "name": "瑞昱",
-    "value": 206.0
+    "value": 249.9
    },
    {
     "code": "2454",
     "name": "聯發科",
-    "value": 193.0
+    "value": 225.5
+   },
+   {
+    "code": "1303",
+    "name": "南亞",
+    "value": 224.6
+   },
+   {
+    "code": "2379",
+    "name": "瑞昱",
+    "value": 218.4
    }
   ],
   "foreignSell": [
    {
     "code": "2330",
     "name": "台積電",
-    "value": -807.5
+    "value": -1027.9
    },
    {
     "code": "6669",
     "name": "緯穎",
-    "value": -241.0
+    "value": -263.9
    },
    {
     "code": "2408",
     "name": "南亞科",
-    "value": -166.1
+    "value": -185.3
    },
    {
     "code": "2382",
     "name": "廣達",
-    "value": -162.8
+    "value": -158.5
    },
    {
     "code": "2313",
     "name": "華通",
-    "value": -130.5
+    "value": -149.1
    }
   ],
   "trustBuy": [
    {
     "code": "6669",
     "name": "緯穎",
-    "value": 398.3
+    "value": 422.2
    },
    {
     "code": "2382",
     "name": "廣達",
-    "value": 267.2
+    "value": 265.2
    },
    {
     "code": "3036",
     "name": "文曄",
-    "value": 195.9
+    "value": 203.7
    },
    {
-    "code": "3443",
-    "name": "創意",
-    "value": 136.5
+    "code": "2451",
+    "name": "創見",
+    "value": 138.0
    },
    {
     "code": "3653",
     "name": "健策",
-    "value": 135.1
+    "value": 136.0
    }
   ],
   "trustSell": [
    {
     "code": "2891",
     "name": "中信金",
-    "value": -563.6
+    "value": -553.9
    },
    {
     "code": "1303",
     "name": "南亞",
-    "value": -316.6
+    "value": -334.0
    },
    {
     "code": "2880",
     "name": "華南金",
-    "value": -290.1
-   },
-   {
-    "code": "2368",
-    "name": "金像電",
-    "value": -227.0
+    "value": -289.9
    },
    {
     "code": "2886",
     "name": "兆豐金",
-    "value": -212.5
+    "value": -264.5
+   },
+   {
+    "code": "2368",
+    "name": "金像電",
+    "value": -220.4
    }
   ]
  },
  "turnover": {
-  "from": "2026-12-23",
-  "to": "2026-12-30",
+  "from": "2026-12-24",
+  "to": "2026-12-31",
   "groups": 27,
   "top": [
    {
     "name": "半導體",
-    "share5": 29.5,
-    "share60": 36.14,
-    "change": -18.4,
-    "inst5": 85.4
+    "share5": 28.25,
+    "share60": 36.03,
+    "change": -21.6,
+    "inst5": 78.7
    },
    {
     "name": "電子零組件",
-    "share5": 20.46,
-    "share60": 25.36,
-    "change": -19.3,
-    "inst5": 69.7
+    "share5": 20.25,
+    "share60": 25.26,
+    "change": -19.9,
+    "inst5": -25.9
    },
    {
     "name": "通信網路",
-    "share5": 8.56,
-    "share60": 3.4,
-    "change": 152.0,
-    "inst5": 51.5
+    "share5": 8.25,
+    "share60": 3.5,
+    "change": 135.5,
+    "inst5": 44.2
    },
    {
     "name": "電腦及週邊設備",
-    "share5": 8.09,
-    "share60": 6.46,
-    "change": 25.3,
-    "inst5": 236.4
+    "share5": 7.95,
+    "share60": 6.5,
+    "change": 22.2,
+    "inst5": 176.5
    },
    {
     "name": "其他電子",
-    "share5": 5.64,
-    "share60": 4.47,
-    "change": 26.1,
-    "inst5": 38.1
+    "share5": 6.36,
+    "share60": 4.45,
+    "change": 42.9,
+    "inst5": 34.4
    }
   ],
   "inflow": [
    {
-    "name": "橡膠工業",
-    "share5": 0.16,
-    "share60": 0.06,
-    "change": 184.4,
-    "inst5": -6.4
+    "name": "資訊服務",
+    "share5": 1.99,
+    "share60": 0.64,
+    "change": 209.0,
+    "inst5": 0.1
    },
    {
     "name": "電子通路",
-    "share5": 1.77,
+    "share5": 1.83,
     "share60": 0.63,
-    "change": 180.9,
-    "inst5": 55.7
+    "change": 190.6,
+    "inst5": 41.1
    },
    {
-    "name": "生技醫療",
-    "share5": 2.05,
-    "share60": 0.75,
-    "change": 172.3,
-    "inst5": 39.9
+    "name": "通信網路",
+    "share5": 8.25,
+    "share60": 3.5,
+    "change": 135.5,
+    "inst5": 44.2
    }
   ],
   "outflow": [
    {
     "name": "化學工業",
-    "share5": 0.12,
-    "share60": 0.56,
-    "change": -78.7,
-    "inst5": -2.0
+    "share5": 0.13,
+    "share60": 0.54,
+    "change": -76.6,
+    "inst5": -2.2
    },
    {
     "name": "綠能環保",
-    "share5": 0.07,
+    "share5": 0.09,
     "share60": 0.17,
-    "change": -56.2,
-    "inst5": -1.9
+    "change": -49.5,
+    "inst5": -1.6
    },
    {
-    "name": "電器電纜",
-    "share5": 0.06,
-    "share60": 0.13,
-    "change": -50.8,
-    "inst5": -0.5
+    "name": "光電",
+    "share5": 3.66,
+    "share60": 6.18,
+    "change": -40.8,
+    "inst5": 1.7
    }
   ]
  },
