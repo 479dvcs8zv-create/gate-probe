@@ -32,7 +32,9 @@ ROOT = Path(__file__).resolve().parents[1]
 UA_FRED = {"User-Agent": "gate-probe-research/1.0 (+https://github.com/479dvcs8zv-create/gate-probe)", "Accept": "text/csv"}
 UA_WEB = {"User-Agent": "Mozilla/5.0 (gate-probe research)"}
 FRED_IDS = ["DGS10", "BAA10Y", "DTWEXBGS", "DEXTAUS", "VIXCLS", "CFNAIMA3", "CPILFESL", "PCEPILFE"]
-YAHOO = ["^TWII", "^GSPC", "^IXIC"]
+# 2026-12-31 擁有者「做」：殖利率曲線（3 個月／2 年／30 年）與高收益債利差。ICE 高收益債在 FRED 只開放最近約 3 年，這幾條只抓近 3 年。
+FRED_RECENT = ["DGS3MO", "DGS2", "DGS30", "BAMLH0A0HYM2"]
+YAHOO = ["^TWII", "^GSPC", "^IXIC", "^SOX"]
 
 
 # ---------- 抓資料 ----------
@@ -117,6 +119,14 @@ def fetch_live(today):
             except Exception as e:
                 data["errors"].append(f"FRED {sid} {a}: {str(e)[:80]}")
         data["fred"][sid] = sorted(set(rows))
+    for sid in FRED_RECENT:
+        try:
+            url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&cosd={(today - dt.timedelta(days=3 * 365 - 30)).isoformat()}&coed={today.isoformat()}"
+            via_api = fred_api_csv(url)
+            data["fred"][sid] = sorted(set(parse_fred(via_api if via_api is not None else get(url, UA_FRED).decode(), sid)))
+        except Exception as e:
+            data["errors"].append(f"FRED {sid}: {str(e)[:80]}")
+            data["fred"][sid] = []
     p1 = int(dt.datetime(today.year - 2, 1, 1, tzinfo=dt.timezone.utc).timestamp()); p2 = int(dt.datetime(today.year + 1, 1, 1, tzinfo=dt.timezone.utc).timestamp())
     for s in YAHOO:
         try:
@@ -395,10 +405,45 @@ def build(data, revenue, today):
         turning = {"conditions": conds, "met": sum(1 for c in conds if c["on"]), "total": 4, "active": all(c["on"] for c in conds)}
 
     stats = load_stats()
+    recovery = build_recovery(F, Y, t)
+    curve = build_curve(F, t)
     return {"version": "market-stage-v1", "generatedAt": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "asOf": t.isoformat(),
             "stage": {"tw": stage_position(tw, vix), "us": stage_position(spx, vix), "note": "照「大叔美股筆記」五階段的定義用數字判定；沒有回測，只描述位置"},
             "checklist": {"items": items, "note": "第 59 輪：勾越多，之後 60 天再跌一成的機率越高；平均報酬沒有跟著變差，是注意程度，不是買賣訊號"},
-            "futures": futures, "regime": regime, "turning": turning, "stats": stats, "errors": data.get("errors", [])}
+            "futures": futures, "regime": regime, "turning": turning, "recovery": recovery, "curve": curve, "stats": stats, "errors": data.get("errors", [])}
+
+
+def build_recovery(F, Y, t):
+    """大叔美股筆記 2026-12-31「12 月 FOMC 紀要判讀」的 4 條收復條件（擁有者 2026-12-31「做」）。只描述，沒有回測，不影響任何判斷。"""
+    conds = []
+    spx = Y.get("^GSPC", []); k = last_on_or_before(spx, t, 1); below, m, d = ma_below(spx, k, 200)
+    conds.append({"id": "R1", "label": "標普 500 收復 200 日線", "on": None if below is None else not below,
+                  "value": None if m is None else f"{spx[k - 1][1]:,.2f}（200 日線 {m:,.0f}）", "date": d.isoformat() if d else None})
+    sox = Y.get("^SOX", []); k = last_on_or_before(sox, t, 1); below, m, d = ma_below(sox, k, 50)
+    conds.append({"id": "R2", "label": "費半收復 50 日線", "on": None if below is None else not below,
+                  "value": None if m is None else f"{sox[k - 1][1]:,.2f}（50 日線 {m:,.0f}）", "date": d.isoformat() if d else None})
+    hy = F.get("BAMLH0A0HYM2", []); k = last_on_or_before(hy, t, 1)
+    conds.append({"id": "R3", "label": "高收益債利差跌破 3.5%", "on": None if not k else hy[k - 1][1] < 3.5,
+                  "value": None if not k else f"{hy[k - 1][1]:.2f}%", "date": hy[k - 1][0].isoformat() if k else None})
+    conds.append({"id": "R4", "label": "CoreWeave CDS 回到 1,000 基點以下", "on": None, "value": "網站沒有公開資料，請看原文", "date": None, "manual": True})
+    known = [c for c in conds if c["on"] is not None]
+    return {"conditions": conds, "met": sum(1 for c in known if c["on"]), "known": len(known), "total": 4,
+            "source": "大叔美股筆記 2026-12-31「12 月 FOMC 紀要判讀」", "note": "照原文 4 條條件用數字判定；沒有回測，不是買賣訊號"}
+
+
+def build_curve(F, t, days=260):
+    """美債殖利率曲線：3 個月、2 年、10 年、30 年與 10 年減 2 年、10 年減 3 個月利差（最近約一年，日資料）。只描述。"""
+    ids = ["DGS3MO", "DGS2", "DGS10", "DGS30"]
+    maps = {sid: {d: v for d, v in F.get(sid, []) if d <= t} for sid in ids}
+    dates = sorted(set(maps["DGS3MO"]) & set(maps["DGS2"]) & set(maps["DGS10"]))[-days:]
+    if len(dates) < 20:
+        return None
+    rows = [{"date": d.isoformat(), "y3m": maps["DGS3MO"][d], "y2": maps["DGS2"][d], "y10": maps["DGS10"][d], "y30": maps["DGS30"].get(d),
+             "s10_2": round(maps["DGS10"][d] - maps["DGS2"][d], 2), "s10_3m": round(maps["DGS10"][d] - maps["DGS3MO"][d], 2)} for d in dates]
+    last, ago = rows[-1], rows[-21] if len(rows) >= 21 else rows[0]
+    return {"rows": rows, "latest": last, "monthAgo": {"date": ago["date"], "s10_2": ago["s10_2"], "s10_3m": ago["s10_3m"]},
+            "inverted": {"s10_2": last["s10_2"] < 0, "s10_3m": last["s10_3m"] < 0},
+            "note": "利差跌破 0＝倒掛（短天期殖利率高於長天期）。紐約聯準會的衰退模型用 10 年減 3 個月；只描述，沒有回測"}
 
 
 def load_stats():
