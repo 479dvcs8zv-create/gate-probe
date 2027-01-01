@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-31T14:56:36+00:00",
+ "generated_at": "2027-01-01T15:27:28+00:00",
  "schema": "gate-probe/market-crash/v1",
  "url": "https://raw.githubusercontent.com/479dvcs8zv-create/gate-probe/main/exports/market-crash/latest.json",
  "use": "網站 v252 股災本益比參考價：只作左側交易參考，不影響評級。股災日＝加權指數收盤 ≤ 前 250 個交易日（含當天）最高收盤 × 85%。",
@@ -576,5 +576,11 @@
   "drawdown": -0.2205,
   "in_crash": true
  },
- "failures": []
+ "failures": [
+  {
+   "month": "2027-01",
+   "url": "https://www.twse.com.tw/rwd/zh/TAIEX/MI_5MINS_HIST?date=20270101&response=json",
+   "error": "stat='很抱歉，沒有符合條件的資料!'"
+  }
+ ]
 }
