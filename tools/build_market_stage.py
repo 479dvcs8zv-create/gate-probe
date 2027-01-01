@@ -34,7 +34,7 @@ UA_WEB = {"User-Agent": "Mozilla/5.0 (gate-probe research)"}
 FRED_IDS = ["DGS10", "BAA10Y", "DTWEXBGS", "DEXTAUS", "VIXCLS", "CFNAIMA3", "CPILFESL", "PCEPILFE"]
 # 2026-12-31 擁有者「做」：殖利率曲線（3 個月／2 年／30 年）與高收益債利差。ICE 高收益債在 FRED 只開放最近約 3 年，這幾條只抓近 3 年。
 FRED_RECENT = ["DGS3MO", "DGS2", "DGS30", "BAMLH0A0HYM2"]
-YAHOO = ["^TWII", "^GSPC", "^IXIC", "^SOX"]
+YAHOO = ["^TWII", "^GSPC", "^IXIC", "^SOX", "DX-Y.NYB"]   # 2027-01-01：ICE 美元指數（DXY）只給網站美元卡當參考
 
 
 # ---------- 抓資料 ----------
@@ -130,7 +130,7 @@ def fetch_live(today):
     p1 = int(dt.datetime(today.year - 2, 1, 1, tzinfo=dt.timezone.utc).timestamp()); p2 = int(dt.datetime(today.year + 1, 1, 1, tzinfo=dt.timezone.utc).timestamp())
     for s in YAHOO:
         try:
-            data["yahoo"][s] = parse_yahoo(get(f"https://query1.finance.yahoo.com/v8/finance/chart/{s.replace('^', '%5E')}?period1={p1}&period2={p2}&interval=1d", UA_WEB), close_hours=5 if s == "^TWII" else 7)
+            data["yahoo"][s] = parse_yahoo(get(f"https://query1.finance.yahoo.com/v8/finance/chart/{s.replace('^', '%5E')}?period1={p1}&period2={p2}&interval=1d", UA_WEB), close_hours=5 if s == "^TWII" else 23 if s == "DX-Y.NYB" else 7)   # DXY 幾乎 24 小時交易，整天過完才算收盤
         except Exception as e:
             data["errors"].append(f"Yahoo {s}: {str(e)[:80]}")
     # 加權指數：用中繼站的證交所官方收盤（FMTQIK）蓋過 Yahoo 同一天的值、補上較新的日子，和網站大盤數字區一致。
@@ -407,10 +407,11 @@ def build(data, revenue, today):
     stats = load_stats()
     recovery = build_recovery(F, Y, t)
     curve = build_curve(F, t)
+    dxy = build_dxy(Y, t)
     return {"version": "market-stage-v1", "generatedAt": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "asOf": t.isoformat(),
             "stage": {"tw": stage_position(tw, vix), "us": stage_position(spx, vix), "note": "照「大叔美股筆記」五階段的定義用數字判定；沒有回測，只描述位置"},
             "checklist": {"items": items, "note": "第 59 輪：勾越多，之後 60 天再跌一成的機率越高；平均報酬沒有跟著變差，是注意程度，不是買賣訊號"},
-            "futures": futures, "regime": regime, "turning": turning, "recovery": recovery, "curve": curve, "stats": stats, "errors": data.get("errors", [])}
+            "futures": futures, "regime": regime, "turning": turning, "recovery": recovery, "curve": curve, "dxy": dxy, "stats": stats, "errors": data.get("errors", [])}
 
 
 def build_recovery(F, Y, t):
@@ -444,6 +445,21 @@ def build_curve(F, t, days=260):
     return {"rows": rows, "latest": last, "monthAgo": {"date": ago["date"], "s10_2": ago["s10_2"], "s10_3m": ago["s10_3m"]},
             "inverted": {"s10_2": last["s10_2"] < 0, "s10_3m": last["s10_3m"] < 0},
             "note": "利差跌破 0＝倒掛（短天期殖利率高於長天期）。紐約聯準會的衰退模型用 10 年減 3 個月；只描述，沒有回測"}
+
+
+def build_dxy(Y, t):
+    """ICE 美元指數（DXY）每日收盤：同網站美元卡的零軸算法（前 20 筆最高／最低，不含當天）＋近一年最高。
+    擁有者 2027-01-01「好」：新聞說美元創新高、網站的 FRED 先進經濟體美元指數一週才公布一次。只當參考，不計分。"""
+    rows = [(d, v) for d, v in Y.get("DX-Y.NYB", []) if d <= t]
+    if len(rows) < 21:
+        return None
+    d, v = rows[-1]
+    prior = [x for _, x in rows[-21:-1]]
+    hi, lo = max(prior), min(prior)
+    year = [x for dd, x in rows if dd > d - dt.timedelta(days=365)]
+    return {"date": d.isoformat(), "value": round(v, 3), "priorHigh": round(hi, 3), "priorLow": round(lo, 3),
+            "axis": round((v - hi) / (hi - lo) * 100, 2) if hi > lo else None, "newHigh20": v > hi,
+            "high250": round(max(year), 3), "isHigh250": v >= max(year), "source": "Yahoo DX-Y.NYB（ICE 美元指數）"}
 
 
 def load_stats():
