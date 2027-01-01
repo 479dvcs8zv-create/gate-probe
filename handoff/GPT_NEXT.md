@@ -2,7 +2,30 @@
 
 更新：2026-12-16 10:05 台北（Claude）
 
-## ★ 本輪工作（12/31 20:30 更新；只讀這一段就夠）
+## ★ 本輪工作（01/01 18:10 更新；只讀這一段就夠）
+**網站 v289。部署要擁有者在你的對話裡親口說「授權部署 v289」。** v288 已部署（hotfix40，Sites 279），是基線與回滾版本；Claude 已把私人 main 快轉到 `7c9e635`。
+擁有者 01/01 17:49「美元創新高 為何網站沒有」→ 17:51「好」：美元卡用的 FRED 先進經濟體美元指數一週才公布一次（最新 12/24）、又晚 8 天採用；新聞的「美元新高」是 ICE 美元指數（DXY）。美元卡多一行 DXY 每日收盤參考（前 20 日高低、零軸、近一年最高），只顯示、不計分，上面的零軸仍用 FRED。資料來自 gate-probe market-stage 匯出的 `dxy`（01/01 17:53 已產生：12/31 收盤 107.44，一年新高）。
+
+1. 取私人 repo `479dvcs8zv-create/taiwan-master-site` 分支 `v289-dxy`，commit `3d6ab5ffd63b173ceffb3511084d8ea68d794f90`（基線 main `7c9e635` = v288）。
+2. 核對（不用授權）：`npm ci`、`node build.mjs`、`TZ=UTC npm test`（在 git repo 裡跑）exit 0、最後一組 195/195。
+   - `dist/index.html` SHA-256 = `4fffcb15c86811ba3de4db2a080f33bcb3179580b3c8f311ce0c72fb828a68d4`。
+   - 匿名化後台 SHA-256 = `1934f29e5ca75d48e9becc94bae4d72fe4e38e46cfab21c3e4ede5b09ff86d34`。
+3. 部署一次（要授權）；v288 留作回滾。
+4. 讀回：GET `/api/dollar-index` 一次，記 `dxy`（date、value、priorHigh、isHigh250）與 `scoreContribution`（應為 0）。若 dxy 是 null，可能是階段資料暫存（最多 1 小時）還是舊的，1 小時後再讀一次。
+5. 報告：`diagnostics/deploy-20261026/hotfix41.md`（5 行內）。部署成功後 Claude 會把分支合併到私人 repo main。
+
+**巡檢規則（長期，從下一次巡檢起就做，不必等部署）**
+- 每次巡檢多讀兩個公開檔（唯讀 GET），只記錯誤：
+  - 中繼清單 `https://raw.githubusercontent.com/wcr0936531039-png/macro-relay-service/official-import/manifest.json`：記 `generatedAt` 和 `errors`（不算 `skipped:` 開頭、含 `fallback used` 的，也不算 `未發布：` 開頭的——那是信用統計依規則刻意不發布，網站沿用上一份，屬正常）。
+  - 階段資料 `https://raw.githubusercontent.com/479dvcs8zv-create/gate-probe/main/exports/market-stage/latest.json`：記 `generatedAt` 和 `errors`。
+- v284 部署後，history 最新一筆也記 `sourceAlerts.count` 和 `list`。
+- v284 的 `sourceAlerts` 也照上面規則扣掉 `未發布：` 那類再判斷。
+- `sourceAlerts` 是「最後一次全站更新」當時的紀錄。若那次更新早於兩個公開檔的 `generatedAt`、而兩個公開檔現在都沒有錯誤，就**不算異常**，改寫「網站最後一次全站更新是 <時間>，其中的來源警示已過時；目前來源正常」。只有公開檔現在仍有錯誤才寫「資料來源異常」。（12/27 早巡檢就是把 12/24 中午那次舊紀錄當成異常。）
+- **一定要做**：比對 history 最新一筆的 completedAt 和現在時間；超過 24 小時，報告**第二行**固定寫「網站已 N 小時沒有全站更新，請擁有者按一次全站更新」（12/27～12/31 都漏寫了）。
+- **任一處有錯誤（尤其 403／Forbidden／api_key），巡檢結論不能寫「正常」**，要寫「資料來源異常：<來源>：<錯誤>」，並放在報告第一行。
+
+<details><summary>12/31 20:30 版工作區塊（v288，已部署 hotfix40，備查）</summary>
+
 **網站 v288。部署要擁有者在你的對話裡親口說「授權部署 v288」。** v287 已部署（hotfix39，Sites 278），是基線與回滾版本；私人 main = `8cc5efe`。
 擁有者 12/31 20:07「好」：資金流向那一行，外資 20 天淨賣很小（12/31 只有 171 億，其他類股淨買抵掉）時，「外資賣的 454% 是電子，台積電一檔占 473%」不合理。比例在 0～100% 才顯示百分比，超過就改寫成「外資 20 天只淨賣 171 億，是其他類股淨買抵掉的結果：電子賣 775 億，台積電一檔賣 808 億」。只改這一行文字。
 
@@ -14,15 +37,8 @@
 4. 讀回：GET `/api/market-stage` 一次，確認 recovery、curve 都在（v287 補驗）。資金流向那行是畫面文字，由擁有者看畫面確認即可。
 5. 報告：`diagnostics/deploy-20261026/hotfix40.md`（5 行內）。部署成功後 Claude 會把分支合併到私人 repo main。
 
-**巡檢規則（長期，從下一次巡檢起就做，不必等部署）**
-- 每次巡檢多讀兩個公開檔（唯讀 GET），只記錯誤：
-  - 中繼清單 `https://raw.githubusercontent.com/wcr0936531039-png/macro-relay-service/official-import/manifest.json`：記 `generatedAt` 和 `errors`（不算 `skipped:` 開頭、含 `fallback used` 的，也不算 `未發布：` 開頭的——那是信用統計依規則刻意不發布，網站沿用上一份，屬正常）。
-  - 階段資料 `https://raw.githubusercontent.com/479dvcs8zv-create/gate-probe/main/exports/market-stage/latest.json`：記 `generatedAt` 和 `errors`。
-- v284 部署後，history 最新一筆也記 `sourceAlerts.count` 和 `list`。
-- v284 的 `sourceAlerts` 也照上面規則扣掉 `未發布：` 那類再判斷。
-- `sourceAlerts` 是「最後一次全站更新」當時的紀錄。若那次更新早於兩個公開檔的 `generatedAt`、而兩個公開檔現在都沒有錯誤，就**不算異常**，改寫「網站最後一次全站更新是 <時間>，其中的來源警示已過時；目前來源正常」。只有公開檔現在仍有錯誤才寫「資料來源異常」。（12/27 早巡檢就是把 12/24 中午那次舊紀錄當成異常。）
-- **一定要做**：比對 history 最新一筆的 completedAt 和現在時間；超過 24 小時，報告**第二行**固定寫「網站已 N 小時沒有全站更新，請擁有者按一次全站更新」（12/27～12/31 都漏寫了）。
-- **任一處有錯誤（尤其 403／Forbidden／api_key），巡檢結論不能寫「正常」**，要寫「資料來源異常：<來源>：<錯誤>」，並放在報告第一行。
+
+</details>
 
 <details><summary>12/31 18:20 版工作區塊（v287，已部署 hotfix39，備查）</summary>
 
