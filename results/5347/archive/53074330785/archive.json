@@ -1,0 +1,116 @@
+{
+  "archive_version": "4.32-archive",
+  "co_id": "5347",
+  "adr": null,
+  "typek": "otc",
+  "base_url": "https://web.archive.org",
+  "started_at": "2027-01-01T02:39:57.140033+00:00",
+  "targets": [
+    {
+      "id": "tradingview_tw_forecast",
+      "vendor": "TradingView",
+      "unit": "新台幣（頁面標示 TWD；GAAP／調整後未寫）",
+      "url": "https://tw.tradingview.com/symbols/TPEX-5347/forecast-actuals-and-estimates/",
+      "save": {
+        "attempt": 2,
+        "sent_at": "2027-01-01T02:41:32.557654+00:00",
+        "http_status": 520,
+        "error": null,
+        "headers": {},
+        "cdx_file": "cdx/tradingview_tw_forecast_2.json",
+        "cdx_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+      },
+      "capture": null,
+      "status": "SAVE_FAILED",
+      "save_attempts": [
+        {
+          "attempt": 1,
+          "sent_at": "2027-01-01T02:39:57.140049+00:00",
+          "http_status": 520,
+          "error": null,
+          "headers": {},
+          "cdx_error": "URLError: [Errno 111] Connection refused"
+        },
+        {
+          "attempt": 2,
+          "sent_at": "2027-01-01T02:41:32.557654+00:00",
+          "http_status": 520,
+          "error": null,
+          "headers": {},
+          "cdx_file": "cdx/tradingview_tw_forecast_2.json",
+          "cdx_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        }
+      ]
+    },
+    {
+      "id": "yahoo_tw_analysis",
+      "vendor": "Yahoo Finance",
+      "unit": "新台幣／股",
+      "url": "https://finance.yahoo.com/quote/5347.TWO/analysis/",
+      "save": {
+        "attempt": 2,
+        "sent_at": "2027-01-01T02:44:12.296837+00:00",
+        "http_status": 302,
+        "error": null,
+        "headers": {
+          "location": "https://web.archive.org/web/20270101024415/https://finance.yahoo.com/quote/5347.TWO/analysis/"
+        },
+        "cdx_file": "cdx/yahoo_tw_analysis_2.json",
+        "cdx_sha256": "016880c131334e8a9897a64300fea50a49bca22a995f24730134ef0321bd6608",
+        "found_in_index": "20270101024415"
+      },
+      "capture": {
+        "timestamp": "20270101024415",
+        "captured_at_tpe": "2027-01-01T10:44:15+08:00",
+        "archive_url": "https://web.archive.org/web/20270101024415/https://finance.yahoo.com/quote/5347.TWO/analysis/",
+        "cdx_digest": "X6EZBZOZHH2K7FK3WLH3QQTNSWPRT5V2",
+        "digest_matched": true,
+        "file": "captures/yahoo_tw_analysis_20270101024415.bin",
+        "sha256": "9acdf675d927fb78eecca7c300143b4151513aa01a1f94a2a695046148ff2680",
+        "length": 208770,
+        "content_type": "text/html; charset=utf-8",
+        "content_encoding": "gzip",
+        "sent_ts": "20270101024412",
+        "decoded_length": 1082613,
+        "decoded_sha256": "6c15edb73a42c9cc94a122eb56ed869270d1b2351fd26c965140608c157d2dac",
+        "payload_compression": "gzip"
+      },
+      "status": "ARCHIVED",
+      "save_attempts": [
+        {
+          "attempt": 1,
+          "sent_at": "2027-01-01T02:42:14.270230+00:00",
+          "http_status": null,
+          "error": "URLError: [Errno 111] Connection refused",
+          "headers": {},
+          "cdx_error": "URLError: [Errno 111] Connection refused"
+        },
+        {
+          "attempt": 2,
+          "sent_at": "2027-01-01T02:44:12.296837+00:00",
+          "http_status": 302,
+          "error": null,
+          "headers": {
+            "location": "https://web.archive.org/web/20270101024415/https://finance.yahoo.com/quote/5347.TWO/analysis/"
+          },
+          "cdx_file": "cdx/yahoo_tw_analysis_2.json",
+          "cdx_sha256": "016880c131334e8a9897a64300fea50a49bca22a995f24730134ef0321bd6608",
+          "found_in_index": "20270101024415"
+        }
+      ]
+    }
+  ],
+  "notes": [],
+  "skipped": [],
+  "order_basis": [
+    {
+      "id": "tradingview_tw_forecast",
+      "last_archived": null
+    },
+    {
+      "id": "yahoo_tw_analysis",
+      "last_archived": "20261214162316"
+    }
+  ],
+  "finished_at": "2027-01-01T02:45:11.888031+00:00"
+}

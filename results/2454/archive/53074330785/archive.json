@@ -1,0 +1,113 @@
+{
+  "archive_version": "4.32-archive",
+  "co_id": "2454",
+  "adr": null,
+  "typek": "sii",
+  "base_url": "https://web.archive.org",
+  "started_at": "2027-01-01T02:19:59.997708+00:00",
+  "targets": [
+    {
+      "id": "tradingview_tw_forecast",
+      "vendor": "TradingView",
+      "unit": "新台幣（頁面標示 TWD；GAAP／調整後未寫）",
+      "url": "https://tw.tradingview.com/symbols/TWSE-2454/forecast-actuals-and-estimates/",
+      "save": {
+        "attempt": 1,
+        "sent_at": "2027-01-01T02:19:59.997723+00:00",
+        "http_status": 302,
+        "error": null,
+        "headers": {
+          "location": "https://web.archive.org/web/20270101022003/https://tw.tradingview.com/symbols/TWSE-2454/financials-estimates/"
+        },
+        "cdx_file": "cdx/tradingview_tw_forecast_1.json",
+        "cdx_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+      },
+      "capture": null,
+      "status": "NOT_IN_INDEX_YET",
+      "save_attempts": [
+        {
+          "attempt": 1,
+          "sent_at": "2027-01-01T02:19:59.997723+00:00",
+          "http_status": 302,
+          "error": null,
+          "headers": {
+            "location": "https://web.archive.org/web/20270101022003/https://tw.tradingview.com/symbols/TWSE-2454/financials-estimates/"
+          },
+          "cdx_file": "cdx/tradingview_tw_forecast_1.json",
+          "cdx_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        }
+      ],
+      "capture_timestamp_from_headers": "20270101022003"
+    },
+    {
+      "id": "yahoo_tw_analysis",
+      "vendor": "Yahoo Finance",
+      "unit": "新台幣／股",
+      "url": "https://finance.yahoo.com/quote/2454.TW/analysis/",
+      "save": {
+        "attempt": 2,
+        "sent_at": "2027-01-01T02:23:00.521761+00:00",
+        "http_status": 302,
+        "error": null,
+        "headers": {
+          "location": "https://web.archive.org/web/20270101022303/https://finance.yahoo.com/quote/2454.TW/analysis/"
+        },
+        "cdx_file": "cdx/yahoo_tw_analysis_2.json",
+        "cdx_sha256": "0dc71252b46ec17a78286b5b76d0f8173f5010cc8d100b99864a3f0f94cd56bf",
+        "found_in_index": "20270101022303"
+      },
+      "capture": {
+        "timestamp": "20270101022303",
+        "captured_at_tpe": "2027-01-01T10:23:03+08:00",
+        "archive_url": "https://web.archive.org/web/20270101022303/https://finance.yahoo.com/quote/2454.TW/analysis/",
+        "cdx_digest": "ZZTWU2D64QSOQOL2NXS6GGTPGBFDOT2C",
+        "digest_matched": true,
+        "file": "captures/yahoo_tw_analysis_20270101022303.bin",
+        "sha256": "00b6d6bb161eae95fcdebb184764f6aba75a0bbf297c439378c8fd6005c26a99",
+        "length": 211657,
+        "content_type": "text/html; charset=utf-8",
+        "content_encoding": "gzip",
+        "sent_ts": "20270101022300",
+        "decoded_length": 1091922,
+        "decoded_sha256": "52d760d1eea3ecd40661d9758a46b5f32db26358f3377ad5aad9b973e99ec1ed",
+        "payload_compression": "gzip"
+      },
+      "status": "ARCHIVED",
+      "save_attempts": [
+        {
+          "attempt": 1,
+          "sent_at": "2027-01-01T02:21:07.869538+00:00",
+          "http_status": null,
+          "error": "URLError: [Errno 111] Connection refused",
+          "headers": {},
+          "cdx_error": "URLError: [Errno 111] Connection refused"
+        },
+        {
+          "attempt": 2,
+          "sent_at": "2027-01-01T02:23:00.521761+00:00",
+          "http_status": 302,
+          "error": null,
+          "headers": {
+            "location": "https://web.archive.org/web/20270101022303/https://finance.yahoo.com/quote/2454.TW/analysis/"
+          },
+          "cdx_file": "cdx/yahoo_tw_analysis_2.json",
+          "cdx_sha256": "0dc71252b46ec17a78286b5b76d0f8173f5010cc8d100b99864a3f0f94cd56bf",
+          "found_in_index": "20270101022303"
+        }
+      ]
+    }
+  ],
+  "notes": [],
+  "skipped": [],
+  "order_basis": [
+    {
+      "id": "tradingview_tw_forecast",
+      "last_archived": "20261019092426"
+    },
+    {
+      "id": "yahoo_tw_analysis",
+      "last_archived": "20261116024022"
+    }
+  ],
+  "finished_at": "2027-01-01T02:23:48.065604+00:00"
+}
