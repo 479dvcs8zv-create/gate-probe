@@ -1,6 +1,6 @@
 {
  "version": "market-stage-v1",
- "generatedAt": "2027-01-01T08:57:00+00:00",
+ "generatedAt": "2027-01-01T09:53:06+00:00",
  "asOf": "2027-01-01",
  "stage": {
   "tw": {
@@ -2611,6 +2611,17 @@
    "s10_3m": false
   },
   "note": "利差跌破 0＝倒掛（短天期殖利率高於長天期）。紐約聯準會的衰退模型用 10 年減 3 個月；只描述，沒有回測"
+ },
+ "dxy": {
+  "date": "2026-12-31",
+  "value": 107.44,
+  "priorHigh": 107.0,
+  "priorLow": 104.64,
+  "axis": 18.64,
+  "newHigh20": true,
+  "high250": 107.44,
+  "isHigh250": true,
+  "source": "Yahoo DX-Y.NYB（ICE 美元指數）"
  },
  "stats": {
   "checklist": {
