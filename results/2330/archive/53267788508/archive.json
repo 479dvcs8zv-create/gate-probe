@@ -1,0 +1,151 @@
+{
+  "archive_version": "4.32-archive",
+  "co_id": "2330",
+  "adr": "TSM",
+  "typek": "sii",
+  "base_url": "https://web.archive.org",
+  "started_at": "2027-01-02T07:44:32.136484+00:00",
+  "targets": [
+    {
+      "id": "marketwatch_adr_estimates",
+      "vendor": "MarketWatch（FactSet 資料）",
+      "unit": "美元／ADR",
+      "url": "https://www.marketwatch.com/investing/stock/tsm/analystestimates",
+      "save": {
+        "attempt": 2,
+        "sent_at": "2027-01-02T07:47:42.510750+00:00",
+        "http_status": null,
+        "error": "URLError: [Errno 111] Connection refused",
+        "headers": {},
+        "cdx_error": "URLError: timed out"
+      },
+      "capture": null,
+      "status": "SAVE_FAILED",
+      "save_attempts": [
+        {
+          "attempt": 1,
+          "sent_at": "2027-01-02T07:44:32.136502+00:00",
+          "http_status": null,
+          "error": "URLError: timed out",
+          "headers": {},
+          "cdx_error": "URLError: [Errno 111] Connection refused"
+        },
+        {
+          "attempt": 2,
+          "sent_at": "2027-01-02T07:47:42.510750+00:00",
+          "http_status": null,
+          "error": "URLError: [Errno 111] Connection refused",
+          "headers": {},
+          "cdx_error": "URLError: timed out"
+        }
+      ]
+    },
+    {
+      "id": "stockanalysis_adr_forecast",
+      "vendor": "StockAnalysis",
+      "unit": "新台幣（頁面標示財報幣別 TWD；每股或每 ADR 未寫）",
+      "url": "https://stockanalysis.com/stocks/tsm/forecast/",
+      "save": {
+        "attempt": 1,
+        "sent_at": "2027-01-02T07:49:10.676649+00:00",
+        "http_status": null,
+        "error": "URLError: [Errno 111] Connection refused",
+        "headers": {},
+        "cdx_error": "URLError: timed out"
+      },
+      "capture": null,
+      "status": "SAVE_FAILED",
+      "save_attempts": [
+        {
+          "attempt": 1,
+          "sent_at": "2027-01-02T07:49:10.676649+00:00",
+          "http_status": null,
+          "error": "URLError: [Errno 111] Connection refused",
+          "headers": {},
+          "cdx_error": "URLError: timed out"
+        }
+      ]
+    },
+    {
+      "id": "tradingview_tw_forecast",
+      "vendor": "TradingView",
+      "unit": "新台幣（頁面標示 TWD；GAAP／調整後未寫）",
+      "url": "https://tw.tradingview.com/symbols/TWSE-2330/forecast-actuals-and-estimates/",
+      "save": null,
+      "capture": null,
+      "status": "SKIPPED_SERVICE_DOWN"
+    },
+    {
+      "id": "yahoo_adr_analysis",
+      "vendor": "Yahoo Finance",
+      "unit": "美元／ADR",
+      "url": "https://finance.yahoo.com/quote/TSM/analysis/",
+      "save": null,
+      "capture": null,
+      "status": "SKIPPED_SERVICE_DOWN"
+    },
+    {
+      "id": "yahoo_tw_analysis",
+      "vendor": "Yahoo Finance",
+      "unit": "新台幣／股",
+      "url": "https://finance.yahoo.com/quote/2330.TW/analysis/",
+      "save": null,
+      "capture": null,
+      "status": "SKIPPED_SERVICE_DOWN"
+    },
+    {
+      "id": "nasdaq_api_forecast",
+      "vendor": "Nasdaq API",
+      "unit": "美元／ADR",
+      "url": "https://api.nasdaq.com/api/analyst/TSM/earnings-forecast",
+      "save": null,
+      "capture": null,
+      "status": "SKIPPED_SERVICE_DOWN"
+    },
+    {
+      "id": "marketbeat_adr_earnings",
+      "vendor": "MarketBeat",
+      "unit": "美元／ADR",
+      "url": "https://www.marketbeat.com/stocks/NYSE/TSM/earnings/",
+      "save": null,
+      "capture": null,
+      "status": "SKIPPED_SERVICE_DOWN"
+    }
+  ],
+  "notes": [
+    "連續 2 個網站在 Wayback 端連不上或回 5xx（索引也查不到），判斷封存服務暫時無法使用，其餘網站不送；下次排程再試"
+  ],
+  "skipped": [],
+  "order_basis": [
+    {
+      "id": "marketwatch_adr_estimates",
+      "last_archived": null
+    },
+    {
+      "id": "stockanalysis_adr_forecast",
+      "last_archived": null
+    },
+    {
+      "id": "tradingview_tw_forecast",
+      "last_archived": null
+    },
+    {
+      "id": "yahoo_adr_analysis",
+      "last_archived": "20261019014822"
+    },
+    {
+      "id": "yahoo_tw_analysis",
+      "last_archived": "20261019015426"
+    },
+    {
+      "id": "nasdaq_api_forecast",
+      "last_archived": "20261019020624"
+    },
+    {
+      "id": "marketbeat_adr_earnings",
+      "last_archived": "20261019022843"
+    }
+  ],
+  "service_down": true,
+  "finished_at": "2027-01-02T07:50:15.763231+00:00"
+}
